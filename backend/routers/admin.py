@@ -51,6 +51,18 @@ def student_redaction_identifiers(student: dict | None) -> list[str | None]:
         student.get("email"),
     ]
 
+
+def _eval_guard(fn, *, detail: str, value_error_status: int | None = None):
+    try:
+        return fn()
+    except ValueError as exc:
+        if value_error_status is not None:
+            raise HTTPException(status_code=value_error_status, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=detail) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=detail) from exc
+
+
 @router.get("/diagnostics")
 def get_pending():
     supabase = get_supabase()
@@ -154,28 +166,28 @@ def review_diagnostic(diagnostic_id: str, action: ReviewAction, background_tasks
 @router.get("/evaluation/datasets")
 def get_evaluation_datasets():
     supabase = get_supabase()
-    try:
-        return list_evaluation_datasets(supabase)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not load evaluation datasets") from e
+    return _eval_guard(
+        lambda: list_evaluation_datasets(supabase),
+        detail="Could not load evaluation datasets",
+    )
 
 
 @router.post("/evaluation/datasets")
 def post_evaluation_dataset(dataset: EvaluationDatasetCreate):
     supabase = get_supabase()
-    try:
-        return create_evaluation_dataset(supabase, dataset.model_dump())
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not create evaluation dataset") from e
+    return _eval_guard(
+        lambda: create_evaluation_dataset(supabase, dataset.model_dump()),
+        detail="Could not create evaluation dataset",
+    )
 
 
 @router.post("/evaluation/examples")
 def post_evaluation_example(example: EvaluationExampleCreate):
     supabase = get_supabase()
-    try:
-        return add_evaluation_example(supabase, example.model_dump())
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not create evaluation example") from e
+    return _eval_guard(
+        lambda: add_evaluation_example(supabase, example.model_dump()),
+        detail="Could not create evaluation example",
+    )
 
 
 @router.post("/evaluation/examples/from-diagnostic/{diagnostic_id}")
@@ -204,88 +216,77 @@ def post_evaluation_example_from_diagnostic(
 @router.post("/evaluation/runs")
 def post_evaluation_run(run: EvaluationRunCreate):
     supabase = get_supabase()
-    try:
-        return create_evaluation_run(supabase, run.model_dump(exclude_none=True))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not create evaluation run") from e
+    return _eval_guard(
+        lambda: create_evaluation_run(supabase, run.model_dump(exclude_none=True)),
+        detail="Could not create evaluation run",
+    )
 
 
 @router.post("/evaluation/runs/{run_id}/results")
 def post_evaluation_result(run_id: str, result: EvaluationResultCreate):
     supabase = get_supabase()
-    try:
-        return record_evaluation_result(
-            supabase,
-            run_id,
-            result.model_dump(exclude_none=True),
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not record evaluation result") from e
+    return _eval_guard(
+        lambda: record_evaluation_result(supabase, run_id, result.model_dump(exclude_none=True)),
+        detail="Could not record evaluation result",
+        value_error_status=404,
+    )
 
 
 @router.post("/evaluation/runs/{run_id}/complete")
 def post_complete_evaluation_run(run_id: str):
     supabase = get_supabase()
-    try:
-        return complete_evaluation_run(supabase, run_id)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not complete evaluation run") from e
+    return _eval_guard(
+        lambda: complete_evaluation_run(supabase, run_id),
+        detail="Could not complete evaluation run",
+    )
 
 
 @router.get("/evaluation/runs/{run_id}")
 def get_evaluation_run(run_id: str):
     supabase = get_supabase()
-    try:
-        return get_evaluation_run_report(supabase, run_id)
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not load evaluation run") from e
+    return _eval_guard(
+        lambda: get_evaluation_run_report(supabase, run_id),
+        detail="Could not load evaluation run",
+        value_error_status=404,
+    )
 
 
 @router.get("/evaluation/summary")
 def get_admin_evaluation_summary():
     supabase = get_supabase()
-    try:
-        return get_evaluation_summary(supabase)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not load evaluation summary") from e
+    return _eval_guard(
+        lambda: get_evaluation_summary(supabase),
+        detail="Could not load evaluation summary",
+    )
 
 
 @router.post("/evaluation/experiments")
 def post_evaluation_experiment(experiment: EvaluationExperimentCreate):
     supabase = get_supabase()
-    try:
-        return create_evaluation_experiment(
-            supabase,
-            experiment.model_dump(exclude_none=True),
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not create evaluation experiment") from e
+    return _eval_guard(
+        lambda: create_evaluation_experiment(supabase, experiment.model_dump(exclude_none=True)),
+        detail="Could not create evaluation experiment",
+        value_error_status=400,
+    )
 
 
 @router.get("/evaluation/experiments")
 def get_evaluation_experiments():
     supabase = get_supabase()
-    try:
-        return list_evaluation_experiments(supabase)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not load evaluation experiments") from e
+    return _eval_guard(
+        lambda: list_evaluation_experiments(supabase),
+        detail="Could not load evaluation experiments",
+    )
 
 
 @router.get("/evaluation/experiments/{experiment_id}")
 def get_evaluation_experiment_detail(experiment_id: str):
     supabase = get_supabase()
-    try:
-        return get_evaluation_experiment(supabase, experiment_id)
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not load evaluation experiment") from e
+    return _eval_guard(
+        lambda: get_evaluation_experiment(supabase, experiment_id),
+        detail="Could not load evaluation experiment",
+        value_error_status=404,
+    )
 
 
 @router.post("/evaluation/experiments/{experiment_id}/compare")
@@ -294,16 +295,15 @@ def post_evaluation_experiment_compare(
     request: EvaluationExperimentCompareRequest | None = None,
 ):
     supabase = get_supabase()
-    try:
-        return run_evaluation_experiment_comparison(
+    return _eval_guard(
+        lambda: run_evaluation_experiment_comparison(
             supabase,
             experiment_id,
             (request.model_dump(exclude_none=True) if request else {}),
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not compare evaluation experiment") from e
+        ),
+        detail="Could not compare evaluation experiment",
+        value_error_status=400,
+    )
 
 @router.post("/diagnostics/{diagnostic_id}/mark-booked")
 def mark_booked(diagnostic_id: str):
@@ -440,8 +440,8 @@ def get_tco():
     supabase = get_supabase()
     now = datetime.now(timezone.utc)
     month_start, next_month = month_window(now)
-    try:
-        events = fetch_monthly_usage_events(supabase, month_start, next_month)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Could not load TCO metrics") from e
+    events = _eval_guard(
+        lambda: fetch_monthly_usage_events(supabase, month_start, next_month),
+        detail="Could not load TCO metrics",
+    )
     return aggregate_monthly_usage(events, now=now)
