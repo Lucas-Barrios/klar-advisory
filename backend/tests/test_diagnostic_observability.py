@@ -218,10 +218,8 @@ class DiagnosticObservabilityTests(unittest.TestCase):
                 "run_diagnostic",
                 return_value=sample_diagnostic_output(),
             ):
-                response = asyncio.run(
-                    diagnostic_router.create_diagnostic(
-                        _make_test_request("obs-success"), student, BackgroundTasks()
-                    )
+                response = diagnostic_router.create_diagnostic(
+                    _make_test_request("obs-success"), student, BackgroundTasks()
                 )
 
         self.assertEqual(response.diagnostic_id, "diagnostic-1")
@@ -273,10 +271,8 @@ class DiagnosticObservabilityTests(unittest.TestCase):
                 ),
             ):
                 with self.assertRaises(HTTPException) as ctx:
-                    asyncio.run(
-                        diagnostic_router.create_diagnostic(
-                            _make_test_request("obs-failure"), student, BackgroundTasks()
-                        )
+                    diagnostic_router.create_diagnostic(
+                        _make_test_request("obs-failure"), student, BackgroundTasks()
                     )
 
         self.assertEqual(ctx.exception.status_code, 502)

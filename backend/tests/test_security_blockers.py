@@ -175,9 +175,9 @@ class SecurityBlockerTests(unittest.TestCase):
         )
 
         with patch.object(admin_router, "get_supabase", return_value=fake_supabase):
-            result = asyncio.run(admin_router.review_diagnostic(
+            result = admin_router.review_diagnostic(
                 "diagnostic-1", action, BackgroundTasks()
-            ))
+            )
 
         self.assertEqual(result["status"], "ok")
         audit_details = fake_supabase.inserts["audit_log"][0]["details"]

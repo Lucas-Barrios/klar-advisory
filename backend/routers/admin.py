@@ -70,7 +70,7 @@ def get_diagnostic(diagnostic_id: str):
     return result.data
 
 @router.post("/diagnostics/{diagnostic_id}/review")
-async def review_diagnostic(diagnostic_id: str, action: ReviewAction, background_tasks: BackgroundTasks):
+def review_diagnostic(diagnostic_id: str, action: ReviewAction, background_tasks: BackgroundTasks):
     supabase = get_supabase()
     with supabase_guard("fetching diagnostic for review"):
         diagnostic = supabase.table("diagnostics").select(

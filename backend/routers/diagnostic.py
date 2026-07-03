@@ -57,7 +57,7 @@ def record_ai_usage(
 
 @router.post("/", response_model=DiagnosticResponse)
 @limiter.limit("5/hour")
-async def create_diagnostic(request: Request, student: StudentProfileInput, background_tasks: BackgroundTasks):
+def create_diagnostic(request: Request, student: StudentProfileInput, background_tasks: BackgroundTasks):
     if not student.consent_given:
         raise HTTPException(
             status_code=422,
