@@ -342,6 +342,97 @@ def update_progress(
         raise HTTPException(status_code=500, detail="Could not update progress. Please try again.")
 
 
+def _run_document_op(
+    fn,
+    supabase,
+    diagnostic_id: str,
+    doc_student_id: str | None,
+    op_name: str,
+    op_label: str,
+    ai_error_cls,
+    request_type: str,
+):
+    start = time.perf_counter()
+    try:
+        documents = fn()
+        doc_usage = documents.pop("_ai_usage", None)
+        if doc_usage:
+            try:
+                record_ai_usage(
+                    supabase,
+                    doc_usage,
+                    diagnostic_id=diagnostic_id,
+                    student_id=doc_student_id,
+                )
+            except Exception:
+                pass
+        return documents
+    except ai_error_cls as exc:
+        logger.error(
+            "DocumentAIError in %s [diagnostic=%s error_type=%s]: %s",
+            op_name,
+            diagnostic_id,
+            exc.error_type,
+            exc,
+            exc_info=True,
+        )
+        try:
+            record_ai_usage(
+                supabase,
+                build_usage_event(
+                    provider=AI_PROVIDER,
+                    model=AI_MODEL,
+                    request_type=request_type,
+                    diagnostic_id=diagnostic_id,
+                    student_id=doc_student_id,
+                    input_tokens=0,
+                    output_tokens=0,
+                    latency_ms=int((time.perf_counter() - start) * 1000),
+                    success=False,
+                    error_type=exc.error_type,
+                ),
+                diagnostic_id=diagnostic_id,
+                student_id=doc_student_id,
+            )
+        except Exception:
+            pass
+        raise HTTPException(
+            status_code=503,
+            detail=f"Document {op_label} is temporarily unavailable. Please try again later.",
+        )
+    except Exception as exc:
+        logger.error(
+            "Unexpected error in %s [diagnostic=%s]",
+            op_name,
+            diagnostic_id,
+            exc_info=True,
+        )
+        try:
+            record_ai_usage(
+                supabase,
+                build_usage_event(
+                    provider=AI_PROVIDER,
+                    model=AI_MODEL,
+                    request_type=request_type,
+                    diagnostic_id=diagnostic_id,
+                    student_id=doc_student_id,
+                    input_tokens=0,
+                    output_tokens=0,
+                    latency_ms=int((time.perf_counter() - start) * 1000),
+                    success=False,
+                    error_type=safe_error_type(exc),
+                ),
+                diagnostic_id=diagnostic_id,
+                student_id=doc_student_id,
+            )
+        except Exception:
+            pass
+        raise HTTPException(
+            status_code=500,
+            detail=f"Document {op_label} is temporarily unavailable. Please try again later.",
+        )
+
+
 @router.post("/{diagnostic_id}/generate-documents")
 def generate_documents_endpoint(diagnostic_id: str, body: DocumentFactoryRequest = DocumentFactoryRequest()):
     supabase = get_supabase()
@@ -358,89 +449,24 @@ def generate_documents_endpoint(diagnostic_id: str, body: DocumentFactoryRequest
     student_data = (diagnostic.data or {}).get("students") or {}
     doc_student_id = (diagnostic.data or {}).get("student_id")
 
-    _doc_start = time.perf_counter()
-    try:
+    def _call():
         from agents.document_factory import generate_documents
-        documents = generate_documents(
+        return generate_documents(
             student_data,
             diagnostic_id=diagnostic_id,
             student_id=doc_student_id,
             target_language=body.target_language,
         )
-        doc_usage = documents.pop("_ai_usage", None)
-        if doc_usage:
-            try:
-                record_ai_usage(
-                    supabase,
-                    doc_usage,
-                    diagnostic_id=diagnostic_id,
-                    student_id=doc_student_id,
-                )
-            except Exception:
-                pass
-        return documents
-    except DocumentAIError as exc:
-        logger.error(
-            "DocumentAIError in generate_documents [diagnostic=%s error_type=%s]: %s",
-            diagnostic_id,
-            exc.error_type,
-            exc,
-            exc_info=True,
-        )
-        try:
-            record_ai_usage(
-                supabase,
-                build_usage_event(
-                    provider=AI_PROVIDER,
-                    model=AI_MODEL,
-                    request_type=REQUEST_TYPE_DOCUMENT_FACTORY,
-                    diagnostic_id=diagnostic_id,
-                    student_id=doc_student_id,
-                    input_tokens=0,
-                    output_tokens=0,
-                    latency_ms=int((time.perf_counter() - _doc_start) * 1000),
-                    success=False,
-                    error_type=exc.error_type,
-                ),
-                diagnostic_id=diagnostic_id,
-                student_id=doc_student_id,
-            )
-        except Exception:
-            pass
-        raise HTTPException(
-            status_code=503,
-            detail="Document generation is temporarily unavailable. Please try again later.",
-        )
-    except Exception as exc:
-        logger.error(
-            "Unexpected error in generate_documents [diagnostic=%s]",
-            diagnostic_id,
-            exc_info=True,
-        )
-        try:
-            record_ai_usage(
-                supabase,
-                build_usage_event(
-                    provider=AI_PROVIDER,
-                    model=AI_MODEL,
-                    request_type=REQUEST_TYPE_DOCUMENT_FACTORY,
-                    diagnostic_id=diagnostic_id,
-                    student_id=doc_student_id,
-                    input_tokens=0,
-                    output_tokens=0,
-                    latency_ms=int((time.perf_counter() - _doc_start) * 1000),
-                    success=False,
-                    error_type=safe_error_type(exc),
-                ),
-                diagnostic_id=diagnostic_id,
-                student_id=doc_student_id,
-            )
-        except Exception:
-            pass
-        raise HTTPException(
-            status_code=500,
-            detail="Document generation is temporarily unavailable. Please try again later.",
-        )
+    return _run_document_op(
+        _call,
+        supabase=supabase,
+        diagnostic_id=diagnostic_id,
+        doc_student_id=doc_student_id,
+        op_name="generate_documents",
+        op_label="generation",
+        ai_error_cls=DocumentAIError,
+        request_type=REQUEST_TYPE_DOCUMENT_FACTORY,
+    )
 
 
 @router.post("/{diagnostic_id}/regenerate-documents")
@@ -476,10 +502,9 @@ def regenerate_documents_endpoint(diagnostic_id: str, body: DocumentFactoryReque
                 if refnr:
                     pos["full_description"] = fetch_job_description(refnr, supabase)
 
-    _regen_start = time.perf_counter()
-    try:
+    def _call():
         from agents.document_factory import regenerate_documents
-        documents = regenerate_documents(
+        return regenerate_documents(
             student_data,
             facts=body.facts,
             target_keywords=target_keywords,
@@ -487,80 +512,16 @@ def regenerate_documents_endpoint(diagnostic_id: str, body: DocumentFactoryReque
             diagnostic_id=diagnostic_id,
             student_id=doc_student_id,
         )
-        doc_usage = documents.pop("_ai_usage", None)
-        if doc_usage:
-            try:
-                record_ai_usage(
-                    supabase,
-                    doc_usage,
-                    diagnostic_id=diagnostic_id,
-                    student_id=doc_student_id,
-                )
-            except Exception:
-                pass
-        return documents
-    except DocumentAIError as exc:
-        logger.error(
-            "DocumentAIError in regenerate_documents [diagnostic=%s error_type=%s]: %s",
-            diagnostic_id,
-            exc.error_type,
-            exc,
-            exc_info=True,
-        )
-        try:
-            record_ai_usage(
-                supabase,
-                build_usage_event(
-                    provider=AI_PROVIDER,
-                    model=AI_MODEL,
-                    request_type=REQUEST_TYPE_DOCUMENT_FACTORY,
-                    diagnostic_id=diagnostic_id,
-                    student_id=doc_student_id,
-                    input_tokens=0,
-                    output_tokens=0,
-                    latency_ms=int((time.perf_counter() - _regen_start) * 1000),
-                    success=False,
-                    error_type=exc.error_type,
-                ),
-                diagnostic_id=diagnostic_id,
-                student_id=doc_student_id,
-            )
-        except Exception:
-            pass
-        raise HTTPException(
-            status_code=503,
-            detail="Document regeneration is temporarily unavailable. Please try again later.",
-        )
-    except Exception as exc:
-        logger.error(
-            "Unexpected error in regenerate_documents [diagnostic=%s]",
-            diagnostic_id,
-            exc_info=True,
-        )
-        try:
-            record_ai_usage(
-                supabase,
-                build_usage_event(
-                    provider=AI_PROVIDER,
-                    model=AI_MODEL,
-                    request_type=REQUEST_TYPE_DOCUMENT_FACTORY,
-                    diagnostic_id=diagnostic_id,
-                    student_id=doc_student_id,
-                    input_tokens=0,
-                    output_tokens=0,
-                    latency_ms=int((time.perf_counter() - _regen_start) * 1000),
-                    success=False,
-                    error_type=safe_error_type(exc),
-                ),
-                diagnostic_id=diagnostic_id,
-                student_id=doc_student_id,
-            )
-        except Exception:
-            pass
-        raise HTTPException(
-            status_code=500,
-            detail="Document regeneration is temporarily unavailable. Please try again later.",
-        )
+    return _run_document_op(
+        _call,
+        supabase=supabase,
+        diagnostic_id=diagnostic_id,
+        doc_student_id=doc_student_id,
+        op_name="regenerate_documents",
+        op_label="regeneration",
+        ai_error_cls=DocumentAIError,
+        request_type=REQUEST_TYPE_DOCUMENT_FACTORY,
+    )
 
 
 def run_ausbildung_matching(
