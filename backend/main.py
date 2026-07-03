@@ -4,6 +4,7 @@ import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from slowapi.errors import RateLimitExceeded
 from routers import diagnostic, admin, payments
 from services.db_safety import SupabaseOperationError
@@ -61,6 +62,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Unwrap X-Forwarded-For set by Render's edge proxy so slowapi sees the real
+# visitor IP instead of the proxy IP. Must sit inside _RequestIdMiddleware
+# but outside CORSMiddleware (Render is a single trusted edge proxy).
+app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
 
 # Request ID middleware must wrap everything, so add it last (outermost layer).
 app.add_middleware(_RequestIdMiddleware)

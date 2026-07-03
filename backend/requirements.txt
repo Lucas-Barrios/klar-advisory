@@ -4,6 +4,7 @@ httpx==0.28.1
 langsmith==0.8.16
 pydantic==2.13.4
 python-dotenv==1.2.2
+redis==6.2.0
 requests==2.34.2
 slowapi==0.1.9
 stripe==15.2.1
