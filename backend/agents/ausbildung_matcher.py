@@ -21,7 +21,14 @@ from services.trace_redaction import redact_trace_inputs
 
 logger = logging.getLogger(__name__)
 _trace_client = Client(hide_inputs=redact_trace_inputs, hide_outputs=redact_trace_inputs)
-client = wrap_anthropic(Anthropic(max_retries=2), tracing_extra={"client": _trace_client})
+_client = None
+
+
+def _get_client():
+    global _client
+    if _client is None:
+        _client = wrap_anthropic(Anthropic(max_retries=2), tracing_extra={"client": _trace_client})
+    return _client
 
 
 class MatchingAIError(RuntimeError):
@@ -80,7 +87,7 @@ def match_positions(
     # Sector classification: Haiku is sufficient for this simple 5-way routing task (max_tokens=20)
     sector_start = time.perf_counter()
     try:
-        sector_response = client.messages.create(
+        sector_response = _get_client().messages.create(
             model=AI_MODEL_HAIKU,
             max_tokens=20,
             messages=[{"role": "user", "content": sector_prompt}],
@@ -135,7 +142,7 @@ def match_positions(
 
     # Position ranking: Sonnet for multi-criteria reasoning across a JSON position payload
     rank_start = time.perf_counter()
-    response = client.messages.create(
+    response = _get_client().messages.create(
         model=AI_MODEL,
         max_tokens=2000,
         system=MATCH_PROMPT,
@@ -156,32 +163,16 @@ def match_positions(
     )
     persist_usage_event(supabase, rank_usage)
 
-    from pydantic import ValidationError
     from models.ai_outputs import MatchAIOutput
+    from services.ai_parse import parse_ai_json_response
 
-    raw = response.content[0].text.strip()
-    if raw.startswith("```"):
-        raw = raw.split("```")[1]
-        if raw.startswith("json"):
-            raw = raw[4:]
-
-    try:
-        parsed = json.loads(raw.strip())
-    except json.JSONDecodeError as exc:
-        raise MatchingAIError(
-            "Matching response was not valid JSON.",
-            error_type="JSONDecodeError",
-        ) from exc
-
-    try:
-        validated = MatchAIOutput.model_validate(parsed)
-    except ValidationError as exc:
-        raise MatchingAIError(
-            "Matching response failed schema validation.",
-            error_type="SchemaValidationError",
-        ) from exc
-
-    result = validated.model_dump()
+    result = parse_ai_json_response(
+        response.content[0].text,
+        MatchAIOutput,
+        MatchingAIError,
+        json_error_msg="Matching response was not valid JSON.",
+        schema_error_msg="Matching response failed schema validation.",
+    )
 
     position_lookup = {p["refnr"]: p for p in candidates.data}
     for match in result.get("matches", []):
