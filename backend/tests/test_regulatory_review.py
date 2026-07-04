@@ -337,5 +337,63 @@ class TestUnauthenticated(unittest.TestCase):
         self.assertEqual(resp.status_code, 403)
 
 
+# ---------------------------------------------------------------------------
+# 6. POST /regulatory/check-now
+# ---------------------------------------------------------------------------
+
+class TestCheckNow(unittest.TestCase):
+    """POST /admin/regulatory/check-now endpoint."""
+
+    def setUp(self):
+        self.env_patch = patch.dict(os.environ, {"ADMIN_API_TOKEN": "secret-admin-token"})
+        self.env_patch.start()
+        from fastapi.testclient import TestClient
+        from main import app
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self.env_patch.stop()
+
+    def test_happy_path_counts(self):
+        """Counts are derived correctly from process_all_sources return value."""
+        fake_results = [
+            {"source": "visa-page", "changed": True, "is_material": True},
+            {"source": "work-permit", "changed": False, "is_material": None},
+            {"source": "bad-source", "changed": False, "is_material": None, "error": "timeout"},
+        ]
+        with patch("routers.regulatory.process_all_sources", return_value=fake_results):
+            resp = self.client.post(
+                "/api/admin/regulatory/check-now",
+                headers={"Authorization": "Bearer secret-admin-token"},
+            )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["sources_checked"], 3)
+        self.assertEqual(data["changes_detected"], 1)
+        self.assertEqual(data["errors"], 1)
+
+    def test_process_all_sources_raises_returns_500_and_logs(self):
+        """process_all_sources exception → 500 with generic message, error logged."""
+        with patch("routers.regulatory.process_all_sources", side_effect=RuntimeError("boom")):
+            with self.assertLogs("routers.regulatory", level="ERROR"):
+                resp = self.client.post(
+                    "/api/admin/regulatory/check-now",
+                    headers={"Authorization": "Bearer secret-admin-token"},
+                )
+        self.assertEqual(resp.status_code, 500)
+        self.assertNotIn("boom", resp.text)
+
+    def test_missing_token_returns_401(self):
+        resp = self.client.post("/api/admin/regulatory/check-now")
+        self.assertEqual(resp.status_code, 401)
+
+    def test_wrong_token_returns_403(self):
+        resp = self.client.post(
+            "/api/admin/regulatory/check-now",
+            headers={"Authorization": "Bearer wrong-token"},
+        )
+        self.assertEqual(resp.status_code, 403)
+
+
 if __name__ == "__main__":
     unittest.main()

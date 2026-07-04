@@ -10,11 +10,26 @@ from pydantic import BaseModel
 from database import get_supabase
 from services.admin_auth import require_admin_authorization
 from services.db_safety import supabase_guard
+from services.regulatory_monitor import process_all_sources
 from services.request_id import get_request_id
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(dependencies=[Depends(require_admin_authorization)])
+
+
+@router.post("/regulatory/check-now")
+def trigger_regulatory_check():
+    try:
+        results = process_all_sources()
+    except Exception:
+        logger.error("Regulatory check failed", exc_info=True)
+        raise HTTPException(status_code=500, detail="Regulatory check failed")
+    return {
+        "sources_checked": len(results),
+        "changes_detected": sum(1 for r in results if r.get("changed")),
+        "errors": sum(1 for r in results if "error" in r),
+    }
 
 
 @router.get("/regulatory/pending")
