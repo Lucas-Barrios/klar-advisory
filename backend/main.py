@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from slowapi.errors import RateLimitExceeded
-from routers import diagnostic, admin, payments
+from routers import diagnostic, admin, payments, regulatory
 from services.db_safety import SupabaseOperationError
 from services.rate_limiter import limiter
 from services.request_id import RequestIdFilter, set_request_id
@@ -94,6 +94,7 @@ async def _supabase_error_handler(request: Request, exc: SupabaseOperationError)
 
 app.include_router(diagnostic.router, prefix="/api/diagnostic", tags=["diagnostic"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
+app.include_router(regulatory.router, prefix="/api/admin", tags=["admin"])
 app.include_router(payments.router, prefix="/api/payments", tags=["payments"])
 
 @app.get("/health")
