@@ -3,21 +3,20 @@ import { useState, useEffect, useMemo } from 'react'
 import { FileText, Lock, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import { useLanguage } from '@/lib/LanguageContext'
 import ErrorMessage from '@/components/ErrorMessage'
+import StagedProgress from '@/components/StagedProgress'
 import { getErrorMessage } from '@/lib/errors'
+import { downloadApplicationPdf, PlaceholderError, type CVData, type PdfLang } from '@/lib/applicationPdf'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 
+const GENERATION_STAGES = [
+  { label: 'Structuring your CV…', durationMs: 5000 },
+  { label: 'Writing your Anschreiben…', durationMs: 8000 },
+  { label: 'Preparing translations…', durationMs: 0 }, // holds until the API responds
+]
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type CVEntry = { zeitraum: string; beschreibung: string }
-type SprachEntry = { sprache: string; niveau: string }
-type CVData = {
-  profil: string
-  ausbildung: CVEntry[]
-  berufserfahrung: CVEntry[]
-  sprachkenntnisse: SprachEntry[]
-  kompetenzen: string[]
-}
 type Documents = {
   cv: CVData
   anschreiben: string
@@ -73,10 +72,6 @@ const KNOWN_PLACEHOLDERS: Record<string, { label: string; factsKey: keyof Omit<D
   'PLZ, Ort': { label: 'Postal code & city', factsKey: 'full_address' },
   'Ihre Telefonnummer': { label: 'Your phone number', factsKey: 'phone_number' },
   'Telefon': { label: 'Phone number', factsKey: 'phone_number' },
-}
-
-export function hasIncompletePlaceholders(text: string): boolean {
-  return /\[[^\]]+\]/.test(text)
 }
 
 function collectDocText(docs: Documents): string[] {
@@ -342,325 +337,6 @@ function CVColumn({
   )
 }
 
-// ─── PDF — ATS-safe, debranded ────────────────────────────────────────────────
-
-type RgbColor = [number, number, number]
-
-function tokenize(text: string) {
-  return text.split(/(\[[^\]]*\])/g).filter(s => s.length > 0).map(s => ({
-    text: s,
-    isPlaceholder: /^\[[^\]]*\]$/.test(s),
-  }))
-}
-
-function renderLineTokens(
-  doc: any,
-  tokens: { text: string; isPlaceholder: boolean }[],
-  x: number,
-  y: number,
-  normal: RgbColor,
-) {
-  let cx = x
-  for (const { text, isPlaceholder } of tokens) {
-    doc.setTextColor(...(isPlaceholder ? ([245, 158, 11] as RgbColor) : normal))
-    doc.text(text, cx, y)
-    cx += doc.getTextWidth(text)
-  }
-}
-
-function renderStyledParagraph(
-  doc: any,
-  text: string,
-  x: number,
-  startY: number,
-  maxWidth: number,
-  lineHeight: number,
-  normal: RgbColor = [30, 30, 30],
-): number {
-  const allTokens = tokenize(text)
-  const words: { text: string; isPlaceholder: boolean }[] = []
-  for (const tok of allTokens) {
-    if (tok.isPlaceholder) {
-      words.push(tok)
-    } else {
-      tok.text.split(/( )/).filter(s => s.length > 0).forEach(w =>
-        words.push({ text: w, isPlaceholder: false })
-      )
-    }
-  }
-
-  let lineTokens: { text: string; isPlaceholder: boolean }[] = []
-  let lineWidth = 0
-  let curY = startY
-
-  const flush = () => {
-    if (!lineTokens.length) return
-    renderLineTokens(doc, lineTokens, x, curY, normal)
-    curY += lineHeight
-    lineTokens = []
-    lineWidth = 0
-  }
-
-  for (const word of words) {
-    const w = doc.getTextWidth(word.text)
-    if (lineWidth + w > maxWidth && lineTokens.length > 0 && word.text !== ' ') {
-      flush()
-    }
-    lineTokens.push(word)
-    lineWidth += w
-  }
-  flush()
-
-  doc.setTextColor(0, 0, 0)
-  return curY
-}
-
-async function generatePremiumPdf(
-  cvData: CVData,
-  anschreiben: string,
-  langLabel: string,
-  filename: string,
-  city?: string,
-) {
-  const { jsPDF } = await import('jspdf')
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-
-  const W = 210, H = 297
-  const ML = 20, MR = 20, MT = 20, MB = 18
-  const BODY_W = W - ML - MR
-  const DARK: RgbColor = [30, 30, 30]
-  const MID: RgbColor = [90, 90, 90]
-  const LIGHT: RgbColor = [150, 150, 150]
-  const AMBER: RgbColor = [180, 110, 0]
-  const LH = 5.2
-  const LH_SM = 4.6
-
-  const today = new Date()
-  const dateStr = today.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
-  const cityStr = city && city.trim() ? city.trim() : '[Ort]'
-
-  // Section header helper — returns new Y
-  const section = (title: string, y: number): number => {
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8)
-    doc.setTextColor(...LIGHT)
-    doc.text(title.toUpperCase(), ML, y)
-    doc.setDrawColor(...LIGHT)
-    doc.setLineWidth(0.3)
-    doc.line(ML + doc.getTextWidth(title.toUpperCase()) + 3, y - 0.5, W - MR, y - 0.5)
-    doc.setTextColor(...DARK)
-    return y + 5
-  }
-
-  const checkBreak = (y: number, need: number): number => {
-    if (y + need > H - MB - 5) {
-      doc.addPage()
-      return MT
-    }
-    return y
-  }
-
-  // ── PAGE 1: Lebenslauf ──────────────────────────────────────────────────────
-  let y = MT
-
-  // Name / document type header — no branding, clean
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(14)
-  doc.setTextColor(...DARK)
-  doc.text('Lebenslauf', ML, y)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.setTextColor(...MID)
-  doc.text(langLabel, W - MR, y, { align: 'right' })
-  y += 3
-  doc.setDrawColor(...DARK)
-  doc.setLineWidth(0.5)
-  doc.line(ML, y, W - MR, y)
-  y += 8
-
-  // PERSÖNLICHE DATEN
-  y = section('Persönliche Daten', y)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
-
-  const personalFields = [
-    ['[Ihre Adresse]', 'street_address'],
-    ['[PLZ, Ort]', 'postal'],
-    ['[Telefon]', 'phone'],
-    ['[E-Mail]', 'email'],
-  ]
-
-  for (const [ph] of personalFields) {
-    doc.setTextColor(...AMBER)
-    doc.text(ph, ML, y)
-    y += LH_SM
-  }
-  // Photo note
-  doc.setFont('helvetica', 'italic')
-  doc.setFontSize(8)
-  doc.setTextColor(...LIGHT)
-  doc.text('[Foto einfügen]', W - MR, y - LH_SM * 4 + 2, { align: 'right' })
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
-  y += 4
-
-  // PROFIL
-  y = checkBreak(y, 20)
-  y = section('Profil', y)
-  doc.setFontSize(9.5)
-  y = renderStyledParagraph(doc, cvData.profil, ML, y, BODY_W, LH, DARK)
-  y += 5
-
-  // BERUFSERFAHRUNG
-  if (cvData.berufserfahrung?.length > 0) {
-    y = checkBreak(y, 16)
-    y = section('Berufserfahrung', y)
-    doc.setFontSize(9)
-    for (const entry of cvData.berufserfahrung) {
-      y = checkBreak(y, 14)
-      // Date inline: "2021–2023 | Description..."
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(8.5)
-      doc.setTextColor(...AMBER)
-      doc.text(entry.zeitraum, ML, y)
-      y += LH_SM
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(9)
-      y = renderStyledParagraph(doc, entry.beschreibung, ML + 4, y, BODY_W - 4, LH_SM, DARK)
-      y += 4
-    }
-    y += 2
-  }
-
-  // AUSBILDUNG
-  if (cvData.ausbildung?.length > 0) {
-    y = checkBreak(y, 16)
-    y = section('Ausbildung', y)
-    doc.setFontSize(9)
-    for (const entry of cvData.ausbildung) {
-      y = checkBreak(y, 14)
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(8.5)
-      doc.setTextColor(...AMBER)
-      doc.text(entry.zeitraum, ML, y)
-      y += LH_SM
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(9)
-      y = renderStyledParagraph(doc, entry.beschreibung, ML + 4, y, BODY_W - 4, LH_SM, DARK)
-      y += 4
-    }
-    y += 2
-  }
-
-  // SPRACHKENNTNISSE
-  if (cvData.sprachkenntnisse?.length > 0) {
-    y = checkBreak(y, 16)
-    y = section('Sprachkenntnisse', y)
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(9)
-    for (const s of cvData.sprachkenntnisse) {
-      y = checkBreak(y, 8)
-      doc.setTextColor(...DARK)
-      doc.text(s.sprache, ML + 4, y)
-      doc.setTextColor(...MID)
-      doc.text(s.niveau, ML + 50, y)
-      y += LH_SM
-    }
-    y += 4
-  }
-
-  // KOMPETENZEN
-  if (cvData.kompetenzen?.length > 0) {
-    y = checkBreak(y, 16)
-    y = section('Kompetenzen', y)
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(9)
-    doc.setTextColor(...DARK)
-    const skillText = cvData.kompetenzen.join(' · ')
-    y = renderStyledParagraph(doc, skillText, ML + 4, y, BODY_W - 4, LH_SM, DARK)
-    y += 4
-  }
-
-  // Signature line — German CV convention
-  y = checkBreak(y, 24)
-  y += 14
-  doc.setDrawColor(...MID)
-  doc.setLineWidth(0.3)
-  doc.line(ML, y, ML + 60, y)
-  y += 4
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8.5)
-  doc.setTextColor(...MID)
-  doc.text(`${cityStr}, ${dateStr}`, ML, y)
-  doc.setFont('helvetica', 'italic')
-  doc.setFontSize(8)
-  doc.text('(Unterschrift)', ML, y + 5)
-
-  // ── PAGE 2: Anschreiben (DIN 5008) ─────────────────────────────────────────
-  doc.addPage()
-  let cy = MT
-
-  // Sender block top-left
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
-  doc.setTextColor(...DARK)
-  for (const ph of ['[Ihr Name]', '[Ihre Adresse]', '[PLZ, Ort]', '[Telefon]', '[E-Mail]']) {
-    doc.setTextColor(hasIncompletePlaceholders(ph) ? (AMBER[0] as number) : DARK[0], hasIncompletePlaceholders(ph) ? (AMBER[1] as number) : DARK[1], hasIncompletePlaceholders(ph) ? (AMBER[2] as number) : DARK[2])
-    doc.text(ph, ML, cy)
-    cy += 4.8
-  }
-  cy += 4
-
-  // Date right-aligned
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
-  doc.setTextColor(...DARK)
-  doc.text(dateStr, W - MR, cy, { align: 'right' })
-  cy += 10
-
-  // Recipient block
-  for (const ph of ['[Unternehmensname]', '[Straße, PLZ Ort]']) {
-    doc.setTextColor(...AMBER)
-    doc.text(ph, ML, cy)
-    cy += 4.8
-  }
-  cy += 8
-
-  // Subject line — bold
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(11)
-  doc.setTextColor(...DARK)
-  doc.text('Bewerbung als [Position]', ML, cy)
-  cy += 10
-
-  // Salutation
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9.5)
-  doc.text('Sehr geehrte Damen und Herren,', ML, cy)
-  cy += 8
-
-  // Body
-  cy = renderStyledParagraph(doc, anschreiben, ML, cy, BODY_W, LH + 0.3, DARK)
-
-  // Closing
-  cy += 6
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9.5)
-  doc.setTextColor(...DARK)
-  doc.text('Mit freundlichen Grüßen,', ML, cy)
-  cy += 14
-  doc.setDrawColor(...MID)
-  doc.setLineWidth(0.3)
-  doc.line(ML, cy, ML + 60, cy)
-  cy += 4
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8.5)
-  doc.setTextColor(...MID)
-  doc.text('[Ihr vollständiger Name]', ML, cy)
-
-  doc.save(filename)
-}
-
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function DocumentFactoryClient({
@@ -690,6 +366,7 @@ export default function DocumentFactoryClient({
   const [matchedPositions, setMatchedPositions] = useState<MatchedPosition[]>([])
   const [regenerating, setRegenerating] = useState(false)
   const [regenError, setRegenError] = useState<string | null>(null)
+  const [pdfError, setPdfError] = useState<string | null>(null)
 
   const langFlag = lang === 'es' ? '🇪🇸' : '🇬🇧'
   const langLabel = lang === 'es' ? 'Spanish' : 'English'
@@ -845,6 +522,21 @@ export default function DocumentFactoryClient({
     }
   }
 
+  // ── PDF download ──────────────────────────────────────────────────────────
+  const handleDownload = async (cv: CVData, letter: string, pdfLang: PdfLang, filename: string) => {
+    if (downloadsLocked) return
+    setPdfError(null)
+    try {
+      await downloadApplicationPdf({ cv, letter, lang: pdfLang, facts }, filename)
+    } catch (err) {
+      if (err instanceof PlaceholderError) {
+        setPdfError(`These fields are still missing and must be filled before downloading: ${err.remaining.join(', ')}`)
+      } else {
+        setPdfError(getErrorMessage(err, 'documents'))
+      }
+    }
+  }
+
   // ── Paywall ───────────────────────────────────────────────────────────────
   if (!isUnlocked) {
     return (
@@ -983,7 +675,7 @@ export default function DocumentFactoryClient({
         {/* ── Download buttons — gated ─────────────────────────────────────── */}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button
-            onClick={() => !downloadsLocked && generatePremiumPdf(cvDe, anschDe, 'DE', 'CV_DE.pdf', facts['Ort'] ?? facts['PLZ, Ort'])}
+            onClick={() => handleDownload(cvDe, anschDe, 'de', 'Bewerbung_DE.pdf')}
             disabled={downloadsLocked}
             title={downloadsLocked ? `Fill all placeholders first (${remaining.length} remaining)` : 'Download German PDF'}
             style={{
@@ -1004,7 +696,7 @@ export default function DocumentFactoryClient({
           </button>
           {cvTarget && anschTarget && (
             <button
-              onClick={() => !downloadsLocked && generatePremiumPdf(cvTarget, anschTarget, langLabel, `CV_${lang.toUpperCase()}.pdf`, facts['Ort'] ?? facts['PLZ, Ort'])}
+              onClick={() => handleDownload(cvTarget, anschTarget, lang, `Bewerbung_${lang.toUpperCase()}.pdf`)}
               disabled={downloadsLocked}
               title={downloadsLocked ? `Fill all placeholders first (${remaining.length} remaining)` : `Download ${langLabel} PDF`}
               style={{
@@ -1025,6 +717,13 @@ export default function DocumentFactoryClient({
             </button>
           )}
         </div>
+
+        {/* PDF download error (e.g. blocked by unfilled placeholders) */}
+        {pdfError && (
+          <div style={{ marginTop: 16 }}>
+            <ErrorMessage message={pdfError} onDismiss={() => setPdfError(null)} />
+          </div>
+        )}
 
         {/* Regenerate error */}
         {regenError && (
@@ -1067,19 +766,23 @@ export default function DocumentFactoryClient({
   // ── Unlocked — not yet generated ──────────────────────────────────────────
   return (
     <div style={{ marginTop: 24 }}>
-      <button
-        onClick={generate}
-        disabled={loading}
-        style={{ background: 'var(--accent)', color: 'white', padding: '12px 28px', borderRadius: 9999, fontWeight: 600, fontSize: 14, border: 'none', cursor: loading ? 'wait' : 'pointer', opacity: loading ? 0.7 : 1 }}
-      >
-        {loading
-          ? 'Generating your bilingual CV & cover letter…'
-          : <><FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Generate My CV &amp; Cover Letter</>
-        }
-      </button>
-      <p style={{ color: '#6B7280', fontSize: 12, marginTop: 8 }}>
-        Your documents will be generated in German + {langLabel} {langFlag}. Switch language in the navbar above to change.
-      </p>
+      {loading ? (
+        <div style={{ maxWidth: 400 }}>
+          <StagedProgress stages={GENERATION_STAGES} />
+        </div>
+      ) : (
+        <>
+          <button
+            onClick={generate}
+            style={{ background: 'var(--accent)', color: 'white', padding: '12px 28px', borderRadius: 9999, fontWeight: 600, fontSize: 14, border: 'none', cursor: 'pointer' }}
+          >
+            <FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Generate My CV &amp; Cover Letter
+          </button>
+          <p style={{ color: '#6B7280', fontSize: 12, marginTop: 8 }}>
+            Your documents will be generated in German + {langLabel} {langFlag}. Switch language in the navbar above to change.
+          </p>
+        </>
+      )}
       {error && (
         <div style={{ marginTop: 8 }}>
           <ErrorMessage message={error} onRetry={generate} onDismiss={() => setError(null)} />
