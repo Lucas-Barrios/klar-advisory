@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLanguage } from '@/lib/LanguageContext'
 import {
@@ -11,6 +11,7 @@ import {
 import GermanFlag from '@/components/GermanFlag'
 import LevelIndicator from '@/components/LevelIndicator'
 import ErrorMessage from '@/components/ErrorMessage'
+import StagedProgress from '@/components/StagedProgress'
 import { getErrorMessage } from '@/lib/errors'
 
 type QuestionType = 'text' | 'email' | 'choice'
@@ -34,11 +35,6 @@ type Question = {
 type Answers = Record<string, string>
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
-
-const DIMENSIONS = [
-  'German Language', 'Education', 'Pathway Fit',
-  'Timeline', 'Finances', 'Documentation',
-]
 
 // Distinct icon per option for pathway
 const PATHWAY_ICONS: Record<string, LucideIcon> = {
@@ -247,7 +243,6 @@ export default function DiagnosticPage() {
   const [textInput, setTextInput] = useState('')
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward')
   const [isLoading, setIsLoading] = useState(false)
-  const [revealedCount, setRevealedCount] = useState(0)
   const [error, setError] = useState('')
   const [consentChecked, setConsentChecked] = useState(false)
   const [consentHintVisible, setConsentHintVisible] = useState(false)
@@ -267,13 +262,11 @@ export default function DiagnosticPage() {
     }
   }, [currentQ, question.id, question.type, answers])
 
-  useEffect(() => {
-    if (!isLoading) return
-    const interval = setInterval(() => {
-      setRevealedCount(prev => prev < DIMENSIONS.length ? prev + 1 : prev)
-    }, 4500)
-    return () => clearInterval(interval)
-  }, [isLoading])
+  const loadingStages = useMemo(() => [
+    { label: f.stage1, durationMs: 4000 },
+    { label: f.stage2, durationMs: 8000 },
+    { label: f.stage3, durationMs: 0 }, // holds until the API responds
+  ], [f])
 
   const advance = useCallback(
     (value?: string) => {
@@ -311,7 +304,6 @@ export default function DiagnosticPage() {
 
   async function submit(finalAnswers: Answers) {
     setIsLoading(true)
-    setRevealedCount(0)
     setError('')
 
     const payload = {
@@ -368,30 +360,7 @@ export default function DiagnosticPage() {
         </div>
 
         <div style={{ maxWidth: '400px', margin: '0 auto', width: '100%' }}>
-          <h2 style={{ fontSize: '1.25rem', color: '#F9FAFB', marginBottom: '32px', textAlign: 'center' }}>
-            Analysing your profile...
-          </h2>
-          {DIMENSIONS.map((dim, i) => (
-            <div key={dim} style={{
-              display: 'flex', alignItems: 'center', gap: '12px',
-              padding: '10px 0', opacity: i < revealedCount ? 1 : 0.3,
-              transition: 'opacity 0.4s ease',
-            }}>
-              <div style={{
-                width: '8px', height: '8px', borderRadius: '50%',
-                background: i < revealedCount ? 'var(--accent)' : 'rgba(255,255,255,0.15)',
-                flexShrink: 0,
-              }} />
-              <span style={{ fontSize: '0.9rem', color: i < revealedCount ? '#F9FAFB' : 'var(--text2)' }}>
-                {dim}{i < revealedCount ? ' — scored' : '...'}
-              </span>
-            </div>
-          ))}
-          {revealedCount >= DIMENSIONS.length && (
-            <p style={{ textAlign: 'center', color: 'var(--text2)', fontSize: '0.85rem', marginTop: '24px' }}>
-              Expert review queued...
-            </p>
-          )}
+          <StagedProgress stages={loadingStages} />
         </div>
 
         {error && (
