@@ -5,6 +5,7 @@ import { useLanguage } from '@/lib/LanguageContext'
 import ErrorMessage from '@/components/ErrorMessage'
 import StagedProgress from '@/components/StagedProgress'
 import { getErrorMessage } from '@/lib/errors'
+import { EARLY_ACCESS_MODE } from '@/lib/earlyAccess'
 import { downloadApplicationPdf, PlaceholderError, type CVData, type PdfLang } from '@/lib/applicationPdf'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
@@ -559,16 +560,26 @@ export default function DocumentFactoryClient({
           <p style={{ color: '#9CA3AF', fontSize: '0.875rem', margin: '0 auto 20px', maxWidth: 380 }}>
             Get a personalised bilingual CV and cover letter in German + {langLabel} — ready to send to employers.
           </p>
-          <button
-            onClick={handleUnlock}
-            disabled={checkoutLoading}
-            style={{ background: 'var(--accent)', color: 'white', padding: '12px 28px', borderRadius: 9999, fontWeight: 700, fontSize: '0.9375rem', border: 'none', cursor: checkoutLoading ? 'wait' : 'pointer', opacity: checkoutLoading ? 0.7 : 1 }}
-          >
-            {checkoutLoading ? 'Redirecting…' : 'Unlock Germany Application Kit — €39'}
-          </button>
-          <p style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '10px' }}>
-            Includes matched positions + bilingual CV &amp; Cover Letter
-          </p>
+          {EARLY_ACCESS_MODE ? (
+            <p style={{ fontSize: '0.875rem', color: '#9CA3AF', margin: 0 }}>
+              <a href="/#pricing" style={{ color: 'var(--accent-light)', textDecoration: 'underline' }}>
+                Join early access to unlock
+              </a>
+            </p>
+          ) : (
+            <>
+              <button
+                onClick={handleUnlock}
+                disabled={checkoutLoading}
+                style={{ background: 'var(--accent)', color: 'white', padding: '12px 28px', borderRadius: 9999, fontWeight: 700, fontSize: '0.9375rem', border: 'none', cursor: checkoutLoading ? 'wait' : 'pointer', opacity: checkoutLoading ? 0.7 : 1 }}
+              >
+                {checkoutLoading ? 'Redirecting…' : 'Unlock Germany Application Kit — €39'}
+              </button>
+              <p style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '10px' }}>
+                Includes matched positions + bilingual CV &amp; Cover Letter
+              </p>
+            </>
+          )}
         </div>
       </div>
     )

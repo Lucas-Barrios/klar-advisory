@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/lib/LanguageContext'
+import { EARLY_ACCESS_MODE } from '@/lib/earlyAccess'
 import GermanFlag from '@/components/GermanFlag'
 import KlarLogo from '@/components/KlarLogo'
 import LanguageToggle from './LanguageToggle'
@@ -46,7 +47,7 @@ export default function Nav() {
                 onMouseEnter={(e) => { e.currentTarget.style.color = '#F9FAFB' }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = '#9CA3AF' }}
               >
-                {l.navPricing}
+                {EARLY_ACCESS_MODE ? 'Get early access' : l.navPricing}
               </a>
             </>
           )}

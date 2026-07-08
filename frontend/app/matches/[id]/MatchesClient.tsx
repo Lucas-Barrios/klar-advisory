@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Search, Clock, Lock } from 'lucide-react'
 import ErrorMessage from '@/components/ErrorMessage'
 import { getErrorMessage } from '@/lib/errors'
+import { EARLY_ACCESS_MODE } from '@/lib/earlyAccess'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 
@@ -355,30 +356,40 @@ export default function MatchesClient({
             <p style={{ color: '#9CA3AF', fontSize: '0.9375rem', marginBottom: '24px', maxWidth: '440px', margin: '0 auto 24px' }}>
               Unlock all {positions.length + lockedCount} matched Ausbildung positions — real openings, sourced from Germany&apos;s Federal Employment Agency.
             </p>
-            <button
-              onClick={handleUnlock}
-              disabled={checkoutLoading}
-              style={{
-                background: 'var(--accent)',
-                color: 'white',
-                padding: '14px 32px',
-                borderRadius: '9999px',
-                fontWeight: 700,
-                fontSize: '1rem',
-                border: 'none',
-                cursor: checkoutLoading ? 'wait' : 'pointer',
-                opacity: checkoutLoading ? 0.7 : 1,
-              }}
-            >
-              {checkoutLoading ? 'Redirecting…' : `Unlock Germany Application Kit — €39`}
-            </button>
-            <p style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '10px' }}>
-              Includes matched positions + bilingual CV &amp; Cover Letter
-            </p>
-            {checkoutError && (
-              <div style={{ marginTop: 16 }}>
-                <ErrorMessage message={checkoutError} onDismiss={() => setCheckoutError(null)} onRetry={handleUnlock} />
-              </div>
+            {EARLY_ACCESS_MODE ? (
+              <p style={{ fontSize: '0.875rem', color: '#9CA3AF', margin: 0 }}>
+                <a href="/#pricing" style={{ color: 'var(--accent-light)', textDecoration: 'underline' }}>
+                  Join early access to unlock
+                </a>
+              </p>
+            ) : (
+              <>
+                <button
+                  onClick={handleUnlock}
+                  disabled={checkoutLoading}
+                  style={{
+                    background: 'var(--accent)',
+                    color: 'white',
+                    padding: '14px 32px',
+                    borderRadius: '9999px',
+                    fontWeight: 700,
+                    fontSize: '1rem',
+                    border: 'none',
+                    cursor: checkoutLoading ? 'wait' : 'pointer',
+                    opacity: checkoutLoading ? 0.7 : 1,
+                  }}
+                >
+                  {checkoutLoading ? 'Redirecting…' : `Unlock Germany Application Kit — €39`}
+                </button>
+                <p style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '10px' }}>
+                  Includes matched positions + bilingual CV &amp; Cover Letter
+                </p>
+                {checkoutError && (
+                  <div style={{ marginTop: 16 }}>
+                    <ErrorMessage message={checkoutError} onDismiss={() => setCheckoutError(null)} onRetry={handleUnlock} />
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

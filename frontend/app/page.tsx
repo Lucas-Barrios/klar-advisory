@@ -6,8 +6,7 @@ import { useLanguage } from '@/lib/LanguageContext'
 import KlarLogo from '@/components/KlarLogo'
 import { useIsWide } from '@/lib/useIsWide'
 import DiagnosticPreviewCard from '@/components/DiagnosticPreviewCard'
-
-const EARLY_ACCESS_MODE = process.env.NEXT_PUBLIC_EARLY_ACCESS_MODE === 'true'
+import { EARLY_ACCESS_MODE } from '@/lib/earlyAccess'
 
 const KLAR_BLUE = '#2563EB'
 const BLUE_DIM = 'rgba(37,99,235,0.12)'
@@ -68,7 +67,8 @@ export default function HomePage() {
   ]
 
   const faqs = [
-    { q: l.faq1Q, a: l.faq1A },
+    // faq1 covers the €39 Germany Application Kit — hidden while early access is on
+    ...(EARLY_ACCESS_MODE ? [] : [{ q: l.faq1Q, a: l.faq1A }]),
     { q: l.faq2Q, a: l.faq2A },
     { q: l.faq3Q, a: l.faq3A },
     { q: l.faq4Q, a: l.faq4A },
