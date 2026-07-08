@@ -56,7 +56,9 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3000",
         "http://localhost:3001",
-        "https://klar-advisory.vercel.app"
+        "https://klar-advisory.vercel.app",
+        "https://klaradvisory.de",
+        "https://www.klaradvisory.de"
     ],
     allow_credentials=True,
     allow_methods=["*"],
