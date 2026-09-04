@@ -165,7 +165,7 @@ At MVP stage (June 2026), the system implements all mandatory obligations at a l
 - GDPR Article 22 — no solely automated decision-making affecting legal status
 - Operational risk mitigation — incorrect visa advice cannot reach a student without human validation
 
-**Prepared by:** Lucas Barrios, AI Consulting & Integration, Ironhack Berlin
+**Prepared by:** Lucas Barrios
 **Date:** June 2026
 
 ---

@@ -1,6 +1,6 @@
 # Strategic Deployment and Commercialisation Plan
 ## Klar — Germany Readiness Diagnostic Platform
-### Ironhack Berlin AI & Integration Consulting · June 2026
+### June 2026
 
 ---
 
@@ -290,4 +290,4 @@ This is a **self-serve upsell layer** that converts without requiring Cleo's tim
 
 ---
 
-*Strategic Deployment and Commercialisation Plan · Klar · Ironhack Berlin · June 2026*
+*Strategic Deployment and Commercialisation Plan · Klar · June 2026*

@@ -1,6 +1,6 @@
 # ROI and Risk Assessment
 ## Klar — Germany Readiness Diagnostic Platform
-### Ironhack Berlin AI & Integration Consulting · June 2026
+### June 2026
 
 ---
 
@@ -206,4 +206,4 @@ All three scenarios produce positive ROI within 12 months. The investment case i
 
 ---
 
-*ROI and Risk Assessment · Klar · Ironhack Berlin AI & Integration Consulting · June 2026*
+*ROI and Risk Assessment · Klar · June 2026*

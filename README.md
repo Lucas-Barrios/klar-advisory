@@ -107,8 +107,7 @@ klar-advisory/
 │       └── admin/                  # Consultant review dashboard
 ├── supabase/
 │   └── migrations/                 # SQL migration files
-├── docs/                           # Compliance, ROI, and strategic docs
-└── final-project-lucas-barrios/    # Ironhack capstone submission copies
+└── docs/                           # Compliance, ROI, and strategic docs
 ```
 
 ---
@@ -148,7 +147,7 @@ Klar is designed around an architecturally enforced human-oversight gate aligned
 
 Concretely, that control is: a diagnostic is written with `status = "pending"` and the API refuses to serve student-facing results until a consultant approves it. That is a property of the code, verified by tests — not a policy asking a human to remember to check.
 
-The repository treats UC-01 (Germany Readiness Diagnostic) as High Risk under EU AI Act Annex III for design purposes, and a GDPR Data Protection Impact Assessment has been drafted. The supporting analysis in [docs/](docs/) — conformity assessment, technical documentation outline, DPIA, data flows — was produced as part of an applied consulting capstone. It reflects design intent and self-assessment; it has not been reviewed or certified by a regulator, notified body, or lawyer.
+The repository treats UC-01 (Germany Readiness Diagnostic) as High Risk under EU AI Act Annex III for design purposes, and a GDPR Data Protection Impact Assessment has been drafted. The supporting analysis in [docs/](docs/) documents the technical control, data flows, and self-assessment boundaries described above — conformity assessment, technical documentation outline, DPIA, data flows. It reflects design intent and self-assessment; it has not been reviewed or certified by a regulator, notified body, or lawyer.
 
 ### What is measured, and what is not
 
@@ -205,4 +204,4 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the backend suite
 
 ## Author
 
-Lucas Barrios — originally built as an Ironhack Berlin AI & Integration Consulting capstone (June 2026), and developed further since.
+Lucas Barrios — independent applied AI product build.

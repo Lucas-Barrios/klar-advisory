@@ -1,6 +1,6 @@
 # Use Case Definition
 ## Klar — Germany Readiness Diagnostic Agent
-### AI Adoption Opportunity Project · Ironhack Berlin · June 2026
+### AI Adoption Opportunity Project · June 2026
 **Student:** Lucas Barrios
 
 ---
@@ -111,4 +111,4 @@ Building UC-01 first means validating the core AI capability, the human review i
 
 ---
 
-*Use Case Definition · Klar · Ironhack Berlin AI & Integration Consulting · June 2026*
+*Use Case Definition · Klar · June 2026*

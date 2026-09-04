@@ -217,7 +217,7 @@ The system architecture — specifically the mandatory human review gate — is 
 
 **DPIA conclusion:** Processing may proceed, subject to completion of the Anthropic DPA before pilot launch and implementation of the data subject rights process.
 
-**Prepared by:** Lucas Barrios, AI Consulting & Integration, Ironhack Berlin
+**Prepared by:** Lucas Barrios
 **Date:** June 2026
 **Review date:** September 2026 (before scale launch)
 

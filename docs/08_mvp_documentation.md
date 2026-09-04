@@ -1,12 +1,12 @@
 # MVP Documentation
 ## Klar — Germany Readiness Diagnostic Platform
-### Ironhack Berlin AI & Integration Consulting · June 2026
+### June 2026
 
 ---
 
 ## 1. What Was Built
 
-Klar is a full-stack AI-powered product that delivers personalised Germany readiness diagnostics to Latin American students and professionals. It was built in 5 days as the MVP for the Ironhack Berlin AI & Integration Consulting capstone project.
+Klar is a full-stack AI-powered product that delivers personalised Germany readiness diagnostics to Latin American students and professionals. It was built in 5 days as the initial MVP.
 
 **Live URL:** https://klar-advisory.vercel.app
 **GitHub:** https://github.com/Lucas-Barrios/klar-advisory
@@ -405,4 +405,4 @@ npm run dev
 
 ---
 
-*MVP Documentation · Klar · Ironhack Berlin AI & Integration Consulting · June 2026*
+*MVP Documentation · Klar · June 2026*

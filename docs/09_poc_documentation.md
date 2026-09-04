@@ -1,12 +1,12 @@
 # POC Documentation
 ## Klar — Germany Readiness Diagnostic Agent
-### Ironhack Berlin AI & Integration Consulting · June 2026
+### June 2026
 
 ---
 
 ## A Note on Scope
 
-This project consolidates the POC and MVP deliverables into a single working product rather than building a separate no-code prototype alongside it. Given the time available, building a full-stack, production-hardened application — complete with human-in-the-loop review, EU AI Act and GDPR compliance work, and a live audit trail — demonstrated more about real-world AI deployment than a parallel no-code workflow would have. The sections below describe this working system as the proof of concept: what AI capability it demonstrates, what a production version would add beyond it, and how to reproduce it.
+This project consolidates the proof of concept and the MVP into a single working product rather than building a separate no-code prototype alongside it. Given the time available, building a full-stack, production-hardened application — complete with human-in-the-loop review, EU AI Act and GDPR compliance work, and a live audit trail — demonstrated more about real-world AI deployment than a parallel no-code workflow would have. The sections below describe this working system as the proof of concept: what AI capability it demonstrates, what a production version would add beyond it, and how to reproduce it.
 
 ---
 
@@ -158,4 +158,4 @@ Expected:
 
 ---
 
-*POC Documentation · Klar · Ironhack Berlin AI & Integration Consulting · June 2026*
+*POC Documentation · Klar · June 2026*
