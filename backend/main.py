@@ -37,7 +37,7 @@ class _RequestIdMiddleware:
         request_id = (
             headers.get(b"x-request-id", b"").decode() or str(uuid.uuid4())
         )
-        token = set_request_id(request_id)
+        set_request_id(request_id)
 
         async def send_with_request_id(message):
             if message["type"] == "http.response.start":

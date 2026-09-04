@@ -232,14 +232,22 @@ def main() -> None:
     print("=" * 60)
     print(f"Diagnostics inspected : {len(diagnostics)}")
     print(f"Total URLs seen       : {total_urls}")
-    print(f"  NULL (withheld)     : {null_count}  ({null_rate*100:.1f}% of total)" if null_rate is not None else "  NULL (withheld)     : 0")
+    print(
+        f"  NULL (withheld)     : {null_count}  ({null_rate*100:.1f}% of total)"
+        if null_rate is not None
+        else "  NULL (withheld)     : 0"
+    )
     print(f"  OK (safe domain)    : {ok_count}")
     print(f"  INVENTED            : {invented_count}")
-    print(f"\nHallucination rate    : {hallucination_rate*100:.1f}%" if hallucination_rate is not None else "\nHallucination rate    : n/a (no URLs seen)")
+    print(
+        f"\nHallucination rate    : {hallucination_rate*100:.1f}%"
+        if hallucination_rate is not None
+        else "\nHallucination rate    : n/a (no URLs seen)"
+    )
     print("=" * 60)
 
     if invented_examples:
-        print(f"\nSample invented URLs (up to 20):")
+        print("\nSample invented URLs (up to 20):")
         for ex in invented_examples:
             print(f"  [{ex['diagnostic_id'][:8]}] {ex['rec_name']} → {ex['url']}")
 

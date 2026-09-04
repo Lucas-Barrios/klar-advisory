@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Header, Request, status
-from models.schemas import DocumentFactoryRequest, DocumentFacts, StudentProfileInput, DiagnosticResponse
+from models.schemas import DocumentFactoryRequest, StudentProfileInput, DiagnosticResponse
 from agents.germany_diagnostic import DiagnosticAIError, run_diagnostic
 from agents.document_factory import DocumentAIError
 from database import get_supabase
@@ -26,7 +26,7 @@ from services.progress_auth import (
 )
 from services.db_safety import supabase_guard
 from services.rate_limiter import limiter
-from services.redaction import mask_email_for_log, mask_name_for_log
+from services.redaction import mask_email_for_log
 from services.request_id import get_request_id, set_request_id
 import httpx
 import logging
@@ -337,7 +337,7 @@ def update_progress(
         return {"status": "ok", "completed_steps": update.completed_steps}
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.error("Failed to update progress for diagnostic %s", diagnostic_id, exc_info=True)
         raise HTTPException(status_code=500, detail="Could not update progress. Please try again.")
 

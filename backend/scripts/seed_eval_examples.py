@@ -587,7 +587,10 @@ def main() -> None:
                 row = add_evaluation_example(supabase, payload)
                 inserted += 1
                 if args.verbose:
-                    print(f"  [{i:02d}] OK  id={row.get('id')} pathway={ex.get('expected_pathway')} german={ex.get('expected_german_level')}")
+                    print(
+                        f"  [{i:02d}] OK  id={row.get('id')} pathway={ex.get('expected_pathway')} "
+                        f"german={ex.get('expected_german_level')}"
+                    )
             except Exception as e:
                 failed += 1
                 print(f"  [{i:02d}] FAIL {type(e).__name__}: {e}", file=sys.stderr)

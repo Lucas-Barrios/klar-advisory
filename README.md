@@ -29,7 +29,8 @@ The engineering problems this repo is actually about: keeping a non-deterministi
 | Payments | Stripe Checkout with webhook signature verification |
 | Observability | LangSmith tracing (EU endpoint) with PII redaction, plus `ai_usage_events` cost/token telemetry |
 | Reliability | Rate limiting, request IDs, per-call timeouts, bounded input length |
-| Testing | 241 passing, 6 skipped (backend, offline); frontend type-check and production build both clean — see [Testing](#testing) |
+| Testing | 241 passing, 6 skipped (backend, offline); 69% coverage; ruff lint clean; frontend type-check and production build both clean — see [Testing](#testing) |
+| Evaluation evidence | Methodology and measured/not-measured boundaries documented in [docs/evaluation.md](docs/evaluation.md) |
 
 ---
 
@@ -98,7 +99,9 @@ klar-advisory/
 │   ├── services/                   # Business logic
 │   ├── models/                     # Pydantic schemas
 │   ├── tests/                      # pytest suite (241 passing, 6 skipped)
-│   └── requirements.txt
+│   ├── pyproject.toml              # ruff + coverage configuration
+│   ├── requirements.txt            # runtime dependencies
+│   └── requirements-dev.txt        # lint + coverage tooling
 ├── frontend/                       # Next.js App Router
 │   └── app/
 │       ├── page.tsx                # Landing page
@@ -107,7 +110,10 @@ klar-advisory/
 │       └── admin/                  # Consultant review dashboard
 ├── supabase/
 │   └── migrations/                 # SQL migration files
-└── docs/                           # Compliance, ROI, and strategic docs
+├── scripts/
+│   └── scan_secrets.sh             # CI secret scan (reports category, never values)
+└── docs/                           # Compliance, ROI, strategic, and evaluation docs
+    └── evaluation.md               # Evaluation methodology + evidence boundaries
 ```
 
 ---
@@ -120,7 +126,8 @@ klar-advisory/
 cd backend
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt          # runtime
+pip install -r requirements-dev.txt      # lint, coverage (optional for running the app)
 cp .env.example .env   # then fill in your real values
 uvicorn main:app --reload
 # Runs on http://localhost:8000
@@ -151,7 +158,7 @@ The repository treats UC-01 (Germany Readiness Diagnostic) as High Risk under EU
 
 ### What is measured, and what is not
 
-Being explicit about evidence, since a repository can easily imply more than it has established:
+Being explicit about evidence, since a repository can easily imply more than it has established. The full methodology — what each check proves and, more importantly, what it does not — is in [docs/evaluation.md](docs/evaluation.md).
 
 | Claim | Status |
 | --- | --- |
@@ -159,7 +166,11 @@ Being explicit about evidence, since a repository can easily imply more than it 
 | Frontend type-checks and builds | **Measured** — clean `next build` + `tsc --noEmit` |
 | Human-review gate is enforced in code | **Measured** — covered by the test suite |
 | PII redaction before third-party tracing | **Measured** — covered by `tests/test_trace_redaction.py` |
-| Prompt stability across changes | **Measured** — `scripts/check_prompt_drift.py` in CI |
+| Prompt stability across changes | **Measured** — `scripts/check_prompt_drift.py` in CI, 4/4 prompts unchanged |
+| Backend lint | **Measured** — `ruff check .` clean (rules `E`, `F`, `W`) |
+| Backend test coverage | **Measured** — 69% line+branch, September 2026; CI floor 60% |
+| Backend code formatting | **Not enforced** — `ruff format --check` would reformat 45 of 58 files; deliberately not a gate |
+| Token, cost, and latency telemetry | **Implemented** — written per AI call; no aggregate measured or published |
 | URL hallucination rate | **Partially measured** — one offline sample run, see [docs/url_hallucination_report.json](docs/url_hallucination_report.json); not a continuous production metric |
 | Live model output quality | **Not measured** in production; evaluation scaffolding exists in `services/evaluation.py` and `scripts/run_evaluation.py` |
 | Human review quality / reviewer agreement | **Not measured** |
@@ -173,32 +184,55 @@ The deployed surface is public and functional. It has not been operated at scale
 
 ## Testing
 
+Every check below runs offline. None requires provider credentials, and none calls a provider.
+
 **Backend** (no API keys required — provider calls are mocked):
 
 ```bash
-cd backend && pytest tests/ -v
+cd backend
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest tests/ -v          # 241 passed, 6 skipped
+python scripts/check_prompt_drift.py # 4/4 prompts unchanged
+ruff check .                         # clean
+python -m coverage run -m pytest tests/ && python -m coverage report   # 69%
 ```
 
-`241 passed, 6 skipped` (September 2026, Python 3.13). The 6 skipped tests are live-API adversarial checks gated behind `KLAR_LIVE_API_TEST=1`; they are skipped by default and in CI so the suite never calls a provider.
+Results above verified September 2026 on Python 3.13.9. The 6 skipped tests are live-API adversarial checks gated behind `KLAR_LIVE_API_TEST=1`; they are skipped by default and in CI so the suite never calls a provider. Note that the gate checks for the variable's *presence*, so CI leaves it unset rather than setting it to `0`.
 
-Prompt-drift check (also runs in CI):
+Coverage is **69%** line-and-branch (September 2026, command above); CI enforces a floor of 60%, set below the measured baseline to leave headroom rather than to assert a target. Coverage measures which lines the suite executes, not how well it asserts.
 
-```bash
-cd backend && python scripts/check_prompt_drift.py
-```
+Lint uses ruff with rules `E`, `F`, `W` at line length 140 ([backend/pyproject.toml](backend/pyproject.toml)). `ruff format --check` is **not** a gate and does not currently pass — it would reformat 45 of 58 backend files, which is unrelated churn rather than a correctness fix. Import sorting (`I`) is off for the same reason.
 
 **Frontend:**
 
 ```bash
 cd frontend
 npm ci
-npm run build      # also runs the TypeScript compiler
+npm run build      # also runs the TypeScript compiler; 12 routes generated
 npx tsc --noEmit   # run after a build: typed routes are generated into .next/types
 ```
 
-Both pass on Node 22. There is currently no `lint` script and no backend linter/type-checker configured, so those checks are not part of CI.
+Both pass on Node 22. There is no frontend test suite and no `lint` script, so neither is part of CI.
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the backend suite plus prompt-drift on every push and PR to `main`, and the frontend build plus type-check.
+**CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push and PR to `main`, with `contents: read` permissions and concurrency cancellation:
+
+| Job | Gates |
+| --- | --- |
+| Backend | ruff lint · pytest with coverage (floor 60%) · prompt-drift |
+| Secret scan | pattern scan over tracked files; reports file, line, and category only — never the matched value |
+| Frontend | `npm ci` · `npm run build` · `npx tsc --noEmit` |
+
+All of the above were verified locally on the committed tree. A green GitHub Actions run is a separate observation from a local pass, and this README does not assert one on the reader's behalf — check the Actions tab for the current commit's status.
+
+For what each check proves and what it does **not** prove, see [docs/evaluation.md](docs/evaluation.md).
+
+---
+
+## License
+
+Original source code in this repository is released under the [MIT License](LICENSE). Third-party dependencies, provider services, trademarks, branding, personal data, and external content remain subject to their respective terms.
+
+Concretely, the MIT grant covers the code written for Klar. It does **not** grant any right to Anthropic, Stripe, Supabase, Resend, LangSmith, n8n, or Cal.com services; to third-party dependencies, which keep their own licences; to Bundesagentur für Arbeit listings or other external content; to the Klar name, logo, or branding; to the Next.js and Vercel marks in `frontend/public/`; or to any personal or user-submitted data.
 
 ---
 

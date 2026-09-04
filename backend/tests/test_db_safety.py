@@ -7,8 +7,6 @@ Acceptance criteria:
   a clean 503 instead of a raw 500 with leaked internal detail.
 - supabase_guard unit behaviour: logs the failure, re-raises as SupabaseOperationError.
 """
-import logging
-import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch

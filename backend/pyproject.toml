@@ -1,0 +1,49 @@
+# Tooling configuration for the Klar backend.
+#
+# This file configures linting, testing, and coverage only. Klar's backend is a
+# deployed FastAPI application, not a distributable library, so there is
+# deliberately no [build-system] or [project] table here.
+
+[tool.ruff]
+# Matches the CI Python version (see .github/workflows/ci.yml).
+target-version = "py312"
+# The existing codebase uses long descriptive strings in prompts, test fixtures,
+# and diagnostic output. 140 keeps genuinely runaway lines in check without
+# forcing an unrelated reformat of working code.
+line-length = 140
+exclude = [
+    "venv",
+    ".venv",
+    "__pycache__",
+    ".pytest_cache",
+]
+
+[tool.ruff.lint]
+# Restrained, correctness-oriented selection: pycodestyle errors/warnings and
+# pyflakes. Import sorting ("I") is intentionally NOT enabled yet — it would
+# rewrite import blocks across ~38 files, which is unrelated churn rather than a
+# correctness improvement.
+select = ["E", "F", "W"]
+
+# pytest configuration intentionally lives in backend/pytest.ini, which pytest
+# reads in preference to this file. Keeping a second [tool.pytest.ini_options]
+# table here would be dead configuration that silently drifts out of sync.
+
+[tool.coverage.run]
+source = ["."]
+branch = true
+omit = [
+    "venv/*",
+    ".venv/*",
+    "tests/*",
+    # Operator scripts: run manually against live services, not exercised by the
+    # offline suite. Excluded from the percentage because including them would
+    # measure something the offline suite cannot reach, not because they are
+    # untested application code.
+    "scripts/*",
+    "*/__pycache__/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

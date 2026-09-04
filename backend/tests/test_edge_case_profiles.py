@@ -14,9 +14,7 @@ approved or rejected without consultant action.
 
 import unittest
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
-
-from routers import diagnostic as diagnostic_router
+from unittest.mock import patch
 
 
 # ---------------------------------------------------------------------------
@@ -77,7 +75,10 @@ EDGE_CASE_PROFILES = [
     },
     {
         "id": "EC-03-borderline-diagnostic-threshold",
-        "description": "Score expected near 40-50 (borderline 'getting there' zone) — tests review gate doesn't auto-approve high-ish scores",
+        "description": (
+            "Score expected near 40-50 (borderline 'getting there' zone) — "
+            "tests review gate doesn't auto-approve high-ish scores"
+        ),
         "profile": {
             "name": "Miguel Test",
             "email": "miguel.test@example.com",
@@ -308,7 +309,6 @@ class EdgeCaseProfileTests(unittest.TestCase):
 
     def test_consent_blocks_before_review_gate(self):
         """A profile with consent_given=False must be rejected BEFORE reaching the review gate."""
-        from fastapi import HTTPException
         from fastapi.testclient import TestClient
         from main import app
 

@@ -8,7 +8,6 @@ Covers:
 - Background tasks receive the request_id from the originating request
 """
 import asyncio
-import json
 import logging
 import unittest
 from types import SimpleNamespace

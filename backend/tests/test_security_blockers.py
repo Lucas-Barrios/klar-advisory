@@ -156,7 +156,6 @@ class SecurityBlockerTests(unittest.TestCase):
         self.assertIn("conversion_rate", body)
 
     def test_review_audit_details_redact_reviewer_notes(self):
-        import asyncio
         fake_supabase = FakeSupabase()
         fake_supabase.diagnostic = {
             "id": "diagnostic-1",
@@ -552,8 +551,6 @@ class DiagnosticSerializationTests(unittest.TestCase):
     def _make_serialization_checking_supabase(self):
         """Return a fake Supabase that raises TypeError on any non-JSON-serializable insert."""
         import json as _json
-
-        outer = self
 
         class _StrictQuery:
             def __init__(self, client, table_name):

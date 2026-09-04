@@ -338,7 +338,11 @@ class PersistUsageEventAlertIntegrationTests(unittest.TestCase):
                 # audit_log succeeds (fallback path)
                 class _OkTable:
                     def __init__(s): s.store = self.audit_inserts
-                    def insert(s, row, **kw): s.store.append(row); return s
+
+                    def insert(s, row, **kw):
+                        s.store.append(row)
+                        return s
+
                     def execute(s): return SimpleNamespace(data=[{}], count=1)
                 return _OkTable()
 

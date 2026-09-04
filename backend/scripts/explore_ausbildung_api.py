@@ -10,7 +10,6 @@ not employer apprenticeship vacancies. Do not use it for position matching.
 
 import requests
 import json
-from typing import Optional
 
 BASE_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs"
 HEADERS = {"X-API-Key": "jobboerse-jobsuche"}

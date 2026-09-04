@@ -6,3 +6,8 @@ supabase/.temp/
 docs/Klar - Demo.mp4
 .DS_Store
 **/.DS_Store
+.coverage
+.coverage.*
+htmlcov/
+.ruff_cache/
+.pytest_cache/

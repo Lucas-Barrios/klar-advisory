@@ -252,7 +252,7 @@ Two features are now gated behind a Stripe Checkout paywall, currently running i
 
 **Architecture:** a Stripe Checkout Session is created server-side on the FastAPI backend; a webhook endpoint with Stripe signature verification listens for `checkout.session.completed` and sets `matches_unlocked` or `documents_unlocked = true` on the relevant row in the `diagnostics` table (Supabase). The frontend reflects the unlocked state on next page load.
 
-**Going to production requires:** Stripe business account verification (bank details, tax registration), switching from test to live API keys, and re-pointing the webhook to live mode. This was out of scope for the submission timeline but the architecture is production-ready.
+**Going to production requires:** Stripe business account verification (bank details, tax registration), switching from test to live API keys, and re-pointing the webhook to live mode. This was out of scope for the initial build timeline. The payment integration is implemented and its error paths are covered by tests, but it has not been operated against live Stripe traffic.
 
 This is a **self-serve upsell layer** that converts without requiring Cleo's time — structurally distinct from Phase 1's trust-building consultation call.
 

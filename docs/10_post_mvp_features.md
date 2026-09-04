@@ -31,5 +31,5 @@
 
    Architecture: the FastAPI backend creates a Stripe Checkout Session server-side and returns the hosted checkout URL to the frontend. A webhook endpoint with Stripe signature verification (`stripe.Webhook.construct_event`) listens for `checkout.session.completed` and sets `matches_unlocked` and `documents_unlocked = true` on the relevant `diagnostics` row in Supabase. The frontend reflects the unlocked state on next page load and shows a success banner on return from Stripe. Locked content is represented by blurred placeholder cards (UC-02) or a lock-icon paywall panel (UC-04).
 
-   **Known limitation:** moving to production requires completing Stripe business account verification (bank details, tax registration) and switching from test to live API keys. This was out of scope for the initial build timeline. The code and architecture are production-ready; only the Stripe account verification step remains.
+   **Known limitation:** moving to production requires completing Stripe business account verification (bank details, tax registration) and switching from test to live API keys. This was out of scope for the initial build timeline. The code path is implemented and its error handling is covered by tests, but it has run only in Stripe test mode and has not been validated against live transactions.
 

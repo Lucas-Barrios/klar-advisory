@@ -1,7 +1,6 @@
 import json
 import logging
 import time
-from typing import Any
 
 from anthropic import Anthropic
 from database import get_supabase

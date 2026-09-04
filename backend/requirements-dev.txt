@@ -1,0 +1,12 @@
+# Development and CI tooling for the Klar backend.
+#
+# Runtime dependencies live in requirements.txt and are NOT duplicated or
+# upgraded here. Install both for local development:
+#
+#   pip install -r requirements.txt -r requirements-dev.txt
+#
+# Pinned so local runs and CI resolve identical versions.
+
+pytest==9.1.0
+coverage==7.11.0
+ruff==0.14.4

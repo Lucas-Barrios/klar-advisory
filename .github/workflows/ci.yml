@@ -6,10 +6,25 @@ on:
   pull_request:
     branches: [main]
 
+# Read-only by default; no job in this workflow writes to the repository.
+permissions:
+  contents: read
+
+# A newer push to the same ref supersedes an in-flight run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     name: Backend tests
     runs-on: ubuntu-latest
+
+    # No provider credentials are configured for this job, and KLAR_LIVE_API_TEST
+    # is deliberately left UNSET rather than set to "0": the tests gate on
+    # `os.getenv("KLAR_LIVE_API_TEST")` (presence, not value), so any non-empty
+    # value — including "0" — would switch the 6 live-API tests ON. Unset means
+    # they skip and the suite cannot reach a provider.
 
     steps:
       - uses: actions/checkout@v4
@@ -21,15 +36,35 @@ jobs:
 
       - name: Install dependencies
         working-directory: backend
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Run test suite
+      - name: Lint
         working-directory: backend
-        run: python -m pytest tests/ -v
+        run: ruff check .
+
+      - name: Run test suite with coverage
+        working-directory: backend
+        # Floor is set below the measured baseline (69%, September 2026) to
+        # leave headroom; it asserts a minimum, not a target.
+        run: |
+          python -m coverage run -m pytest tests/ -v
+          python -m coverage report --fail-under=60
 
       - name: Check prompt drift
         working-directory: backend
         run: python scripts/check_prompt_drift.py
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Reports file, line, and pattern category only — never the matched
+      # value — so a true positive cannot leak the credential into the log.
+      - name: Scan tracked files
+        run: ./scripts/scan_secrets.sh
 
   frontend:
     name: Frontend type-check and build

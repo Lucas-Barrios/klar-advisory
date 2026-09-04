@@ -267,8 +267,6 @@ def regenerate_documents(
     diagnostic_id: str | None = None,
     student_id: str | None = None,
 ) -> dict:
-    from models.schemas import DocumentFacts as _DocumentFacts  # avoid circular at module load
-
     lang_label = _TARGET_LANGUAGE_LABELS.get(target_language, "English")
     facts_block = _build_facts_block(facts)
     keywords_block = _build_keywords_block(target_keywords or [])
