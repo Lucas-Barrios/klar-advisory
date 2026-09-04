@@ -29,7 +29,7 @@ The engineering problems this repo is actually about: keeping a non-deterministi
 | Payments | Stripe Checkout with webhook signature verification |
 | Observability | LangSmith tracing (EU endpoint) with PII redaction, plus `ai_usage_events` cost/token telemetry |
 | Reliability | Rate limiting, request IDs, per-call timeouts, bounded input length |
-| Testing | 241 passing, 6 skipped (backend, offline); 69% coverage; ruff lint clean; frontend type-check and production build both clean — see [Testing](#testing) |
+| Testing | 241 passing, 6 skipped (backend, offline); 68–69% coverage; ruff lint clean; frontend type-check and production build both clean — see [Testing](#testing) |
 | Evaluation evidence | Methodology and measured/not-measured boundaries documented in [docs/evaluation.md](docs/evaluation.md) |
 
 ---
@@ -168,7 +168,7 @@ Being explicit about evidence, since a repository can easily imply more than it 
 | PII redaction before third-party tracing | **Measured** — covered by `tests/test_trace_redaction.py` |
 | Prompt stability across changes | **Measured** — `scripts/check_prompt_drift.py` in CI, 4/4 prompts unchanged |
 | Backend lint | **Measured** — `ruff check .` clean (rules `E`, `F`, `W`) |
-| Backend test coverage | **Measured** — 69% line+branch, September 2026; CI floor 60% |
+| Backend test coverage | **Measured** — 69% line+branch (Python 3.13.9), 68% on the Python 3.12 CI runner, September 2026; CI floor 60% |
 | Backend code formatting | **Not enforced** — `ruff format --check` would reformat 45 of 58 files; deliberately not a gate |
 | Token, cost, and latency telemetry | **Implemented** — written per AI call; no aggregate measured or published |
 | URL hallucination rate | **Partially measured** — one offline sample run, see [docs/url_hallucination_report.json](docs/url_hallucination_report.json); not a continuous production metric |
@@ -199,7 +199,7 @@ python -m coverage run -m pytest tests/ && python -m coverage report   # 69%
 
 Results above verified September 2026 on Python 3.13.9. The 6 skipped tests are live-API adversarial checks gated behind `KLAR_LIVE_API_TEST=1`; they are skipped by default and in CI so the suite never calls a provider. Note that the gate checks for the variable's *presence*, so CI leaves it unset rather than setting it to `0`.
 
-Coverage is **69%** line-and-branch (September 2026, command above); CI enforces a floor of 60%, set below the measured baseline to leave headroom rather than to assert a target. Coverage measures which lines the suite executes, not how well it asserts.
+Coverage is **69%** line-and-branch on Python 3.13.9 and **68%** on the Python 3.12 CI runner (September 2026, command above) — the small gap is version-dependent branch execution, not a change in the tests. CI enforces a floor of 60%, set below both measurements to leave headroom rather than to assert a target. Coverage measures which lines the suite executes, not how well it asserts.
 
 Lint uses ruff with rules `E`, `F`, `W` at line length 140 ([backend/pyproject.toml](backend/pyproject.toml)). `ruff format --check` is **not** a gate and does not currently pass — it would reformat 45 of 58 backend files, which is unrelated churn rather than a correctness fix. Import sorting (`I`) is off for the same reason.
 

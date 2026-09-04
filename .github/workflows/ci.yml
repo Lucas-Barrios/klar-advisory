@@ -44,8 +44,9 @@ jobs:
 
       - name: Run test suite with coverage
         working-directory: backend
-        # Floor is set below the measured baseline (69%, September 2026) to
-        # leave headroom; it asserts a minimum, not a target.
+        # Floor is set below the measured baseline (September 2026: 68% on this
+        # 3.12 runner, 69% locally on 3.13) to leave headroom; it asserts a
+        # minimum, not a target.
         run: |
           python -m coverage run -m pytest tests/ -v
           python -m coverage report --fail-under=60

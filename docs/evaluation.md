@@ -111,7 +111,7 @@ A diagnostic is written with `status = "pending"` (`routers/diagnostic.py`), and
 
 ### 2.9 Coverage
 
-**Result:** **69%** line-and-branch coverage (2,523 statements, 598 branches), measured September 2026 with:
+**Result:** **69%** line-and-branch coverage (2,523 statements, 598 branches) on Python 3.13.9, and **68%** on the Python 3.12 CI runner — the gap is version-dependent branch execution, not a difference in the tests. Measured September 2026 with:
 
 ```bash
 cd backend && python -m coverage run -m pytest tests/ && python -m coverage report
@@ -119,7 +119,7 @@ cd backend && python -m coverage run -m pytest tests/ && python -m coverage repo
 
 Operator scripts in `scripts/` are omitted (they run manually against live services and the offline suite cannot reach them); `tests/` and `venv/` are omitted as usual. No application module is excluded to inflate the number.
 
-CI enforces a floor of **60%**, set below the measured baseline to leave headroom rather than to assert a target.
+CI enforces a floor of **60%**, set below both measurements to leave headroom rather than to assert a target.
 
 **Proves:** which lines and branches the offline suite executes.
 **Does not prove:** test quality. Coverage measures execution, not assertion strength. The lowest-covered modules are `services/langsmith_evaluators.py` (0% — exercised only against live LangSmith), `routers/early_access.py` (43%), `routers/payments.py` (45%), and `services/statistical_evaluation.py` (56%).
@@ -226,7 +226,7 @@ This section describes what *would* close the gaps in §3 and §4. **None of it 
 | Prompt stability across changes | **Measured** | `check_prompt_drift.py` — 4/4 unchanged, enforced in CI |
 | Backend lint passes | **Measured** | `ruff check .` clean (`E`, `F`, `W`) |
 | Backend code formatting | **Not enforced** | `ruff format --check` does not pass; deliberately not a gate |
-| Backend coverage | **Measured** | 69% line+branch, September 2026; CI floor 60% |
+| Backend coverage | **Measured** | 69% (Python 3.13.9) / 68% (Python 3.12 CI), September 2026; CI floor 60% |
 | Frontend builds and type-checks | **Measured** | `next build` (12 routes) + `tsc --noEmit` clean, Node 22 |
 | Human-review gate enforced in code | **Measured** | Status gate in API layer, covered by the test suite |
 | PII redaction before third-party tracing | **Measured** | `test_trace_redaction.py`, 14 tests — field-list based, not exhaustive |
