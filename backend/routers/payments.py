@@ -67,8 +67,14 @@ def create_checkout_session(body: CheckoutRequest):
                 "target_language": body.target_language or "en",
             },
         )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Stripe error: {str(e)}")
+    except Exception:
+        # Stripe error details can carry account/config internals — log them
+        # server-side only and return a short stable message to the caller.
+        logger.exception("Stripe checkout session creation failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Payment service temporarily unavailable.",
+        )
 
     return {"url": session.url}
 
@@ -81,14 +87,21 @@ async def stripe_webhook(request: Request):
     webhook_secret = os.getenv("STRIPE_WEBHOOK_SECRET")
 
     if not webhook_secret:
-        raise HTTPException(status_code=500, detail="Webhook secret not configured")
+        logger.error("STRIPE_WEBHOOK_SECRET is not configured — rejecting webhook")
+        raise HTTPException(
+            status_code=500,
+            detail="Payment confirmation could not be processed.",
+        )
 
     try:
         event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
     except stripe.SignatureVerificationError:
-        raise HTTPException(status_code=400, detail="Invalid signature")
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.warning("Stripe webhook rejected: signature verification failed")
+        raise HTTPException(status_code=400, detail="Invalid payment notification.")
+    except Exception:
+        # Never surface payload/parsing internals to an unauthenticated caller.
+        logger.exception("Stripe webhook could not be parsed")
+        raise HTTPException(status_code=400, detail="Invalid payment notification.")
 
     if event["type"] == "checkout.session.completed":
         session = event["data"]["object"]
@@ -137,7 +150,7 @@ async def stripe_webhook(request: Request):
                 )
                 raise HTTPException(
                     status_code=500,
-                    detail="Could not process payment confirmation",
+                    detail="Payment confirmation could not be processed.",
                 )
 
             if product == "kit" and student_email:
@@ -163,8 +176,12 @@ def verify_session(session_id: str):
 
     try:
         session = stripe.checkout.Session.retrieve(session_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Could not retrieve session: {e}")
+    except Exception:
+        logger.exception("Stripe session retrieval failed")
+        raise HTTPException(
+            status_code=400,
+            detail="Payment confirmation could not be processed.",
+        )
 
     if session.payment_status != "paid":
         return {"documents_unlocked": False, "matches_unlocked": False, "diagnostic_id": None}
