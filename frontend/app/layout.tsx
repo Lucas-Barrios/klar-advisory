@@ -1,30 +1,37 @@
 import type { Metadata } from 'next'
-import { Space_Grotesk } from 'next/font/google'
+import { Atkinson_Hyperlegible_Next, Big_Shoulders } from 'next/font/google'
 import './globals.css'
 import { LanguageProvider } from '@/lib/LanguageContext'
 import Nav from './components/Nav'
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-space-grotesk',
+// Display: signage face for headlines and the arrivals board (opsz 72 = display cut).
+const display = Big_Shoulders({
+  subsets: ['latin', 'latin-ext'],
+  axes: ['opsz'],
+  variable: '--font-display',
+})
+
+// Text: designed for low-vision legibility; many readers are in a second language.
+const text = Atkinson_Hyperlegible_Next({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-text',
 })
 
 const description =
-  'Free, human-reviewed Germany readiness check for Latin Americans — and pre-qualified Ausbildung candidates for German training companies. Always free for candidates.'
+  'From anywhere to a training contract in Germany. A free, human-reviewed readiness check for candidates from any country, and reviewed Ausbildung candidates for German training companies.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'),
-  title: 'Klar — Your clear path to Germany',
+  title: 'Klar: from anywhere to a training contract in Germany',
   description,
   openGraph: {
-    title: 'Klar — Your clear path to Germany',
+    title: 'Klar: from anywhere to a training contract in Germany',
     description,
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Klar — Your clear path to Germany',
+    title: 'Klar: from anywhere to a training contract in Germany',
     description,
   },
 }
@@ -35,7 +42,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${text.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col" style={{ background: '#0A0E1A', color: '#F9FAFB' }}>
         <LanguageProvider>
           <Nav />

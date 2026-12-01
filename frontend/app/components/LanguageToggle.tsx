@@ -1,30 +1,32 @@
 'use client'
 import { useLanguage } from '@/lib/LanguageContext'
+import { landingCopy } from '@/lib/landingCopy'
 
+/** Shows the language you'd switch to. Inherits colour, so it works on light and dark bars. */
 export default function LanguageToggle() {
   const { lang, setLang } = useLanguage()
+  const next = lang === 'en' ? 'es' : 'en'
   return (
     <button
-      onClick={() => setLang(lang === 'en' ? 'es' : 'en')}
-      className="rounded-full text-xs px-3 py-1"
+      type="button"
+      onClick={() => setLang(next)}
+      aria-label={landingCopy[lang].nav.language}
+      lang={next}
       style={{
-        background: 'rgba(255,255,255,0.08)',
-        border: '1px solid rgba(255,255,255,0.12)',
-        color: '#9CA3AF',
+        minHeight: 44,
+        minWidth: 44,
+        padding: '0 10px',
+        background: 'transparent',
+        border: '2px solid currentColor',
+        borderRadius: 4,
+        color: 'inherit',
+        font: 'inherit',
+        fontWeight: 700,
+        fontSize: 15,
         cursor: 'pointer',
-        fontFamily: 'inherit',
-        transition: 'all 0.2s',
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.background = 'rgba(255,255,255,0.14)'
-        e.currentTarget.style.color = '#F9FAFB'
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
-        e.currentTarget.style.color = '#9CA3AF'
       }}
     >
-      {lang === 'en' ? '🇬🇧 EN' : '🇪🇸 ES'}
+      {next.toUpperCase()}
     </button>
   )
 }

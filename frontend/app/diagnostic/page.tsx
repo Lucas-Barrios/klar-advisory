@@ -8,7 +8,7 @@ import {
   FlaskConical, Languages, Clock, Wallet, Mail,
   LucideIcon,
 } from 'lucide-react'
-import GermanFlag from '@/components/GermanFlag'
+import KlarLogo from '@/components/KlarLogo'
 import LevelIndicator from '@/components/LevelIndicator'
 import ErrorMessage from '@/components/ErrorMessage'
 import StagedProgress from '@/components/StagedProgress'
@@ -148,7 +148,7 @@ function buildQuestions(f: ReturnType<typeof useLanguage>['t']['form'], pathway?
       id: 'country',
       type: 'text',
       question: f.step3Q,
-      placeholder: 'e.g. Colombia, Brazil, Mexico...',
+      placeholder: 'e.g. Philippines, Colombia, Kenya...',
       required: true,
       hint: null,
     },
@@ -421,7 +421,7 @@ export default function DiagnosticPage() {
         style={{ background: '#0A0E1A' }}
       >
         <div className="pulsing-logo font-bold text-3xl mb-8" style={{ letterSpacing: '-0.03em', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          Klar <GermanFlag size={28} />
+          <KlarLogo size="xl" />
         </div>
 
         <div style={{ maxWidth: '400px', margin: '0 auto', width: '100%' }}>

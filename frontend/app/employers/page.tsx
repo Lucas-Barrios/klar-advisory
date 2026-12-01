@@ -1,96 +1,118 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import { landingCopy } from '@/lib/landingCopy'
+import PilotForm from '@/components/landing/PilotForm'
+import SiteFooter from '@/components/landing/SiteFooter'
 
 export const metadata: Metadata = {
-  title: 'Klar for training companies — pre-qualified Ausbildung candidates from Latin America',
+  title: 'Klar for training companies: reviewed Ausbildung candidates from any country',
   description:
-    'Klar introduces pre-qualified, consultant-reviewed Latin American candidates to German training companies. You pay only at contract signing, start and after probation.',
+    'Klar introduces consultant-reviewed international candidates to German training companies. You pay only when a trainee signs, starts and passes probation. No retainer.',
 }
-
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hello@klaradvisory.de'
 
 const steps = [
   {
-    title: 'Tell us about your Ausbildung places',
-    body: 'Occupation, start date, location and the German level you need. We set up your private employer portal.',
+    title: 'Tell us about your places',
+    body: 'Occupation, start date, location and the German level you need. We set up your private company portal.',
   },
   {
-    title: 'Receive a reviewed shortlist',
-    body: 'Candidates who passed our readiness check, chose your field and meet your German requirement. A consultant reviews every profile before you see it.',
+    title: 'Receive reviewed candidates',
+    body: 'People who passed the readiness check, chose your field and meet your German requirement. A consultant reads every profile before you see it.',
   },
   {
     title: 'Interview and sign',
-    body: 'We arrange video interviews across time zones. You decide; we track contract, visa and arrival in one place.',
+    body: 'We arrange video interviews across time zones. You decide; we track contract, visa and arrival with you.',
   },
   {
     title: 'Day one and probation',
-    body: 'We stay with the trainee through arrival and probation, so the place stays filled.',
+    body: 'We stay in touch with the trainee and with you through arrival and probation, so the place stays filled.',
   },
 ]
 
-const facts = [
-  { label: 'Who pays', value: 'Only the employer — never the candidate (§ 296a SGB III)' },
-  { label: 'When you pay', value: 'In three stages: contract signed, trainee started, probation passed' },
-  { label: 'Retainer', value: 'None' },
-  { label: 'Candidate data', value: 'Pseudonymised profiles, EU-hosted, shared only with the candidate’s consent' },
+const terms = [
+  ['Who pays', 'Only the company, never the candidate (§ 296a SGB III)'],
+  ['When you pay', 'At three stops: contract signed, trainee started, probation passed'],
+  ['Retainer', 'None'],
+  ['Where candidates come from', 'Any country. Most need a visa for vocational training, which we prepare with them'],
+  ['Candidate data', 'Profiles without surname or contact details until the candidate agrees to an interview. EU-hosted.'],
 ]
 
 export default function EmployersPage() {
+  const pilot = landingCopy.en.pilot
   return (
-    <div style={{ background: '#0A0E1A', minHeight: '100vh' }}>
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: '72px 20px 96px' }}>
-        <p style={{ color: '#60A5FA', fontWeight: 700, fontSize: '0.8125rem', letterSpacing: '0.06em', textTransform: 'uppercase', margin: 0 }}>
-          For training companies · Für Ausbildungsbetriebe
+    <div className="k-light" lang="en">
+      <section className="mx-auto max-w-[1296px] px-4 pb-14 pt-14 md:px-12 md:pt-22">
+        <p className="k-muted m-0 mb-4 font-bold">
+          For training companies <span lang="de">· Für Ausbildungsbetriebe</span>
         </p>
-        <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 700, color: '#F9FAFB', letterSpacing: '-0.03em', lineHeight: 1.1, margin: '16px 0 20px' }}>
-          Fill your Ausbildung places with motivated trainees from Latin America.
+        <h1 className="k-display m-0 max-w-[14ch] text-[56px] sm:text-[80px] lg:text-[96px]" style={{ lineHeight: 0.9 }}>
+          Fill your training places with people who want to stay.
         </h1>
-        <p style={{ color: '#9CA3AF', fontSize: '1.125rem', lineHeight: 1.6, maxWidth: 680, margin: '0 0 32px' }}>
-          Klar finds, checks and prepares candidates from Colombia and Mexico for hospitality, skilled trades and
-          logistics apprenticeships. You only pay when a trainee signs, starts and stays.
+        <p className="m-0 mt-8 max-w-[36em] text-[19px] md:text-[21px]" style={{ lineHeight: 1.5 }}>
+          Klar finds, checks and prepares candidates from around the world for apprenticeships in hospitality, skilled
+          trades, logistics and care. You meet only people a consultant has reviewed, and you pay only when a trainee
+          signs, starts and stays.
         </p>
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <a
-            href={`mailto:${CONTACT_EMAIL}?subject=Ausbildung%20places%20%E2%80%93%20Klar%20pilot`}
-            style={{ background: '#2563EB', color: '#fff', padding: '14px 26px', borderRadius: 9999, fontWeight: 700, textDecoration: 'none' }}
-          >
-            Join the pilot →
-          </a>
-          <Link
-            href="/portal"
-            style={{ border: '1px solid rgba(255,255,255,0.15)', color: '#D1D5DB', padding: '14px 26px', borderRadius: 9999, fontWeight: 600, textDecoration: 'none' }}
-          >
-            Open your employer portal
-          </Link>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a href="#pilot" className="k-btn k-btn-primary">Book a pilot call</a>
+          <Link href="/portal" className="k-btn k-btn-secondary">Open your company portal</Link>
         </div>
+      </section>
 
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F9FAFB', margin: '80px 0 24px' }}>How it works</h2>
-        <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
+      <section aria-labelledby="how-title" className="mx-auto max-w-[1296px] px-4 pb-16 pt-8 md:px-12 md:pb-24 md:pt-12">
+        <h2 id="how-title" className="k-display m-0 mb-8 text-[44px] md:text-[60px]" style={{ lineHeight: 0.95 }}>
+          How it works
+        </h2>
+        <ol className="m-0 grid list-none gap-0 p-0 md:grid-cols-4 md:gap-8">
           {steps.map((step, i) => (
-            <li key={step.title} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 20 }}>
-              <span style={{ color: '#60A5FA', fontWeight: 700, fontSize: '0.875rem' }}>0{i + 1}</span>
-              <h3 style={{ color: '#F9FAFB', fontSize: '1rem', fontWeight: 700, margin: '8px 0' }}>{step.title}</h3>
-              <p style={{ color: '#9CA3AF', fontSize: '0.875rem', lineHeight: 1.6, margin: 0 }}>{step.body}</p>
+            <li key={step.title} className="py-5" style={{ borderTop: '3px solid var(--k-ink)' }}>
+              <span className="k-display" style={{ fontSize: 40, lineHeight: 1 }}>{i + 1}</span>
+              <h3 className="m-0 mb-2 mt-3" style={{ fontSize: 19 }}>{step.title}</h3>
+              <p className="m-0">{step.body}</p>
             </li>
           ))}
         </ol>
+      </section>
 
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F9FAFB', margin: '72px 0 24px' }}>Terms at a glance</h2>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <tbody>
-            {facts.map((f) => (
-              <tr key={f.label} style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                <th style={{ textAlign: 'left', color: '#9CA3AF', fontWeight: 600, fontSize: '0.875rem', padding: '14px 16px 14px 0', width: 180, verticalAlign: 'top' }}>{f.label}</th>
-                <td style={{ color: '#E5E7EB', fontSize: '0.9375rem', padding: '14px 0', lineHeight: 1.5 }}>{f.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p style={{ color: '#6B7280', fontSize: '0.8125rem', marginTop: 16 }}>
-          Pilot pricing on request. Klar coordinates candidates and timelines; visa and recognition steps run through
-          the competent authorities and your chamber (IHK/HWK). Klar does not provide legal advice.
-        </p>
-      </div>
+      <section
+        aria-labelledby="terms-title"
+        className="px-4 py-16 md:px-12 md:py-24"
+        style={{ background: 'var(--k-ground-raised)', borderTop: '1px solid var(--k-hairline)', borderBottom: '1px solid var(--k-hairline)' }}
+      >
+        <div className="mx-auto max-w-[1200px]">
+          <h2 id="terms-title" className="k-display m-0 mb-8 text-[44px] md:text-[60px]" style={{ lineHeight: 0.95 }}>
+            Terms at a glance
+          </h2>
+          <table className="w-full max-w-[900px]" style={{ borderCollapse: 'collapse' }}>
+            <tbody>
+              {terms.map(([label, value]) => (
+                <tr key={label} style={{ borderTop: '1px solid var(--k-hairline)' }}>
+                  <th scope="row" className="k-muted w-[38%] py-3.5 pr-4 text-left align-top font-bold">{label}</th>
+                  <td className="py-3.5">{value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="k-muted m-0 mt-5 max-w-[52em]" style={{ fontSize: 16 }}>
+            Pilot pricing on request. Klar coordinates candidates and timelines; visa and recognition steps run through
+            the competent authorities and your chamber (IHK/HWK). Klar does not provide legal advice.
+          </p>
+        </div>
+      </section>
+
+      <section id="pilot" aria-labelledby="pilot-title" className="k-dark scroll-mt-20 px-4 py-16 md:px-12 md:py-24">
+        <div className="mx-auto grid max-w-[1200px] gap-14 lg:grid-cols-[5fr_6fr]">
+          <div>
+            <h2 id="pilot-title" className="k-display m-0 mb-4 text-[44px] md:text-[68px]" style={{ lineHeight: 0.95 }}>
+              {pilot.title}
+            </h2>
+            <p className="m-0 max-w-[28em]" style={{ color: '#C9D2DA' }}>{pilot.intro}</p>
+          </div>
+          <PilotForm copy={pilot} />
+        </div>
+      </section>
+
+      <SiteFooter />
     </div>
   )
 }

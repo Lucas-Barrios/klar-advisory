@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Inbox, CheckCircle2, Gauge, Globe, Languages, GraduationCap, Clock, Mail } from 'lucide-react'
-import GermanFlag from '@/components/GermanFlag'
+import KlarLogo from '@/components/KlarLogo'
 import { useIsWide } from '@/lib/useIsWide'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
@@ -246,7 +246,7 @@ function PasswordScreen({ onLogin }: { onLogin: (token: string) => Promise<boole
   return (
     <div style={{ minHeight: '100vh', background: '#0A0E1A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
       <div style={{ fontSize: '1.875rem', fontWeight: 700, color: '#F9FAFB', letterSpacing: '-0.02em', marginBottom: '32px' }}>
-        Klar <GermanFlag size={28} />
+        <KlarLogo size="xl" />
       </div>
       <div className="glass" style={{ borderRadius: '16px', padding: '32px', width: '100%', maxWidth: '380px' }}>
         <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#F9FAFB', letterSpacing: '-0.02em', marginBottom: '4px' }}>

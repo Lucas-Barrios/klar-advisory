@@ -22,8 +22,7 @@
 body {
   background: #0A0E1A;
   color: #F9FAFB;
-  font-family: var(--font-space-grotesk), system-ui, sans-serif;
-  letter-spacing: -0.01em;
+  font-family: var(--font-text), "Atkinson Hyperlegible", system-ui, sans-serif;
 }
 
 ::selection {
@@ -198,4 +197,118 @@ body {
 @keyframes cardFadeIn {
   from { opacity: 0; transform: translateY(20px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ------------------------------------------------------------------------
+   Klar brand system (arrivals board). Source: Klar design system artifact
+   and docs/brand/README.md. Four core colours: ground, ink, board, signal.
+   Signal yellow is never text on the light ground (1.46:1).
+   ------------------------------------------------------------------------ */
+:root {
+  --k-ground: #F2F4F1;
+  --k-ground-raised: #FFFFFF;
+  --k-ink: #0D2440;
+  --k-ink-muted: #46586B;
+  --k-board: #1B2229;
+  --k-board-raised: #232D36;
+  --k-board-line: #2E3842;
+  --k-flap-ink: #F4F6F8;
+  --k-flap-muted: #A9B6C1;
+  --k-signal: #FFC20E;
+  --k-signal-hover: #E6AE00;
+  --k-hairline: #CDD4CF;
+  --k-go: #1E7A4C;
+  --k-go-dark: #4CC38A;
+  --k-hold-dark: #F59E57;
+  --k-focus: #1F5FBF;
+  --k-focus-dark: #8DB8FF;
+  --k-flap: 280ms cubic-bezier(.3, .7, .2, 1);
+}
+
+@layer components {
+  .k-light { background: var(--k-ground); color: var(--k-ink); font-size: 17px; line-height: 1.6; }
+  .k-dark { background: var(--k-board); color: var(--k-flap-ink); }
+  .k-light a { color: inherit; }
+  .k-light :focus-visible { outline: 3px solid var(--k-focus); outline-offset: 2px; }
+  .k-dark :focus-visible, .k-light .k-dark :focus-visible { outline: 3px solid var(--k-focus-dark); outline-offset: 2px; }
+
+  .k-display {
+    font-family: var(--font-display), "Arial Narrow", sans-serif;
+    font-weight: 800;
+    font-variation-settings: "opsz" 72;
+    letter-spacing: -0.01em;
+    line-height: .92;
+  }
+  .k-muted { color: var(--k-ink-muted); }
+  .k-dark .k-muted { color: var(--k-flap-muted); }
+
+  .k-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 48px; padding: 0 22px; border-radius: 4px;
+    font: inherit; font-weight: 700; font-size: 17px; line-height: 1;
+    text-decoration: none; cursor: pointer; border: 2px solid transparent;
+    transition: background-color 120ms, color 120ms;
+  }
+  .k-btn:active { transform: translateY(1px); }
+  .k-btn:disabled, .k-btn[aria-disabled="true"] { background: var(--k-hairline); color: var(--k-ink-muted); border-color: transparent; cursor: not-allowed; transform: none; }
+  .k-btn-primary, .k-light a.k-btn-primary { background: var(--k-signal); color: var(--k-ink); }
+  .k-btn-primary:hover, .k-light a.k-btn-primary:hover { background: var(--k-signal-hover); }
+  .k-btn-secondary, .k-light a.k-btn-secondary { background: transparent; color: var(--k-ink); border-color: var(--k-ink); }
+  .k-btn-secondary:hover, .k-light a.k-btn-secondary:hover { background: var(--k-ink); color: var(--k-ground); }
+  .k-dark .k-btn-secondary, .k-dark a.k-btn-secondary { color: var(--k-flap-ink); border-color: var(--k-flap-ink); }
+  .k-dark .k-btn-secondary:hover, .k-dark a.k-btn-secondary:hover { background: var(--k-flap-ink); color: var(--k-board); }
+
+  .k-link { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .k-link:hover { color: var(--k-focus); }
+  .k-dark .k-link:hover { color: var(--k-focus-dark); }
+
+  /* Split-flap tile */
+  .k-flap {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: .86em; height: 1.36em; margin-right: 2px;
+    background: var(--k-board-line); border-radius: 3px; position: relative;
+    transform-origin: 50% 0; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .35);
+    animation: k-flap-a var(--k-flap) both;
+  }
+  .k-flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--k-board); }
+  .k-flap.k-flap-b { animation-name: k-flap-b; }
+  .k-flap.k-lit { color: var(--k-signal); }
+
+  /* Route stops */
+  .k-stop {
+    width: 44px; height: 44px; border-radius: 999px; border: 3px solid var(--k-ink);
+    background: var(--k-ground); color: var(--k-ink); cursor: pointer;
+    font-family: var(--font-display), sans-serif; font-weight: 800; font-size: 18px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .k-stop:hover { background: #FFE08A; }
+  .k-stop[aria-pressed="true"] { background: var(--k-ink); color: var(--k-ground); }
+
+  /* Ticket */
+  .k-ticket { position: relative; border-radius: 12px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
+  .k-ticket::before, .k-ticket::after {
+    content: ""; position: absolute; top: 112px; width: 24px; height: 24px; border-radius: 999px; background: var(--k-ground);
+  }
+  .k-ticket::before { left: -12px; }
+  .k-ticket::after { right: -12px; }
+  .k-perforation { border-top: 2px dashed var(--k-hairline); margin: 4px 0; }
+  .k-dark .k-perforation { border-top-color: var(--k-board-line); }
+
+  /* Form fields on the board */
+  .k-field label { display: block; font-weight: 700; margin-bottom: 6px; }
+  .k-field input, .k-field select {
+    width: 100%; min-height: 48px; padding: 0 14px; border-radius: 4px;
+    border: 1px solid var(--k-board-line); background: var(--k-board-raised); color: var(--k-flap-ink);
+    font: inherit; font-size: 17px;
+  }
+  .k-field input[aria-invalid="true"] { border: 2px solid var(--k-hold-dark); }
+  .k-field .k-error { margin: 6px 0 0; color: var(--k-hold-dark); font-size: 16px; }
+}
+
+@keyframes k-flap-a { from { transform: rotateX(-90deg); opacity: .15; } to { transform: none; opacity: 1; } }
+@keyframes k-flap-b { from { transform: rotateX(-90deg); opacity: .15; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .k-flap { animation: none !important; }
+  .k-route-fill { transition: none !important; }
 }

@@ -1,66 +1,102 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { useLanguage } from '@/lib/LanguageContext'
-import GermanFlag from '@/components/GermanFlag'
+import { landingCopy } from '@/lib/landingCopy'
 import KlarLogo from '@/components/KlarLogo'
 import LanguageToggle from './LanguageToggle'
 
+// Public pages use the light ground; app pages (check, results, portal, admin) sit on the board.
+const LIGHT_ROUTES = new Set(['/', '/employers'])
+
 export default function Nav() {
   const pathname = usePathname()
-  const isHome = pathname === '/'
-  const { t } = useLanguage()
-  const l = t.landing
+  const { lang } = useLanguage()
+  const c = landingCopy[lang].nav
+  const [open, setOpen] = useState(false)
+  const light = LIGHT_ROUTES.has(pathname)
+  const onHome = pathname === '/'
+  // No 'start your check' button while you're already doing it.
+  const showCta = !pathname.startsWith('/diagnostic')
+
+  useEffect(() => setOpen(false), [pathname])
+
+  const links = [
+    { href: onHome ? '#route' : '/#route', label: c.howItWorks },
+    { href: '/employers', label: c.forCompanies },
+    { href: onHome ? '#questions' : '/#questions', label: c.questions },
+  ]
 
   return (
-    <nav
+    <header
+      className={light ? 'k-light' : 'k-dark'}
       style={{
-        background: 'rgba(10,14,26,0.8)',
-        backdropFilter: 'blur(12px)',
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
         position: 'sticky',
         top: 0,
         zIndex: 50,
+        borderBottom: `1px solid ${light ? 'var(--k-hairline)' : 'var(--k-board-line)'}`,
+        fontSize: 17,
       }}
     >
-      <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <KlarLogo size="md" />
-          <GermanFlag size={20} />
+      <div className="mx-auto flex max-w-[1296px] items-center justify-between gap-4 px-4 py-3 md:px-12">
+        <Link href="/" aria-label="Klar home" style={{ color: 'inherit', display: 'inline-flex' }}>
+          <KlarLogo size="lg" />
         </Link>
 
-        <div className="flex items-center gap-6">
-          {isHome && (
-            <>
-              <a
-                href="#how-it-works"
-                className="hidden sm:inline"
-                style={{ color: '#9CA3AF', fontSize: '0.875rem', transition: 'color 0.15s' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = '#F9FAFB' }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = '#9CA3AF' }}
-              >
-                {l.navHowItWorks}
-              </a>
-              <a
-                href="#pricing"
-                className="hidden sm:inline"
-                style={{ color: '#9CA3AF', fontSize: '0.875rem', transition: 'color 0.15s' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = '#F9FAFB' }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = '#9CA3AF' }}
-              >
-                {l.navPricing}
-              </a>
-            </>
-          )}
-          <Link
-            href="/employers"
-            style={{ color: '#60A5FA', fontSize: '0.875rem', fontWeight: 600 }}
-          >
-            {l.navEmployers}
-          </Link>
+        <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
+          {links.map((l) => (
+            <Link key={l.label} href={l.href} className="font-bold no-underline hover:underline">
+              {l.label}
+            </Link>
+          ))}
           <LanguageToggle />
+          {showCta && (
+            <Link href="/diagnostic" className="k-btn k-btn-primary">
+              {c.cta}
+            </Link>
+          )}
+        </nav>
+
+        <div className="flex items-center gap-2 lg:hidden">
+          <LanguageToggle />
+          <button
+            type="button"
+            className="k-btn k-btn-secondary"
+            style={{ minHeight: 44, padding: '0 14px' }}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? c.close : c.menu}
+          </button>
         </div>
       </div>
-    </nav>
+
+      {open && (
+        <nav
+          id="mobile-menu"
+          aria-label="Mobile"
+          className="flex flex-col gap-1 px-4 pb-5 lg:hidden"
+          style={{ borderTop: `1px solid ${light ? 'var(--k-hairline)' : 'var(--k-board-line)'}` }}
+        >
+          {links.map((l) => (
+            <Link
+              key={l.label}
+              href={l.href}
+              onClick={() => setOpen(false)}
+              className="flex min-h-[48px] items-center font-bold no-underline"
+            >
+              {l.label}
+            </Link>
+          ))}
+          {showCta && (
+            <Link href="/diagnostic" onClick={() => setOpen(false)} className="k-btn k-btn-primary mt-2">
+              {c.cta}
+            </Link>
+          )}
+        </nav>
+      )}
+    </header>
   )
 }

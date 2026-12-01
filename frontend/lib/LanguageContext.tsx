@@ -11,12 +11,12 @@ type ContextType = {
 const LanguageContext = createContext<ContextType | undefined>(undefined)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  // Spanish first: Klar's candidates are Latin American. Visitors whose browser
-  // asks for English or German (employers) get English.
-  const [lang, setLang] = useState<Lang>('es')
+  // English first: candidates come from any country. Browsers that ask for
+  // Spanish get Spanish, the only other language the check supports today.
+  const [lang, setLang] = useState<Lang>('en')
   useEffect(() => {
     const browser = (navigator.language || '').toLowerCase()
-    if (browser.startsWith('en') || browser.startsWith('de')) setLang('en')
+    if (browser.startsWith('es')) setLang('es')
   }, [])
   const t = translations[lang]
   return (
