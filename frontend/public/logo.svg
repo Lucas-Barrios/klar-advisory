@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <rect width="32" height="32" rx="7" fill="#2563EB"/>
-  <!-- Vertical bar of K -->
-  <rect x="8" y="7" width="4" height="18" rx="1.5" fill="white"/>
-  <!-- Upper arm of K -->
-  <polygon points="12,16 12,13 24,7 24,9.8" fill="white"/>
-  <!-- Lower arm of K -->
-  <polygon points="12,16 12,19 24,25 24,22.2" fill="white"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Klar"><title>Klar</title><defs><clipPath id="klar-icon-t"><rect x="-500" y="-500" width="99999" height="1500"/></clipPath><clipPath id="klar-icon-b"><rect x="-500" y="1000" width="99999" height="9999"/></clipPath></defs><rect width="512" height="512" rx="97" fill="#1B2229"/><g transform="translate(122.2 102.4) scale(0.18778)"><g fill="#F4F6F8"><g clip-path="url(#klar-icon-t)"><path transform="translate(0 1600) scale(1 -1)" d="M86.4501953125 0V1600H361.298828125L357.94384765625 1214.3650716145833L312.75911458333337 843.6796875H361.59895833333337L465.33919270833337 1223.3953450520833L601.1689453125 1600H883.37255859375L624.4677734375 927.5945638020834L898.59765625 0H636.3089192708334L453.27864583333337 638.8108723958333L349.66389973958337 405.1961263020833V0Z"/></g><g transform="translate(0 36)" clip-path="url(#klar-icon-b)"><path transform="translate(0 1600) scale(1 -1)" d="M86.4501953125 0V1600H361.298828125L357.94384765625 1214.3650716145833L312.75911458333337 843.6796875H361.59895833333337L465.33919270833337 1223.3953450520833L601.1689453125 1600H883.37255859375L624.4677734375 927.5945638020834L898.59765625 0H636.3089192708334L453.27864583333337 638.8108723958333L349.66389973958337 405.1961263020833V0Z"/></g><rect x="999" y="1296" width="340" height="340" rx="34" fill="#FFC20E"/></g></g></svg>
