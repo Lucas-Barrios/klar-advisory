@@ -45,7 +45,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p style={{ fontSize: '0.875rem', color: '#8E9BA7' }}>
-            Last updated: December 1, 2026
+            Last updated: December 2, 2026
           </p>
           <p
             style={{
@@ -267,7 +267,7 @@ function DataTable() {
     {
       service: 'Supabase',
       what: 'Stores your data',
-      where: 'EU (Frankfurt, Germany)',
+      where: 'EU (Dublin, Ireland)',
       data: 'All data you provide',
     },
     {

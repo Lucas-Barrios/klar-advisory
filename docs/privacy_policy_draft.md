@@ -67,7 +67,7 @@ purposes.
 | Service | What it does | Where | Data shared |
 |---|---|---|---|
 | **Anthropic** | Generates your Diagnostic score and documents | United States | Your profile information, sent for processing only — not stored by Anthropic |
-| **Supabase** | Stores your data | EU (Frankfurt, Germany) | All data you provide |
+| **Supabase** | Stores your data | EU (Dublin, Ireland) | All data you provide |
 | **Stripe** | Processes payment for the Application Kit | United States/Ireland | Payment details only — Klar never sees or stores your card number |
 | **Resend** | Sends you transactional emails (approval notice, payment confirmation) | EU (Ireland) | Your name and email address only |
 | **LangSmith** | Helps us monitor and improve the AI's performance | United States (routed via an EU endpoint) | A version of your request with personal details (name, financial information, address, phone) automatically removed before it's logged |
