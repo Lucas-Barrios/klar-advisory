@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from slowapi.errors import RateLimitExceeded
-from routers import diagnostic, admin, payments, regulatory, early_access
+from routers import diagnostic, admin, regulatory, early_access, employer, pipeline_admin
 from services.db_safety import SupabaseOperationError
 from services.rate_limiter import limiter
 from services.request_id import RequestIdFilter, set_request_id
@@ -17,7 +17,7 @@ logging.basicConfig(
 )
 logging.getLogger().addFilter(RequestIdFilter())
 
-app = FastAPI(title="Klar API", version="1.0.0")
+app = FastAPI(title="Klar API", version="2.0.0")
 app.state.limiter = limiter
 
 
@@ -80,7 +80,7 @@ async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONR
         status_code=429,
         content={
             "detail": (
-                "You have submitted too many diagnostic requests. "
+                "Too many requests. "
                 "Please wait a while before trying again."
             )
         },
@@ -97,7 +97,8 @@ async def _supabase_error_handler(request: Request, exc: SupabaseOperationError)
 app.include_router(diagnostic.router, prefix="/api/diagnostic", tags=["diagnostic"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(regulatory.router, prefix="/api/admin", tags=["admin"])
-app.include_router(payments.router, prefix="/api/payments", tags=["payments"])
+app.include_router(pipeline_admin.router, prefix="/api/admin", tags=["pipeline"])
+app.include_router(employer.router, prefix="/api/employer", tags=["employer"])
 app.include_router(early_access.router, prefix="/api", tags=["early-access"])
 
 @app.get("/health")

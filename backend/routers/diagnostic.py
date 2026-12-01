@@ -1,5 +1,10 @@
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Header, Request, status
-from models.schemas import DocumentFactoryRequest, StudentProfileInput, DiagnosticResponse
+from models.schemas import (
+    DiagnosticResponse,
+    DocumentFactoryRequest,
+    PoolConsentUpdate,
+    StudentProfileInput,
+)
 from agents.germany_diagnostic import DiagnosticAIError, run_diagnostic
 from agents.document_factory import DocumentAIError
 from database import get_supabase
@@ -74,6 +79,8 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
         student_data = student.model_dump(mode="json")
         if student_data.get("consent_timestamp") is None:
             student_data["consent_timestamp"] = datetime.now(_tz.utc).isoformat()
+        if student_data.get("employer_sharing_consent"):
+            student_data["employer_sharing_consent_at"] = datetime.now(_tz.utc).isoformat()
 
         # Save student
         s = supabase.table("students").insert(student_data).execute()
@@ -121,7 +128,10 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
             "diagnostic_id": diagnostic_id,
             "action": "diagnostic_created",
             "actor": "system",
-            "details": {"pathway": student.pathway}
+            "details": {
+                "pathway": student.pathway,
+                "employer_sharing_consent": student.employer_sharing_consent,
+            }
         }).execute()
 
         # Capture request_id now — contextvars don't auto-propagate into BackgroundTasks.
@@ -218,8 +228,10 @@ def public_diagnostic_result(record: dict) -> dict:
         "roadmap": record.get("roadmap"),
         "recommendations": record.get("recommendations"),
         "completed_steps": record.get("completed_steps") or [],
-        "matches_unlocked": record.get("matches_unlocked", False),
-        "documents_unlocked": record.get("documents_unlocked", False),
+        # Candidate features are free (B2B2C: employers pay, candidates never do).
+        "matches_unlocked": True,
+        "documents_unlocked": True,
+        "employer_sharing_consent": bool(student.get("employer_sharing_consent")),
         "student": {
             "name": display_name,
         },
@@ -239,7 +251,7 @@ def get_diagnostic_result(diagnostic_id: str):
         # Email is not returned by public_diagnostic_result; omitting it here enforces
         # data minimisation at the query layer.
         result = supabase.table("diagnostics").select(
-            "*, students(name,full_name,pathway)"
+            "*, students(name,full_name,pathway,employer_sharing_consent)"
         ).eq("id", diagnostic_id).single().execute()
     except Exception as e:
         raise HTTPException(status_code=404, detail="Diagnostic not found") from e
@@ -251,10 +263,16 @@ def get_diagnostic_result(diagnostic_id: str):
 
 @router.get("/{diagnostic_id}/matches")
 def get_public_matches(diagnostic_id: str):
+    """Public Bundesagentur für Arbeit listings matched to the profile. Free.
+
+    These are informational links to public job-board listings; Klar does not
+    introduce the candidate to these employers. Introductions to Klar partner
+    employers run through the employer pipeline instead.
+    """
     supabase = get_supabase()
     try:
         diagnostic = supabase.table("diagnostics").select(
-            "id, status, matches_unlocked"
+            "id, status"
         ).eq("id", diagnostic_id).single().execute()
     except Exception as e:
         raise HTTPException(status_code=404, detail="Diagnostic not found") from e
@@ -270,19 +288,7 @@ def get_public_matches(diagnostic_id: str):
     if not result.data:
         return None
 
-    match_data = result.data[0]
-    all_positions = match_data.get("matched_positions") or []
-
-    if diagnostic.data.get("matches_unlocked"):
-        return {**match_data, "matches_unlocked": True, "locked_count": 0}
-
-    locked_count = max(0, len(all_positions) - 1)
-    return {
-        **match_data,
-        "matched_positions": all_positions[:1],
-        "locked_count": locked_count,
-        "matches_unlocked": False,
-    }
+    return {**result.data[0], "matches_unlocked": True, "locked_count": 0}
 
 
 class ProgressUpdate(BaseModel):
@@ -340,6 +346,73 @@ def update_progress(
     except Exception:
         logger.error("Failed to update progress for diagnostic %s", diagnostic_id, exc_info=True)
         raise HTTPException(status_code=500, detail="Could not update progress. Please try again.")
+
+
+def _require_progress_token(diagnostic: dict | None, authorization: str | None) -> None:
+    token = extract_bearer_token(authorization)
+    if token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing progress authorization",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not verify_progress_token(token, (diagnostic or {}).get("progress_token_hash")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid progress authorization",
+        )
+
+
+@router.patch("/{diagnostic_id}/pool-consent")
+def update_pool_consent(
+    diagnostic_id: str,
+    update: PoolConsentUpdate,
+    authorization: str | None = Header(default=None),
+):
+    """Give or withdraw consent to be shown to employers (GDPR Art 7(3):
+    withdrawing must be as easy as giving). Authorised with the progress token
+    the candidate received at submission."""
+    from datetime import datetime, timezone as _tz
+
+    supabase = get_supabase()
+    with supabase_guard("loading diagnostic for pool consent"):
+        rows = (
+            supabase.table("diagnostics").select("id, student_id, progress_token_hash")
+            .eq("id", diagnostic_id).execute()
+        ).data or []
+    if not rows:
+        raise HTTPException(status_code=404, detail="Diagnostic not found")
+    diagnostic = rows[0]
+    _require_progress_token(diagnostic, authorization)
+
+    now = datetime.now(_tz.utc).isoformat()
+    with supabase_guard("updating employer sharing consent"):
+        supabase.table("students").update({
+            "employer_sharing_consent": update.employer_sharing_consent,
+            "employer_sharing_consent_at": now,
+        }).eq("id", diagnostic["student_id"]).execute()
+
+    if not update.employer_sharing_consent:
+        # Withdrawal stops any introduction that has not reached a contract.
+        with supabase_guard("closing open introductions after consent withdrawal"):
+            supabase.table("introductions").update({
+                "status": "closed",
+                "closed_reason": "candidate_withdrew_consent",
+                "updated_at": now,
+            }).eq("student_id", diagnostic["student_id"]).in_(
+                "status", ["proposed", "shared", "interested", "interviewing"]
+            ).execute()
+
+    try:
+        supabase.table("audit_log").insert({
+            "diagnostic_id": diagnostic_id,
+            "action": "employer_sharing_consent_" + ("given" if update.employer_sharing_consent else "withdrawn"),
+            "actor": "candidate",
+            "details": {},
+        }).execute()
+    except Exception:
+        logger.warning("Audit insert for consent change failed (non-blocking)", exc_info=True)
+    return {"status": "ok", "employer_sharing_consent": update.employer_sharing_consent}
 
 
 def _run_document_op(
@@ -434,7 +507,8 @@ def _run_document_op(
 
 
 @router.post("/{diagnostic_id}/generate-documents")
-def generate_documents_endpoint(diagnostic_id: str, body: DocumentFactoryRequest = DocumentFactoryRequest()):
+@limiter.limit("10/hour")
+def generate_documents_endpoint(request: Request, diagnostic_id: str, body: DocumentFactoryRequest = DocumentFactoryRequest()):
     supabase = get_supabase()
     try:
         diagnostic = supabase.table("diagnostics").select(
@@ -443,8 +517,8 @@ def generate_documents_endpoint(diagnostic_id: str, body: DocumentFactoryRequest
     except Exception as e:
         raise HTTPException(status_code=404, detail="Diagnostic not found") from e
 
-    if not (diagnostic.data or {}).get("documents_unlocked"):
-        raise HTTPException(status_code=402, detail="Payment required to generate documents")
+    if (diagnostic.data or {}).get("status") != "approved":
+        raise HTTPException(status_code=404, detail="Documents are available once your diagnostic is approved")
 
     student_data = (diagnostic.data or {}).get("students") or {}
     doc_student_id = (diagnostic.data or {}).get("student_id")
@@ -470,7 +544,8 @@ def generate_documents_endpoint(diagnostic_id: str, body: DocumentFactoryRequest
 
 
 @router.post("/{diagnostic_id}/regenerate-documents")
-def regenerate_documents_endpoint(diagnostic_id: str, body: DocumentFactoryRequest = DocumentFactoryRequest()):
+@limiter.limit("10/hour")
+def regenerate_documents_endpoint(request: Request, diagnostic_id: str, body: DocumentFactoryRequest = DocumentFactoryRequest()):
     supabase = get_supabase()
     try:
         diagnostic = supabase.table("diagnostics").select(
@@ -479,8 +554,8 @@ def regenerate_documents_endpoint(diagnostic_id: str, body: DocumentFactoryReque
     except Exception as e:
         raise HTTPException(status_code=404, detail="Diagnostic not found") from e
 
-    if not (diagnostic.data or {}).get("documents_unlocked"):
-        raise HTTPException(status_code=402, detail="Payment required to generate documents")
+    if (diagnostic.data or {}).get("status") != "approved":
+        raise HTTPException(status_code=404, detail="Documents are available once your diagnostic is approved")
 
     student_data = (diagnostic.data or {}).get("students") or {}
     doc_student_id = (diagnostic.data or {}).get("student_id")

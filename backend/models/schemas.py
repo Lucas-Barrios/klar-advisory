@@ -4,6 +4,8 @@ from typing import Any, Literal, Optional
 
 Pathway = Literal["university", "ausbildung", "work_visa"]
 TargetLanguage = Literal["en", "es"]
+TradeCluster = Literal["hospitality", "skilled_trades", "logistics", "care", "other"]
+CefrLevel = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 GermanLevel = Literal["none", "A1", "A2", "B1", "B2", "C1", "C2"]
 Timeline = Literal["6_months", "1_year", "2_years_plus"]
 DiagnosticStatus = Literal["pending", "approved", "rejected"]
@@ -30,6 +32,16 @@ class StudentProfileInput(BaseModel):
     additional_info: Optional[str] = Field(default=None, max_length=1500)
     consent_given: bool = Field(default=False)
     consent_timestamp: Optional[datetime] = Field(default=None)
+    # B2B2C: optional, separate consent to show a pseudonymised profile to employers.
+    employer_sharing_consent: bool = Field(default=False)
+    trade_interests: list[TradeCluster] = Field(default_factory=list, max_length=5)
+    has_school_leaving_certificate: Optional[bool] = None
+    german_course_enrolled: Optional[bool] = None
+
+    @field_validator("trade_interests")
+    @classmethod
+    def dedupe_trade_interests(cls, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(value))
 
     @field_validator(
         "name",
@@ -166,3 +178,98 @@ class EvaluationExperimentCompareRequest(BaseModel):
     minimum_practical_effect: Optional[float] = Field(default=None, ge=0)
     alpha: Optional[float] = Field(default=None, gt=0, lt=1)
     correction_method: Optional[EvaluationCorrectionMethod] = None
+
+
+# ---------------------------------------------------------------------------
+# B2B2C: employers, training positions, introductions, fees
+# ---------------------------------------------------------------------------
+EmployerStatus = Literal["prospect", "loi", "active", "paused"]
+HeadcountBand = Literal["1-19", "20-99", "100-499", "500+"]
+PositionStatus = Literal["open", "filled", "closed"]
+FeeStatus = Literal["due", "invoiced", "paid", "waived"]
+EmployerDecision = Literal["interested", "declined", "interviewing", "contract_signed"]
+
+
+class FeeSchedule(BaseModel):
+    contract_signed: int = Field(default=100_000, ge=0, le=5_000_000)
+    started: int = Field(default=250_000, ge=0, le=5_000_000)
+    probation_passed: int = Field(default=100_000, ge=0, le=5_000_000)
+
+
+class EmployerCreate(BaseModel):
+    legal_name: str = Field(min_length=1, max_length=200)
+    contact_name: Optional[str] = Field(default=None, max_length=160)
+    contact_email: Optional[str] = Field(default=None, max_length=254)
+    city: Optional[str] = Field(default=None, max_length=120)
+    plz: Optional[str] = Field(default=None, max_length=10)
+    sector: TradeCluster = "other"
+    headcount_band: Optional[HeadcountBand] = None
+    status: EmployerStatus = "prospect"
+    fee_schedule: FeeSchedule = Field(default_factory=FeeSchedule)
+    notes: Optional[str] = Field(default=None, max_length=4000)
+
+
+class EmployerUpdate(BaseModel):
+    contact_name: Optional[str] = Field(default=None, max_length=160)
+    contact_email: Optional[str] = Field(default=None, max_length=254)
+    city: Optional[str] = Field(default=None, max_length=120)
+    plz: Optional[str] = Field(default=None, max_length=10)
+    sector: Optional[TradeCluster] = None
+    headcount_band: Optional[HeadcountBand] = None
+    status: Optional[EmployerStatus] = None
+    fee_schedule: Optional[FeeSchedule] = None
+    notes: Optional[str] = Field(default=None, max_length=4000)
+
+
+class EmployerTokenCreate(BaseModel):
+    label: Optional[str] = Field(default=None, max_length=120)
+    expires_in_days: int = Field(default=90, ge=1, le=365)
+
+
+class PositionCreate(BaseModel):
+    beruf: str = Field(min_length=1, max_length=200)
+    trade_cluster: TradeCluster
+    city: Optional[str] = Field(default=None, max_length=120)
+    plz: Optional[str] = Field(default=None, max_length=10)
+    start_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    seats: int = Field(default=1, ge=1, le=100)
+    min_german_level: CefrLevel = "B1"
+    monthly_allowance_eur: Optional[int] = Field(default=None, ge=0, le=10_000)
+    description: Optional[str] = Field(default=None, max_length=4000)
+
+
+class PositionUpdate(BaseModel):
+    seats: Optional[int] = Field(default=None, ge=1, le=100)
+    start_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    min_german_level: Optional[CefrLevel] = None
+    monthly_allowance_eur: Optional[int] = Field(default=None, ge=0, le=10_000)
+    description: Optional[str] = Field(default=None, max_length=4000)
+    status: Optional[PositionStatus] = None
+
+
+class IntroductionCreate(BaseModel):
+    position_id: str
+    student_id: str
+    consultant_note: Optional[str] = Field(default=None, max_length=2000)
+
+
+class IntroductionTransition(BaseModel):
+    to: Literal[
+        "shared", "interested", "declined", "interviewing", "contract_signed",
+        "visa_granted", "started", "probation_passed", "closed",
+    ]
+    note: Optional[str] = Field(default=None, max_length=2000)
+    closed_reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class EmployerDecisionInput(BaseModel):
+    decision: EmployerDecision
+    note: Optional[str] = Field(default=None, max_length=2000)
+
+
+class FeeEventUpdate(BaseModel):
+    status: FeeStatus
+
+
+class PoolConsentUpdate(BaseModel):
+    employer_sharing_consent: bool
