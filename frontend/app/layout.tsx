@@ -11,7 +11,7 @@ const spaceGrotesk = Space_Grotesk({
 })
 
 const description =
-  'Free AI-powered readiness diagnostic for Latin Americans pursuing university, Ausbildung, or work visa pathways in Germany.'
+  'Free, human-reviewed Germany readiness check for Latin Americans — and pre-qualified Ausbildung candidates for German training companies. Always free for candidates.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'),

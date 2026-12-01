@@ -1,12 +1,12 @@
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
-import { BarChart2, Briefcase, ShieldCheck, Lock, CheckCircle, ChevronDown } from 'lucide-react'
+import { ShieldCheck, Lock, CheckCircle, ChevronDown } from 'lucide-react'
 import { useLanguage } from '@/lib/LanguageContext'
 import KlarLogo from '@/components/KlarLogo'
 import { useIsWide } from '@/lib/useIsWide'
 import DiagnosticPreviewCard from '@/components/DiagnosticPreviewCard'
-import { EARLY_ACCESS_MODE } from '@/lib/earlyAccess'
+import TwoSidedSection from '@/components/TwoSidedSection'
 
 const KLAR_BLUE = '#2563EB'
 const BLUE_DIM = 'rgba(37,99,235,0.12)'
@@ -16,37 +16,6 @@ export default function HomePage() {
   const l = t.landing
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const isWide = useIsWide()
-
-  const [eaName, setEaName] = useState('')
-  const [eaEmail, setEaEmail] = useState('')
-  const [eaPathway, setEaPathway] = useState('')
-  const [eaBlocker, setEaBlocker] = useState('')
-  const [eaSubmitting, setEaSubmitting] = useState(false)
-  const [eaSuccess, setEaSuccess] = useState(false)
-  const [eaError, setEaError] = useState('')
-
-  async function handleEarlyAccessSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setEaSubmitting(true)
-    setEaError('')
-    try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? ''
-      const res = await fetch(`${apiUrl}/api/early-access`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: eaName, email: eaEmail, pathway: eaPathway, blocker: eaBlocker || undefined }),
-      })
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        throw new Error(data?.detail ?? 'Something went wrong')
-      }
-      setEaSuccess(true)
-    } catch (err: unknown) {
-      setEaError(err instanceof Error ? err.message : 'Something went wrong')
-    } finally {
-      setEaSubmitting(false)
-    }
-  }
 
   const stats = [
     { num: l.stat1Num, label: l.stat1Label },
@@ -67,8 +36,7 @@ export default function HomePage() {
   ]
 
   const faqs = [
-    // faq1 covers the €39 Germany Application Kit — hidden while early access is on
-    ...(EARLY_ACCESS_MODE ? [] : [{ q: l.faq1Q, a: l.faq1A }]),
+    { q: l.faq1Q, a: l.faq1A },
     { q: l.faq2Q, a: l.faq2A },
     { q: l.faq3Q, a: l.faq3A },
     { q: l.faq4Q, a: l.faq4A },
@@ -362,303 +330,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── SECTION 3: WHAT YOU GET / EARLY ACCESS ─────────────── */}
-      <section
-        id="pricing"
-        style={{
-          padding: '96px 24px',
-          borderTop: '1px solid rgba(255,255,255,0.06)',
-        }}
-      >
-        <div style={{ maxWidth: '960px', margin: '0 auto' }}>
-
-          {EARLY_ACCESS_MODE ? (
-            /* ── Early-access sign-up form ── */
-            <>
-              <h2
-                style={{
-                  fontSize: 'clamp(1.5rem, 3vw, 2rem)',
-                  fontWeight: 700,
-                  color: '#F9FAFB',
-                  marginBottom: '12px',
-                  letterSpacing: '-0.03em',
-                }}
-              >
-                Get early access
-              </h2>
-              <p style={{ color: '#9CA3AF', fontSize: '1rem', marginBottom: '40px', lineHeight: 1.6 }}>
-                We're opening spots by invitation. Join the list and we'll email you when yours is ready.
-              </p>
-
-              {eaSuccess ? (
-                <div
-                  style={{
-                    maxWidth: '480px',
-                    padding: '32px',
-                    borderRadius: '16px',
-                    background: 'rgba(13,148,136,0.08)',
-                    border: '1px solid rgba(13,148,136,0.3)',
-                    color: '#6EE7B7',
-                    fontSize: '1rem',
-                    lineHeight: 1.6,
-                  }}
-                >
-                  You're on the list — we'll email you when your spot opens.
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleEarlyAccessSubmit}
-                  style={{ maxWidth: '480px', display: 'flex', flexDirection: 'column', gap: '16px' }}
-                >
-                  <input
-                    required
-                    type="text"
-                    placeholder="Your name"
-                    value={eaName}
-                    onChange={(e) => setEaName(e.target.value)}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: '10px',
-                      padding: '14px 16px',
-                      color: '#F9FAFB',
-                      fontSize: '0.9375rem',
-                      outline: 'none',
-                      fontFamily: 'inherit',
-                    }}
-                  />
-                  <input
-                    required
-                    type="email"
-                    placeholder="Email address"
-                    value={eaEmail}
-                    onChange={(e) => setEaEmail(e.target.value)}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: '10px',
-                      padding: '14px 16px',
-                      color: '#F9FAFB',
-                      fontSize: '0.9375rem',
-                      outline: 'none',
-                      fontFamily: 'inherit',
-                    }}
-                  />
-                  <select
-                    required
-                    value={eaPathway}
-                    onChange={(e) => setEaPathway(e.target.value)}
-                    style={{
-                      background: '#0A0E1A',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: '10px',
-                      padding: '14px 16px',
-                      color: eaPathway ? '#F9FAFB' : '#6B7280',
-                      fontSize: '0.9375rem',
-                      outline: 'none',
-                      fontFamily: 'inherit',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <option value="" disabled>Your pathway</option>
-                    <option value="student">Student</option>
-                    <option value="professional">Professional</option>
-                    <option value="employer">Employer</option>
-                  </select>
-                  <textarea
-                    placeholder="What's blocking you from Germany right now? (optional)"
-                    value={eaBlocker}
-                    onChange={(e) => setEaBlocker(e.target.value)}
-                    rows={3}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: '10px',
-                      padding: '14px 16px',
-                      color: '#F9FAFB',
-                      fontSize: '0.9375rem',
-                      outline: 'none',
-                      fontFamily: 'inherit',
-                      resize: 'vertical',
-                    }}
-                  />
-                  {eaError && (
-                    <p style={{ color: '#F87171', fontSize: '0.875rem', margin: 0 }}>{eaError}</p>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={eaSubmitting}
-                    style={{
-                      background: KLAR_BLUE,
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '9999px',
-                      padding: '16px 32px',
-                      fontSize: '1rem',
-                      fontWeight: 600,
-                      cursor: eaSubmitting ? 'not-allowed' : 'pointer',
-                      opacity: eaSubmitting ? 0.7 : 1,
-                      fontFamily: 'inherit',
-                      letterSpacing: '-0.01em',
-                    }}
-                  >
-                    {eaSubmitting ? 'Submitting…' : 'Request early access'}
-                  </button>
-                </form>
-              )}
-            </>
-          ) : (
-            /* ── Default pricing cards (unchanged) ── */
-            <>
-              <h2
-                style={{
-                  fontSize: 'clamp(1.5rem, 3vw, 2rem)',
-                  fontWeight: 700,
-                  color: '#F9FAFB',
-                  marginBottom: '48px',
-                  letterSpacing: '-0.03em',
-                }}
-              >
-                {l.whatYouGetTitle}
-              </h2>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                  gap: '20px',
-                  alignItems: 'stretch',
-                }}
-              >
-                {/* Card 1 — Free diagnostic */}
-                <div
-                  className="glass"
-                  style={{
-                    borderRadius: '16px',
-                    padding: '28px',
-                    position: 'relative',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px',
-                  }}
-                >
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '20px',
-                      right: '20px',
-                      background: BLUE_DIM,
-                      color: '#93C5FD',
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      padding: '4px 10px',
-                      borderRadius: '9999px',
-                      border: '1px solid rgba(37,99,235,0.25)',
-                      letterSpacing: '0.02em',
-                    }}
-                  >
-                    {l.card1Badge}
-                  </span>
-                  <div
-                    style={{
-                      width: '44px',
-                      height: '44px',
-                      borderRadius: '10px',
-                      background: BLUE_DIM,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <BarChart2 size={24} color={KLAR_BLUE} />
-                  </div>
-                  <h3
-                    style={{
-                      fontSize: '1.0625rem',
-                      fontWeight: 600,
-                      color: '#F9FAFB',
-                      letterSpacing: '-0.02em',
-                      marginTop: '4px',
-                      paddingRight: '40px',
-                    }}
-                  >
-                    {l.card1Title}
-                  </h3>
-                  <p style={{ fontSize: '0.875rem', color: '#9CA3AF', lineHeight: 1.65 }}>
-                    {l.card1Desc}
-                  </p>
-                </div>
-
-                {/* Card 2 — Germany Application Kit (bundle, highlighted) */}
-                <div
-                  style={{
-                    borderRadius: '16px',
-                    padding: '28px',
-                    position: 'relative',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px',
-                    background: 'rgba(37,99,235,0.06)',
-                    border: '1px solid rgba(37,99,235,0.4)',
-                    boxShadow: '0 0 24px rgba(37,99,235,0.12)',
-                  }}
-                >
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '20px',
-                      right: '20px',
-                      background: KLAR_BLUE,
-                      color: 'white',
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      padding: '4px 10px',
-                      borderRadius: '9999px',
-                      letterSpacing: '0.02em',
-                    }}
-                  >
-                    {l.bundleBadge}
-                  </span>
-                  <div
-                    style={{
-                      width: '44px',
-                      height: '44px',
-                      borderRadius: '10px',
-                      background: KLAR_BLUE,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Briefcase size={24} color="white" />
-                  </div>
-                  <h3
-                    style={{
-                      fontSize: '1.0625rem',
-                      fontWeight: 700,
-                      color: '#F9FAFB',
-                      letterSpacing: '-0.02em',
-                      marginTop: '4px',
-                      paddingRight: '48px',
-                    }}
-                  >
-                    {l.bundleTitle}
-                  </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' }}>
-                    {[l.bundleItem1, l.bundleItem2].map((item) => (
-                      <div key={item} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                        <span style={{ color: KLAR_BLUE, fontWeight: 700, flexShrink: 0, marginTop: '1px' }}>✓</span>
-                        <span style={{ fontSize: '0.875rem', color: '#D1D5DB', lineHeight: 1.55 }}>{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-
-        </div>
-      </section>
+      {/* ── SECTION 3: TWO-SIDED — free for candidates, paid by employers ── */}
+      <TwoSidedSection isWide={isWide} />
 
       {/* ── SECTION 4: TRUST ───────────────────────────────────── */}
       <section

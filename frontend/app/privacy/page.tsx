@@ -45,7 +45,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p style={{ fontSize: '0.875rem', color: '#6B7280' }}>
-            Last updated: June 20, 2026
+            Last updated: December 1, 2026
           </p>
           <p
             style={{
@@ -117,9 +117,13 @@ function LegalContent() {
           choose to share.
         </p>
         <p style={{ marginBottom: '16px' }}>
-          If you purchase the Germany Application Kit and generate documents, we additionally process
-          whatever details you choose to add — for example, an employer name, address, or phone
-          number you enter to complete your CV.
+          If you choose the Ausbildung pathway, we also ask which field you want to train in, whether
+          you have finished secondary school, whether you are taking a German course, and whether you
+          want to be introduced to German training companies.
+        </p>
+        <p style={{ marginBottom: '16px' }}>
+          If you generate documents, we additionally process whatever details you choose to add — for
+          example, an employer name, address, or phone number you enter to complete your CV.
         </p>
         <p>We never ask for more than what's needed to assess your readiness or generate your documents.</p>
       </Section>
@@ -138,6 +142,13 @@ function LegalContent() {
           specific processing.
         </p>
         <p>
+          Introductions to training companies are based only on a{' '}
+          <strong style={{ color: '#F9FAFB' }}>separate, optional consent</strong> (Article 6(1)(a))
+          that you give in the intake form or on your results page. You can withdraw it at any time
+          with one click on your results page; withdrawing stops all introductions that have not
+          reached a training contract.
+        </p>
+        <p style={{ marginBottom: '16px' }}>
           We keep an internal audit record of key actions (such as a diagnostic being approved) as a{' '}
           <strong style={{ color: '#F9FAFB' }}>legal obligation</strong> under the EU AI Act's
           transparency and record-keeping requirements (Article 6(1)(c)).
@@ -162,7 +173,16 @@ function LegalContent() {
         </p>
         <DataTable />
         <p style={{ marginTop: '20px' }}>
-          Where data leaves the EU (Anthropic, Stripe, LangSmith), this is covered by Standard
+          <strong style={{ color: '#F9FAFB' }}>Training companies (only with your consent).</strong>{' '}
+          If you opted in, a Klar consultant may share a pseudonymised profile with a German training
+          company that matches your field and German level: your first name, country, age, German and
+          English level, education, field of study, work experience, the field you want to train in,
+          your timeline and your reviewed readiness scores. We never share your surname, email, phone
+          number or financial situation. A consultant arranges any contact. Training companies pay
+          Klar a fee when they hire; you never pay Klar anything.
+        </p>
+        <p style={{ marginTop: '20px' }}>
+          Where data leaves the EU (Anthropic, LangSmith), this is covered by Standard
           Contractual Clauses, the standard legal mechanism for protecting data transferred outside
           the EU.
         </p>
@@ -251,14 +271,8 @@ function DataTable() {
       data: 'All data you provide',
     },
     {
-      service: 'Stripe',
-      what: 'Processes payment for the Application Kit',
-      where: 'United States/Ireland',
-      data: 'Payment details only — Klar never sees or stores your card number',
-    },
-    {
       service: 'Resend',
-      what: 'Sends you transactional emails (approval notice, payment confirmation)',
+      what: 'Sends you transactional emails (approval notice)',
       where: 'EU (Ireland)',
       data: 'Your name and email address only',
     },

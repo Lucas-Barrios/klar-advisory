@@ -1,12 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import { Search, Clock, Lock } from 'lucide-react'
-import ErrorMessage from '@/components/ErrorMessage'
-import { getErrorMessage } from '@/lib/errors'
-import { EARLY_ACCESS_MODE } from '@/lib/earlyAccess'
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
+import { Search, Clock } from 'lucide-react'
 
 type MatchedPosition = {
   refnr: string
@@ -33,42 +27,13 @@ export default function MatchesClient({
   id,
   studentName,
   matches,
-  paymentSuccess = false,
 }: {
   id: string
   studentName: string
   matches: MatchesData
-  paymentSuccess?: boolean
 }) {
-  const [checkoutLoading, setCheckoutLoading] = useState(false)
-  const [checkoutError, setCheckoutError] = useState<string | null>(null)
-
   const positions = matches?.matched_positions ?? []
-  const lockedCount = matches?.locked_count ?? 0
-  const isLocked = !matches?.matches_unlocked && lockedCount > 0
   const firstName = studentName.split(' ')[0]
-
-  const handleUnlock = async () => {
-    setCheckoutLoading(true)
-    setCheckoutError(null)
-    try {
-      const res = await fetch(`${API_URL}/api/payments/create-checkout-session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ diagnostic_id: id, product: 'kit' }),
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = await res.json()
-      if (data.url) {
-        window.location.href = data.url
-      } else {
-        setCheckoutLoading(false)
-      }
-    } catch (err) {
-      setCheckoutError(getErrorMessage(err, 'payment'))
-      setCheckoutLoading(false)
-    }
-  }
 
   return (
     <div style={{ background: '#0A0E1A', minHeight: '100vh' }}>
@@ -98,21 +63,6 @@ export default function MatchesClient({
             Real Ausbildung openings matched to your profile
           </p>
         </div>
-
-        {/* Payment success banner */}
-        {paymentSuccess && (
-          <div style={{
-            background: 'rgba(13,148,136,0.1)',
-            border: '1px solid rgba(13,148,136,0.3)',
-            borderRadius: '12px',
-            padding: '14px 16px',
-            marginBottom: '24px',
-            fontSize: '0.875rem',
-            color: 'var(--accent-light)',
-          }}>
-            Payment successful — all your matched positions are now unlocked.
-          </div>
-        )}
 
         {/* Disclosure banner */}
         <div
@@ -147,7 +97,7 @@ export default function MatchesClient({
         )}
 
         {/* No positions state */}
-        {positions.length === 0 && !isLocked && (
+        {positions.length === 0 && (
           <div
             style={{
               background: 'rgba(255,255,255,0.03)',
@@ -303,99 +253,10 @@ export default function MatchesClient({
             )
           })}
 
-          {/* Locked placeholder cards */}
-          {isLocked && Array.from({ length: lockedCount }).map((_, i) => (
-            <div
-              key={`locked-${i}`}
-              style={{
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: '16px',
-                padding: '24px',
-                position: 'relative',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{
-                position: 'absolute',
-                inset: 0,
-                backdropFilter: 'blur(4px)',
-                background: 'rgba(10,14,26,0.6)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '16px',
-              }}>
-                <Lock size={20} color="#6B7280" />
-              </div>
-              {/* Ghost content */}
-              <div style={{ height: '20px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', width: '40%', marginBottom: '8px' }} />
-              <div style={{ height: '14px', background: 'rgba(255,255,255,0.04)', borderRadius: '4px', width: '60%', marginBottom: '16px' }} />
-              <div style={{ height: '14px', background: 'rgba(255,255,255,0.04)', borderRadius: '4px', width: '80%', marginBottom: '6px' }} />
-              <div style={{ height: '14px', background: 'rgba(255,255,255,0.04)', borderRadius: '4px', width: '70%' }} />
-            </div>
-          ))}
         </div>
 
-        {/* Paywall CTA */}
-        {isLocked && (
-          <div style={{
-            marginTop: '32px',
-            background: 'rgba(13,148,136,0.06)',
-            border: '1px solid rgba(13,148,136,0.2)',
-            borderRadius: '20px',
-            padding: '32px 24px',
-            textAlign: 'center',
-          }}>
-            <div style={{ marginBottom: '8px' }}>
-              <Lock size={28} color="var(--accent)" style={{ display: 'inline-block' }} />
-            </div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#F9FAFB', margin: '0 0 8px' }}>
-              {lockedCount} more position{lockedCount !== 1 ? 's' : ''} matched to your profile
-            </h3>
-            <p style={{ color: '#9CA3AF', fontSize: '0.9375rem', marginBottom: '24px', maxWidth: '440px', margin: '0 auto 24px' }}>
-              Unlock all {positions.length + lockedCount} matched Ausbildung positions — real openings, sourced from Germany&apos;s Federal Employment Agency.
-            </p>
-            {EARLY_ACCESS_MODE ? (
-              <p style={{ fontSize: '0.875rem', color: '#9CA3AF', margin: 0 }}>
-                <a href="/#pricing" style={{ color: 'var(--accent-light)', textDecoration: 'underline' }}>
-                  Join early access to unlock
-                </a>
-              </p>
-            ) : (
-              <>
-                <button
-                  onClick={handleUnlock}
-                  disabled={checkoutLoading}
-                  style={{
-                    background: 'var(--accent)',
-                    color: 'white',
-                    padding: '14px 32px',
-                    borderRadius: '9999px',
-                    fontWeight: 700,
-                    fontSize: '1rem',
-                    border: 'none',
-                    cursor: checkoutLoading ? 'wait' : 'pointer',
-                    opacity: checkoutLoading ? 0.7 : 1,
-                  }}
-                >
-                  {checkoutLoading ? 'Redirecting…' : `Unlock Germany Application Kit — €39`}
-                </button>
-                <p style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '10px' }}>
-                  Includes matched positions + bilingual CV &amp; Cover Letter
-                </p>
-                {checkoutError && (
-                  <div style={{ marginTop: 16 }}>
-                    <ErrorMessage message={checkoutError} onDismiss={() => setCheckoutError(null)} onRetry={handleUnlock} />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
-
         {/* Footer disclaimer */}
-        {positions.length > 0 && !isLocked && (
+        {positions.length > 0 && (
           <p
             style={{
               fontSize: '0.75rem',

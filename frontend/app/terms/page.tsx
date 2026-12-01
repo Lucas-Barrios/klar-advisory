@@ -45,7 +45,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p style={{ fontSize: '0.875rem', color: '#6B7280' }}>
-            Last updated: June 20, 2026
+            Last updated: December 1, 2026
           </p>
           <p
             style={{
@@ -198,16 +198,16 @@ function LegalContent() {
         </p>
       </Section>
 
-      <Section number="5" title="Payment and Refunds">
+      <Section number="5" title="Free for Candidates">
         <p style={{ marginBottom: '16px' }}>
-          The Germany Application Kit is a one-time payment of €39, processed securely through
-          Stripe. Klar does not store your payment card details.
+          Klar is free for candidates. We do not charge you for the diagnostic, the review, matched
+          listings, your documents or introductions to training companies, and we never will.
+          Training companies pay Klar under separate agreements when they hire a trainee.
         </p>
         <p>
-          A full refund is available if requested before the Application Kit's contents (matched
-          positions or generated documents) have been accessed or generated. Once the Kit's contents
-          have been delivered, the service has been fully performed and no refund applies. To request
-          a refund, contact us at the address below.
+          Under § 296a SGB III, fees for placement into vocational training (Ausbildung) may only be
+          charged to employers. If anyone asks you to pay for a Klar introduction, do not pay and
+          tell us.
         </p>
       </Section>
 
@@ -231,8 +231,7 @@ function LegalContent() {
 
       <Section number="7" title="Third-Party Services">
         <p>
-          Klar uses third-party services to operate, including Anthropic (AI processing), Stripe
-          (payments), Supabase (data storage, EU-based), Resend (transactional email, EU-based),
+          Klar uses third-party services to operate, including Anthropic (AI processing), Supabase (data storage, EU-based), Resend (transactional email, EU-based),
           and LangSmith (AI observability, with personal data fields redacted before logging). These
           services have their own terms and privacy practices. Full details of what data is shared
           with each are in our{' '}

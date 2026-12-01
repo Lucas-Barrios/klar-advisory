@@ -13,6 +13,7 @@ import LevelIndicator from '@/components/LevelIndicator'
 import ErrorMessage from '@/components/ErrorMessage'
 import StagedProgress from '@/components/StagedProgress'
 import { getErrorMessage } from '@/lib/errors'
+import { storeProgressToken } from '@/lib/progressToken'
 
 type QuestionType = 'text' | 'email' | 'choice'
 
@@ -75,7 +76,57 @@ const ENGLISH_FILLS: Record<string, number> = {
   Basic: 1, Intermediate: 2, Advanced: 3, Fluent: 4,
 }
 
-function buildQuestions(f: ReturnType<typeof useLanguage>['t']['form']): Question[] {
+function buildQuestions(f: ReturnType<typeof useLanguage>['t']['form'], pathway?: string): Question[] {
+  // Ausbildung candidates get four extra questions that decide employer-pool fit.
+  const ausbildungQuestions: Question[] = pathway === 'ausbildung' ? [
+    {
+      id: 'trade_interest',
+      type: 'choice',
+      question: f.tradeQ,
+      required: true,
+      hint: f.tradeHint,
+      options: [
+        { value: 'hospitality', label: f.tradeHospitality, description: f.tradeHospitalityDesc },
+        { value: 'skilled_trades', label: f.tradeSkilled, description: f.tradeSkilledDesc },
+        { value: 'logistics', label: f.tradeLogistics, description: f.tradeLogisticsDesc },
+        { value: 'care', label: f.tradeCare, description: f.tradeCareDesc },
+        { value: 'unsure', label: f.tradeOther, description: f.tradeOtherDesc },
+      ],
+    },
+    {
+      id: 'school_certificate',
+      type: 'choice',
+      question: f.certQ,
+      required: true,
+      hint: f.certHint,
+      options: [
+        { value: 'yes', label: f.yes },
+        { value: 'no', label: f.notYet },
+      ],
+    },
+    {
+      id: 'german_course',
+      type: 'choice',
+      question: f.courseQ,
+      required: true,
+      options: [
+        { value: 'yes', label: f.yes },
+        { value: 'no', label: f.no },
+      ],
+    },
+    {
+      id: 'employer_sharing',
+      type: 'choice',
+      question: f.shareQ,
+      required: true,
+      hint: f.shareHint,
+      options: [
+        { value: 'yes', label: f.shareYes, description: f.shareYesDesc },
+        { value: 'no', label: f.shareNo, description: f.shareNoDesc },
+      ],
+    },
+  ] : []
+
   return [
     {
       id: 'name',
@@ -172,6 +223,7 @@ function buildQuestions(f: ReturnType<typeof useLanguage>['t']['form']): Questio
         { value: '2_years_plus', label: 'In 2+ years', description: 'I am planning ahead' },
       ],
     },
+    ...ausbildungQuestions,
     {
       id: 'financial_situation',
       type: 'choice',
@@ -236,7 +288,8 @@ export default function DiagnosticPage() {
   const { t } = useLanguage()
   const f = t.form
 
-  const questions = buildQuestions(f)
+  const [answersForQuestions, setAnswersForQuestions] = useState<string | undefined>(undefined)
+  const questions = buildQuestions(f, answersForQuestions)
 
   const [currentQ, setCurrentQ] = useState(0)
   const [answers, setAnswers] = useState<Answers>({})
@@ -253,7 +306,11 @@ export default function DiagnosticPage() {
     return () => clearTimeout(t)
   }, [consentHintVisible])
 
-  const question = questions[currentQ]
+  useEffect(() => {
+    setAnswersForQuestions(answers.pathway)
+  }, [answers.pathway])
+
+  const question = questions[Math.min(currentQ, questions.length - 1)]
   const progressPct = (currentQ / questions.length) * 100
 
   useEffect(() => {
@@ -322,6 +379,17 @@ export default function DiagnosticPage() {
       additional_info: '',
       consent_given: consentChecked,
       consent_timestamp: new Date().toISOString(),
+      ...(finalAnswers.pathway === 'ausbildung'
+        ? {
+            employer_sharing_consent: finalAnswers.employer_sharing === 'yes',
+            trade_interests:
+              finalAnswers.trade_interest && finalAnswers.trade_interest !== 'unsure'
+                ? [finalAnswers.trade_interest]
+                : [],
+            has_school_leaving_certificate: finalAnswers.school_certificate === 'yes',
+            german_course_enrolled: finalAnswers.german_course === 'yes',
+          }
+        : {}),
     }
 
     try {
@@ -336,10 +404,7 @@ export default function DiagnosticPage() {
       }
       const data = await res.json()
       if (data.progress_token) {
-        sessionStorage.setItem(
-          `klar_progress_token_${data.diagnostic_id}`,
-          data.progress_token
-        )
+        storeProgressToken(data.diagnostic_id, data.progress_token)
       }
       router.push(`/results/${data.diagnostic_id}`)
     } catch (err) {

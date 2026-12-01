@@ -1176,6 +1176,9 @@ export default function AdminPage() {
             <span style={{ fontSize: '0.75rem', color: '#6B7280' }}>{s.label}</span>
           </div>
         ))}
+        <a href="/admin/pipeline" style={{ borderRadius: '9999px', padding: '6px 14px', fontSize: '0.8125rem', fontWeight: 600, color: '#60A5FA', border: '1px solid rgba(96,165,250,0.35)', textDecoration: 'none' }}>
+          Employer pipeline →
+        </a>
         <button onClick={clearAdminSession} className="glass" style={{ borderRadius: '9999px', padding: '6px 14px', fontSize: '0.8125rem', color: '#6B7280', cursor: 'pointer', minHeight: '36px', border: 'none' }}>
           Sign out
         </button>

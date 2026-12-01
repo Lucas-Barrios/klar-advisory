@@ -2,7 +2,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/lib/LanguageContext'
-import { EARLY_ACCESS_MODE } from '@/lib/earlyAccess'
 import GermanFlag from '@/components/GermanFlag'
 import KlarLogo from '@/components/KlarLogo'
 import LanguageToggle from './LanguageToggle'
@@ -35,6 +34,7 @@ export default function Nav() {
             <>
               <a
                 href="#how-it-works"
+                className="hidden sm:inline"
                 style={{ color: '#9CA3AF', fontSize: '0.875rem', transition: 'color 0.15s' }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = '#F9FAFB' }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = '#9CA3AF' }}
@@ -43,14 +43,21 @@ export default function Nav() {
               </a>
               <a
                 href="#pricing"
+                className="hidden sm:inline"
                 style={{ color: '#9CA3AF', fontSize: '0.875rem', transition: 'color 0.15s' }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = '#F9FAFB' }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = '#9CA3AF' }}
               >
-                {EARLY_ACCESS_MODE ? 'Get early access' : l.navPricing}
+                {l.navPricing}
               </a>
             </>
           )}
+          <Link
+            href="/employers"
+            style={{ color: '#60A5FA', fontSize: '0.875rem', fontWeight: 600 }}
+          >
+            {l.navEmployers}
+          </Link>
           <LanguageToggle />
         </div>
       </div>

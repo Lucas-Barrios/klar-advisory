@@ -4,6 +4,7 @@ import { useLanguage } from '@/lib/LanguageContext'
 import CopyLinkButton from './CopyLinkButton'
 import { ShareButton } from './ShareButton'
 import DownloadPdfButton from './DownloadPdfButton'
+import PoolConsentCard from '@/components/PoolConsentCard'
 import DocumentFactoryClient from './DocumentFactoryClient'
 import { Dumbbell, TrendingUp, Star, Rocket, ClipboardList, Target } from 'lucide-react'
 
@@ -40,8 +41,7 @@ export type Diagnostic = {
   roadmap: RoadmapStep[] | null
   recommendations: Recommendation[] | null
   completed_steps: number[] | null
-  matches_unlocked?: boolean
-  documents_unlocked?: boolean
+  employer_sharing_consent?: boolean
   student?: {
     name?: string | null
   } | null
@@ -97,16 +97,10 @@ export default function ResultsContent({
   diagnostic,
   id,
   notFound,
-  paymentSuccess,
-  paymentProduct,
-  sessionId,
 }: {
   diagnostic: Diagnostic | null
   id: string
   notFound: boolean
-  paymentSuccess?: boolean
-  paymentProduct?: string
-  sessionId?: string
 }) {
   const { t } = useLanguage()
   const r = t.results
@@ -404,13 +398,14 @@ export default function ResultsContent({
             )}
           </div>
 
-          <DocumentFactoryClient
-            diagnosticId={id}
-            documentsUnlocked={diagnostic.documents_unlocked ?? false}
-            matchesUnlocked={diagnostic.matches_unlocked ?? false}
-            paymentJustSucceeded={paymentSuccess === true && (paymentProduct === 'kit' || paymentProduct === 'documents')}
-            sessionId={sessionId}
-          />
+          {diagnostic.students?.pathway === 'ausbildung' && (
+            <PoolConsentCard
+              diagnosticId={id}
+              initialConsent={diagnostic.employer_sharing_consent ?? false}
+            />
+          )}
+
+          <DocumentFactoryClient diagnosticId={id} />
         </div>
         </div>
 

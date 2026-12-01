@@ -5,7 +5,6 @@ import { useLanguage } from '@/lib/LanguageContext'
 import ErrorMessage from '@/components/ErrorMessage'
 import StagedProgress from '@/components/StagedProgress'
 import { getErrorMessage } from '@/lib/errors'
-import { EARLY_ACCESS_MODE } from '@/lib/earlyAccess'
 import { downloadApplicationPdf, PlaceholderError, type CVData, type PdfLang } from '@/lib/applicationPdf'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
@@ -342,24 +341,13 @@ function CVColumn({
 
 export default function DocumentFactoryClient({
   diagnosticId,
-  documentsUnlocked,
-  matchesUnlocked = false,
-  paymentJustSucceeded = false,
-  sessionId,
 }: {
   diagnosticId: string
-  documentsUnlocked: boolean
-  matchesUnlocked?: boolean
-  paymentJustSucceeded?: boolean
-  sessionId?: string
 }) {
   const { lang } = useLanguage()
   const [loading, setLoading] = useState(false)
   const [documents, setDocuments] = useState<Documents | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [checkoutLoading, setCheckoutLoading] = useState(false)
-  const [isUnlocked, setIsUnlocked] = useState(documentsUnlocked)
-  const [checkingPayment, setCheckingPayment] = useState(paymentJustSucceeded && !documentsUnlocked)
 
   // Fact editor state
   const [facts, setFacts] = useState<Record<string, string>>({})
@@ -380,9 +368,9 @@ export default function DocumentFactoryClient({
 
   const downloadsLocked = remaining.length > 0
 
-  // Fetch matched positions when documents are generated and matches are unlocked
+  // Fetch matched public listings once documents exist (free for every candidate)
   useEffect(() => {
-    if (!documents || !matchesUnlocked) return
+    if (!documents) return
     fetch(`${API_URL}/api/diagnostic/${diagnosticId}/matches`)
       .then(r => r.json())
       .then(data => {
@@ -391,70 +379,7 @@ export default function DocumentFactoryClient({
         }
       })
       .catch(() => {})
-  }, [documents, matchesUnlocked, diagnosticId])
-
-  // ── Payment unlock: session verify → polling fallback ─────────────────────
-  useEffect(() => {
-    if (!paymentJustSucceeded || isUnlocked) return
-
-    let cancelled = false
-
-    const startPolling = () => {
-      let attempts = 0
-      const id = setInterval(async () => {
-        if (cancelled) { clearInterval(id); return }
-        attempts++
-        try {
-          const res = await fetch(`${API_URL}/api/diagnostic/${diagnosticId}/result`, { cache: 'no-store' })
-          const data = await res.json()
-          if (data.documents_unlocked) {
-            setIsUnlocked(true)
-            setCheckingPayment(false)
-            clearInterval(id)
-          } else if (attempts >= 6) {
-            setCheckingPayment(false)
-            clearInterval(id)
-          }
-        } catch { /* silent */ }
-      }, 2000)
-      return id
-    }
-
-    if (sessionId) {
-      fetch(`${API_URL}/api/payments/verify-session?session_id=${encodeURIComponent(sessionId)}`)
-        .then(r => r.json())
-        .then(data => {
-          if (cancelled) return
-          if (data.documents_unlocked && data.matches_unlocked && data.diagnostic_id === diagnosticId) {
-            setIsUnlocked(true)
-            setCheckingPayment(false)
-          } else {
-            startPolling()
-          }
-        })
-        .catch(() => { if (!cancelled) startPolling() })
-    } else {
-      const id = startPolling()
-      return () => { cancelled = true; clearInterval(id) }
-    }
-
-    return () => { cancelled = true }
-  }, [paymentJustSucceeded, isUnlocked, diagnosticId, sessionId])
-
-  // ── Checkout ──────────────────────────────────────────────────────────────
-  const handleUnlock = async () => {
-    setCheckoutLoading(true)
-    try {
-      const res = await fetch(`${API_URL}/api/payments/create-checkout-session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ diagnostic_id: diagnosticId, product: 'kit', target_language: lang }),
-      })
-      const data = await res.json()
-      if (data.url) window.location.href = data.url
-      else setCheckoutLoading(false)
-    } catch { setCheckoutLoading(false) }
-  }
+  }, [documents, diagnosticId])
 
   // ── Generate ──────────────────────────────────────────────────────────────
   const generate = async () => {
@@ -536,53 +461,6 @@ export default function DocumentFactoryClient({
         setPdfError(getErrorMessage(err, 'documents'))
       }
     }
-  }
-
-  // ── Paywall ───────────────────────────────────────────────────────────────
-  if (!isUnlocked) {
-    return (
-      <div style={{ marginTop: 24 }}>
-        {checkingPayment && (
-          <div style={{ background: 'rgba(13,148,136,0.1)', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 8, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#5EEAD4' }}>
-            Payment received — confirming your unlock, this takes a few seconds...
-          </div>
-        )}
-        {!checkingPayment && paymentJustSucceeded && !isUnlocked && (
-          <div style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: 8, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#FCD34D' }}>
-            Your payment was successful, but unlocking is taking longer than expected. Please refresh in a moment.
-          </div>
-        )}
-        <div style={{ background: 'rgba(13,148,136,0.06)', border: '1px solid rgba(13,148,136,0.2)', borderRadius: 16, padding: '28px 24px', textAlign: 'center' }}>
-          <div style={{ marginBottom: 8 }}><Lock size={24} color="var(--accent)" style={{ display: 'inline-block' }} /></div>
-          <h3 style={{ fontSize: '1.0625rem', fontWeight: 700, color: '#F9FAFB', margin: '0 0 6px' }}>
-            German CV &amp; Cover Letter
-          </h3>
-          <p style={{ color: '#9CA3AF', fontSize: '0.875rem', margin: '0 auto 20px', maxWidth: 380 }}>
-            Get a personalised bilingual CV and cover letter in German + {langLabel} — ready to send to employers.
-          </p>
-          {EARLY_ACCESS_MODE ? (
-            <p style={{ fontSize: '0.875rem', color: '#9CA3AF', margin: 0 }}>
-              <a href="/#pricing" style={{ color: 'var(--accent-light)', textDecoration: 'underline' }}>
-                Join early access to unlock
-              </a>
-            </p>
-          ) : (
-            <>
-              <button
-                onClick={handleUnlock}
-                disabled={checkoutLoading}
-                style={{ background: 'var(--accent)', color: 'white', padding: '12px 28px', borderRadius: 9999, fontWeight: 700, fontSize: '0.9375rem', border: 'none', cursor: checkoutLoading ? 'wait' : 'pointer', opacity: checkoutLoading ? 0.7 : 1 }}
-              >
-                {checkoutLoading ? 'Redirecting…' : 'Unlock Germany Application Kit — €39'}
-              </button>
-              <p style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '10px' }}>
-                Includes matched positions + bilingual CV &amp; Cover Letter
-              </p>
-            </>
-          )}
-        </div>
-      </div>
-    )
   }
 
   // ── Documents generated — show editor + preview ───────────────────────────
