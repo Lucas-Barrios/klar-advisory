@@ -21,8 +21,8 @@ export function ShareButton({ id }: { id: string }) {
   return (
     <button
       onClick={handleShare}
-      className="glass rounded-full font-medium transition-all"
-      style={{ padding: '12px 24px', color: '#F9FAFB' }}
+      className="glass rounded font-medium transition-all"
+      style={{ padding: '12px 24px', color: '#F4F6F8' }}
     >
       {copied ? `${t.results.copied} ✓` : t.results.shareBtn}
     </button>

@@ -23,7 +23,7 @@ This document records all personal data processing activities for the Klar platf
 | **Legal basis** | Article 6(1)(b) — performance of a contract / pre-contractual steps at the request of the data subject |
 | **Data categories** | Name, email, country, age, German level, English level, education level, field of study, work experience, timeline, financial situation, current location, additional context |
 | **Data subjects** | Latin American students and professionals seeking Germany pathways |
-| **Recipients** | Anthropic (US) — inference only, no storage; Supabase (EU-Frankfurt) — storage |
+| **Recipients** | Anthropic (US) — inference only, no storage; Supabase (EU-Ireland) — storage |
 | **Retention** | 24 months from last activity |
 | **Transfer outside EEA** | Yes — Anthropic (US). Legal basis: Standard Contractual Clauses (Anthropic DPA) |
 | **Security measures** | HTTPS, Row-Level Security, environment variable key management |
@@ -72,7 +72,7 @@ This document records all personal data processing activities for the Klar platf
 | **Data subjects** | Students (indirectly via diagnostic ID) |
 | **Recipients** | Internal only — accessible via Supabase service role |
 | **Retention** | 24 months — immutable (insert-only, no updates or deletes) |
-| **Transfer outside EEA** | None — Supabase EU (Frankfurt) |
+| **Transfer outside EEA** | None — Supabase EU (Ireland, eu-west-1) |
 
 ---
 
@@ -122,7 +122,7 @@ FASTAPI BACKEND (Render — US)
     │
     │ [Supabase Python SDK — encrypted]
     ▼
-SUPABASE DATABASE (EU — Frankfurt, Germany)
+SUPABASE DATABASE (EU — Dublin, Ireland)
     │ Stores:
     │   • students table (personal data)
     │   • diagnostics table (AI output)
@@ -161,7 +161,7 @@ RESULTS PAGE (Next.js — Vercel)
 | Anthropic (Claude API) | United States | Full student profile (inference input only, no storage) | Standard Contractual Clauses | **Action required: Sign Anthropic DPA before pilot** |
 | LangSmith (LangChain Inc.) | United States (EU endpoint: eu.api.smith.langchain.com) | Full LLM call inputs and outputs for every AI request (student profile data included in prompt) | SCCs | **DPA status: unconfirmed — action required before pilot** |
 | Resend | Ireland (EU-west-1) | Student email address and first name only (transactional emails: diagnostic approval notification, payment confirmation) | No transfer — EU-based (Ireland) | No DPA required — EU-based |
-| Supabase | EU (Frankfurt) | All stored data | EU-based — no transfer | Supabase DPA available at supabase.com/privacy |
+| Supabase | EU (Ireland) | All stored data | EU-based — no transfer | Supabase DPA available at supabase.com/privacy |
 | Vercel | US (CDN) | No personal data — static assets and HTML only | N/A | N/A |
 | Render | US | Processes data in transit, no persistent storage | SCCs | Render DPA available |
 | n8n (self-hosted or cloud) | EU preferred | Name, email, diagnostic ID only | SCCs if cloud — self-hosted preferred | Configure before pilot |

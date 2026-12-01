@@ -5,13 +5,8 @@ const FETCH_TIMEOUT_MS = 8000
 
 export default async function ResultsPage(props: {
   params: Promise<{ id: string }>
-  searchParams: Promise<Record<string, string>>
 }) {
   const { id } = await props.params
-  const searchParams = await props.searchParams
-  const paymentSuccess = searchParams.payment === 'success'
-  const paymentProduct = searchParams.product
-  const sessionId = searchParams.session_id
 
   let diagnostic: Diagnostic | null = null
   let notFound = false
@@ -53,9 +48,6 @@ export default async function ResultsPage(props: {
       diagnostic={diagnostic}
       id={id}
       notFound={notFound || !diagnostic}
-      paymentSuccess={paymentSuccess}
-      paymentProduct={paymentProduct}
-      sessionId={sessionId}
     />
   )
 }

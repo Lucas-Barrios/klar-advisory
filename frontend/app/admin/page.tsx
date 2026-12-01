@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Inbox, CheckCircle2, Gauge, Globe, Languages, GraduationCap, Clock, Mail } from 'lucide-react'
-import GermanFlag from '@/components/GermanFlag'
+import KlarLogo from '@/components/KlarLogo'
 import { useIsWide } from '@/lib/useIsWide'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
@@ -134,16 +134,16 @@ function countryFlag(country: string | null | undefined): string {
 }
 
 function barColor(val: number): string {
-  if (val >= 70) return '#10B981'
-  if (val >= 40) return '#F59E0B'
-  return '#EF4444'
+  if (val >= 70) return '#4CC38A'
+  if (val >= 40) return '#F59E57'
+  return '#F87171'
 }
 
 function scoreColor(val: number): string {
-  if (val < 40) return '#EF4444'
-  if (val < 60) return '#F59E0B'
-  if (val < 80) return '#3B82F6'
-  return '#0D9488'
+  if (val < 40) return '#F87171'
+  if (val < 60) return '#F59E57'
+  if (val < 80) return '#8DB8FF'
+  return '#FFC20E'
 }
 
 function scoreLabel(score: number): string {
@@ -194,9 +194,9 @@ function isReviewed(row: DiagnosticRow): boolean {
 
 function PathwayBadge({ pathway }: { pathway: string }) {
   const map: Record<string, { bg: string; color: string; border: string; label: string }> = {
-    ausbildung: { bg: 'rgba(245,158,11,0.1)', color: '#F59E0B', border: 'rgba(245,158,11,0.2)', label: 'Ausbildung' },
-    university: { bg: 'var(--accent-dim)', color: 'var(--accent-light)', border: 'rgba(13,148,136,0.2)', label: 'University' },
-    work_visa: { bg: 'rgba(139,92,246,0.1)', color: '#A78BFA', border: 'rgba(139,92,246,0.2)', label: 'Work Visa' },
+    ausbildung: { bg: 'rgba(245,158,87,0.1)', color: '#F59E57', border: 'rgba(245,158,87,0.2)', label: 'Ausbildung' },
+    university: { bg: 'var(--accent-dim)', color: 'var(--accent-light)', border: 'rgba(255,194,14,0.2)', label: 'University' },
+    work_visa: { bg: 'rgba(141,184,255,0.1)', color: '#8DB8FF', border: 'rgba(141,184,255,0.2)', label: 'Work Visa' },
   }
   const s = map[pathway] ?? map.university
   return (
@@ -217,9 +217,9 @@ function Toast({ message, type, onDone }: { message: string; type: 'success' | '
   return (
     <div style={{
       position: 'fixed', top: '24px', right: '24px', zIndex: 60,
-      background: type === 'success' ? 'rgba(13,148,136,0.15)' : 'rgba(239,68,68,0.15)',
-      border: `1px solid ${type === 'success' ? 'rgba(13,148,136,0.4)' : 'rgba(239,68,68,0.4)'}`,
-      color: type === 'success' ? '#2DD4BF' : '#F87171',
+      background: type === 'success' ? 'rgba(255,194,14,0.15)' : 'rgba(239,68,68,0.15)',
+      border: `1px solid ${type === 'success' ? 'rgba(255,194,14,0.4)' : 'rgba(239,68,68,0.4)'}`,
+      color: type === 'success' ? '#FFD34D' : '#F87171',
       padding: '12px 20px', borderRadius: '12px', backdropFilter: 'blur(12px)',
       boxShadow: '0 8px 32px rgba(0,0,0,0.4)', animation: 'slideInToast 0.3s ease forwards',
       fontSize: '0.875rem', minWidth: '240px',
@@ -244,15 +244,15 @@ function PasswordScreen({ onLogin }: { onLogin: (token: string) => Promise<boole
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0A0E1A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-      <div style={{ fontSize: '1.875rem', fontWeight: 700, color: '#F9FAFB', letterSpacing: '-0.02em', marginBottom: '32px' }}>
-        Klar <GermanFlag size={28} />
+    <div style={{ minHeight: '100vh', background: '#1B2229', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+      <div style={{ fontSize: '1.875rem', fontWeight: 700, color: '#F4F6F8', letterSpacing: '-0.02em', marginBottom: '32px' }}>
+        <KlarLogo size="xl" />
       </div>
       <div className="glass" style={{ borderRadius: '16px', padding: '32px', width: '100%', maxWidth: '380px' }}>
-        <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#F9FAFB', letterSpacing: '-0.02em', marginBottom: '4px' }}>
+        <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#F4F6F8', letterSpacing: '-0.02em', marginBottom: '4px' }}>
           Consultant Access
         </h1>
-        <p style={{ fontSize: '0.875rem', color: '#6B7280', marginBottom: '24px' }}>
+        <p style={{ fontSize: '0.875rem', color: '#8E9BA7', marginBottom: '24px' }}>
           This area is for Klar advisors only.
         </p>
         <input
@@ -262,15 +262,15 @@ function PasswordScreen({ onLogin }: { onLogin: (token: string) => Promise<boole
           placeholder="Admin access token"
           style={{
             background: 'transparent', border: 'none',
-            borderBottom: `2px solid ${pwError ? '#EF4444' : '#1F2937'}`,
-            color: '#F9FAFB', fontSize: '1.125rem', padding: '8px 0', width: '100%', outline: 'none',
+            borderBottom: `2px solid ${pwError ? '#F87171' : '#2E3842'}`,
+            color: '#F4F6F8', fontSize: '1.125rem', padding: '8px 0', width: '100%', outline: 'none',
           }}
           onFocus={(e) => (e.target.style.borderBottomColor = 'var(--accent)')}
-          onBlur={(e) => (e.target.style.borderBottomColor = pwError ? '#EF4444' : '#1F2937')}
+          onBlur={(e) => (e.target.style.borderBottomColor = pwError ? '#F87171' : '#2E3842')}
         />
-        {pwError && <p style={{ fontSize: '0.75rem', color: '#EF4444', marginTop: '8px' }}>Invalid access token. Try again.</p>}
+        {pwError && <p style={{ fontSize: '0.75rem', color: '#F87171', marginTop: '8px' }}>Invalid access token. Try again.</p>}
         <button onClick={handleLogin} disabled={busy} className="cta-button" style={{
-          background: 'var(--accent)', color: 'white', border: 'none', borderRadius: '12px',
+          background: 'var(--accent)', color: '#0D2440', border: 'none', borderRadius: '12px',
           padding: '12px', width: '100%', fontSize: '0.875rem', fontWeight: 600,
           cursor: busy ? 'wait' : 'pointer', marginTop: '16px', minHeight: '44px', opacity: busy ? 0.7 : 1,
         }}>
@@ -290,7 +290,7 @@ function ScoreRing({ score, size = 72 }: { score: number; size?: number }) {
   return (
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1F2937" strokeWidth={sw} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#2E3842" strokeWidth={sw} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={sw}
           strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round" />
       </svg>
@@ -309,10 +309,10 @@ function ScoreBar({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-        <span style={{ fontSize: '0.75rem', color: '#9CA3AF' }}>{label}</span>
+        <span style={{ fontSize: '0.75rem', color: '#A9B6C1' }}>{label}</span>
         <span style={{ fontSize: '0.75rem', fontWeight: 700, color, minWidth: '28px', textAlign: 'right' }}>{value}</span>
       </div>
-      <div style={{ height: '6px', background: '#1F2937', borderRadius: '9999px', overflow: 'hidden' }}>
+      <div style={{ height: '6px', background: '#2E3842', borderRadius: '9999px', overflow: 'hidden' }}>
         <div style={{ height: '100%', width: `${value}%`, background: color, borderRadius: '9999px', transition: 'width 0.4s ease' }} />
       </div>
     </div>
@@ -336,38 +336,38 @@ function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnosticId: s
   }, [diagnosticId, adminToken])
 
   if (loading) return (
-    <div className="glass" style={{ borderRadius: '12px', padding: '16px', color: '#6B7280', fontSize: '0.875rem' }}>
+    <div className="glass" style={{ borderRadius: '12px', padding: '16px', color: '#8E9BA7', fontSize: '0.875rem' }}>
       Loading matched positions…
     </div>
   )
 
   if (!match || !match.matched_positions || match.matched_positions.length === 0) return (
     <div className="glass" style={{ borderRadius: '12px', padding: '16px' }}>
-      <p style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }}>Matched Positions</p>
-      <p style={{ fontSize: '0.875rem', color: '#6B7280' }}>No positions matched yet.</p>
+      <p style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }}>Matched Positions</p>
+      <p style={{ fontSize: '0.875rem', color: '#8E9BA7' }}>No positions matched yet.</p>
     </div>
   )
 
   return (
     <div className="glass" style={{ borderRadius: '12px', padding: '16px' }}>
-      <p style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>
+      <p style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>
         Matched Positions
       </p>
       {match.reasoning_summary && (
-        <p style={{ fontSize: '0.8125rem', color: '#9CA3AF', lineHeight: 1.6, marginBottom: '12px' }}>{match.reasoning_summary}</p>
+        <p style={{ fontSize: '0.8125rem', color: '#A9B6C1', lineHeight: 1.6, marginBottom: '12px' }}>{match.reasoning_summary}</p>
       )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {match.matched_positions.map((pos, i) => {
           const hasConcern = pos.german_level_concern === true || pos.german_level_concern === 'true'
           return (
-            <div key={pos.refnr ?? i} style={{ borderRadius: '8px', border: '1px solid #1F2937', padding: '12px', background: 'rgba(255,255,255,0.02)' }}>
+            <div key={pos.refnr ?? i} style={{ borderRadius: '8px', border: '1px solid #2E3842', padding: '12px', background: 'rgba(255,255,255,0.02)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                 <div>
-                  <p style={{ fontSize: '0.875rem', fontWeight: 600, color: '#F9FAFB', margin: 0 }}>{pos.arbeitgeber ?? '—'}</p>
-                  <p style={{ fontSize: '0.8125rem', color: '#9CA3AF', marginTop: '2px' }}>{pos.titel ?? '—'} · {pos.ort ?? '—'}</p>
+                  <p style={{ fontSize: '0.875rem', fontWeight: 600, color: '#F4F6F8', margin: 0 }}>{pos.arbeitgeber ?? '—'}</p>
+                  <p style={{ fontSize: '0.8125rem', color: '#A9B6C1', marginTop: '2px' }}>{pos.titel ?? '—'} · {pos.ort ?? '—'}</p>
                 </div>
                 <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-                  <span style={{ borderRadius: '9999px', fontSize: '0.6875rem', fontWeight: 500, padding: '2px 8px', background: 'var(--accent-dim)', color: 'var(--accent-light)', border: '1px solid rgba(13,148,136,0.2)', whiteSpace: 'nowrap' }}>
+                  <span style={{ borderRadius: '9999px', fontSize: '0.6875rem', fontWeight: 500, padding: '2px 8px', background: 'var(--accent-dim)', color: 'var(--accent-light)', border: '1px solid rgba(255,194,14,0.2)', whiteSpace: 'nowrap' }}>
                     {pos.estimated_german_level_needed}+
                   </span>
                   {hasConcern && (
@@ -377,9 +377,9 @@ function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnosticId: s
                   )}
                 </div>
               </div>
-              <p style={{ fontSize: '0.8125rem', color: '#9CA3AF', lineHeight: 1.5, marginTop: '8px' }}>{pos.fit_explanation}</p>
+              <p style={{ fontSize: '0.8125rem', color: '#A9B6C1', lineHeight: 1.5, marginTop: '8px' }}>{pos.fit_explanation}</p>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' }}>
-                {pos.eintrittsdatum && <span style={{ fontSize: '0.75rem', color: '#6B7280' }}>Start: {pos.eintrittsdatum}</span>}
+                {pos.eintrittsdatum && <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>Start: {pos.eintrittsdatum}</span>}
                 {pos.application_url && (
                   <a href={pos.application_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.75rem', color: 'var(--accent-light)' }}>
                     View on BA →
@@ -406,7 +406,7 @@ function QueueItem({
       style={{
         display: 'block', width: '100%', textAlign: 'left', padding: '12px 16px',
         border: 'none', cursor: 'pointer',
-        background: selected ? 'rgba(13,148,136,0.08)' : 'transparent',
+        background: selected ? 'rgba(255,194,14,0.08)' : 'transparent',
         borderLeft: selected ? '3px solid var(--accent)' : '3px solid transparent',
         opacity: reviewed ? 0.45 : 1,
         transition: 'background 0.15s ease, opacity 0.15s ease',
@@ -415,7 +415,7 @@ function QueueItem({
       onMouseLeave={(e) => { if (!selected) e.currentTarget.style.background = 'transparent' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-        <span style={{ fontSize: '0.875rem', fontWeight: 600, color: '#F9FAFB', lineHeight: 1.3, flex: 1 }}>
+        <span style={{ fontSize: '0.875rem', fontWeight: 600, color: '#F4F6F8', lineHeight: 1.3, flex: 1 }}>
           {studentDisplayName(row.students)}
         </span>
         {score !== null && score !== undefined && (
@@ -424,12 +424,12 @@ function QueueItem({
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
         {row.students?.pathway && <PathwayBadge pathway={row.students.pathway} />}
-        <span style={{ fontSize: '0.6875rem', color: '#6B7280' }}>{timeAgo(row.created_at)}</span>
+        <span style={{ fontSize: '0.6875rem', color: '#8E9BA7' }}>{timeAgo(row.created_at)}</span>
       </div>
       {reviewed && (
         <span style={{
           display: 'inline-block', fontSize: '0.625rem', fontWeight: 600,
-          color: row.status === 'approved' ? '#10B981' : '#EF4444',
+          color: row.status === 'approved' ? '#4CC38A' : '#F87171',
           textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: '4px',
         }}>
           {row.status}
@@ -475,17 +475,17 @@ function DetailPanel({
         <div className="glass" style={{ borderRadius: '16px', padding: '20px', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
           {score !== null && score !== undefined && <ScoreRing score={score} size={72} />}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F9FAFB', letterSpacing: '-0.02em', marginBottom: '4px' }}>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F4F6F8', letterSpacing: '-0.02em', marginBottom: '4px' }}>
               {studentDisplayName(row.students)}
             </h2>
             {row.students?.email && (
-              <p style={{ fontSize: '0.8125rem', color: '#6B7280', marginBottom: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <p style={{ fontSize: '0.8125rem', color: '#8E9BA7', marginBottom: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {row.students.email}
               </p>
             )}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               {row.students?.country && (
-                <span style={{ fontSize: '0.875rem', color: '#9CA3AF' }}>
+                <span style={{ fontSize: '0.875rem', color: '#A9B6C1' }}>
                   {countryFlag(row.students.country)} {row.students.country}
                 </span>
               )}
@@ -505,15 +505,15 @@ function DetailPanel({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {row.summary && (
               <div className="glass" style={{ borderRadius: '12px', padding: '16px' }}>
-                <p style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }}>AI Summary</p>
-                <p style={{ fontSize: '0.875rem', color: '#9CA3AF', lineHeight: 1.6 }}>{row.summary}</p>
+                <p style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }}>AI Summary</p>
+                <p style={{ fontSize: '0.875rem', color: '#A9B6C1', lineHeight: 1.6 }}>{row.summary}</p>
               </div>
             )}
 
             {row.next_step_message && (
               <div className="glass" style={{ borderRadius: '12px', padding: '16px', borderLeft: '3px solid var(--accent)' }}>
-                <p style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }}>Next Step</p>
-                <p style={{ fontSize: '0.875rem', color: '#9CA3AF', lineHeight: 1.6 }}>{row.next_step_message}</p>
+                <p style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }}>Next Step</p>
+                <p style={{ fontSize: '0.875rem', color: '#A9B6C1', lineHeight: 1.6 }}>{row.next_step_message}</p>
               </div>
             )}
 
@@ -523,10 +523,10 @@ function DetailPanel({
                   onClick={() => setRoadmapOpen((o) => !o)}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: roadmapOpen ? '12px' : 0 }}
                 >
-                  <span style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                     Roadmap ({row.roadmap.length} steps)
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: '#6B7280' }}>{roadmapOpen ? '▲' : '▼'}</span>
+                  <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{roadmapOpen ? '▲' : '▼'}</span>
                 </button>
 
                 {roadmapOpen && (
@@ -542,12 +542,12 @@ function DetailPanel({
                           M{step.month}
                         </div>
                         <div style={{ flex: 1 }}>
-                          <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#F9FAFB', marginBottom: '2px' }}>{step.title}</p>
-                          <p style={{ fontSize: '0.75rem', color: '#6B7280', lineHeight: 1.5 }}>{step.description}</p>
+                          <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#F4F6F8', marginBottom: '2px' }}>{step.title}</p>
+                          <p style={{ fontSize: '0.75rem', color: '#8E9BA7', lineHeight: 1.5 }}>{step.description}</p>
                           {step.action_items && step.action_items.length > 0 && (
                             <ul style={{ marginTop: '4px', paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
                               {step.action_items.map((item, j) => (
-                                <li key={j} style={{ fontSize: '0.75rem', color: '#9CA3AF' }}>{item}</li>
+                                <li key={j} style={{ fontSize: '0.75rem', color: '#A9B6C1' }}>{item}</li>
                               ))}
                             </ul>
                           )}
@@ -561,14 +561,14 @@ function DetailPanel({
 
             {row.recommendations && row.recommendations.length > 0 && (
               <div className="glass" style={{ borderRadius: '12px', padding: '16px' }}>
-                <p style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>Recommendations</p>
+                <p style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>Recommendations</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {row.recommendations.map((rec, i) => (
-                    <div key={i} style={{ borderRadius: '8px', border: '1px solid #1F2937', padding: '10px', background: 'rgba(255,255,255,0.02)' }}>
+                    <div key={i} style={{ borderRadius: '8px', border: '1px solid #2E3842', padding: '10px', background: 'rgba(255,255,255,0.02)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                         <div>
-                          <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#F9FAFB' }}>{rec.name}</p>
-                          <p style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '2px' }}>{rec.type}</p>
+                          <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#F4F6F8' }}>{rec.name}</p>
+                          <p style={{ fontSize: '0.75rem', color: '#8E9BA7', marginTop: '2px' }}>{rec.type}</p>
                         </div>
                         {rec.url && (
                           <a href={rec.url} target="_blank" rel="noopener noreferrer"
@@ -578,7 +578,7 @@ function DetailPanel({
                         )}
                       </div>
                       {rec.description && (
-                        <p style={{ fontSize: '0.75rem', color: '#9CA3AF', lineHeight: 1.5, marginTop: '6px' }}>{rec.description}</p>
+                        <p style={{ fontSize: '0.75rem', color: '#A9B6C1', lineHeight: 1.5, marginTop: '6px' }}>{rec.description}</p>
                       )}
                     </div>
                   ))}
@@ -595,7 +595,7 @@ function DetailPanel({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {row.dimension_scores && (
               <div className="glass" style={{ borderRadius: '12px', padding: '16px' }}>
-                <p style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>Dimension Scores</p>
+                <p style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>Dimension Scores</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {DIMENSION_LABELS.map(({ key, label }) => (
                     <ScoreBar key={key} label={label} value={row.dimension_scores![key] ?? 0} />
@@ -605,7 +605,7 @@ function DetailPanel({
             )}
 
             <div className="glass" style={{ borderRadius: '12px', padding: '16px' }}>
-              <label style={{ fontSize: '0.75rem', color: '#6B7280', display: 'block', marginBottom: '8px' }}>
+              <label style={{ fontSize: '0.75rem', color: '#8E9BA7', display: 'block', marginBottom: '8px' }}>
                 Reviewer Notes
               </label>
               <textarea
@@ -619,11 +619,11 @@ function DetailPanel({
                 placeholder="Add review notes (required for rejection)..."
                 style={{
                   width: '100%', minHeight: '80px', background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid #1F2937', borderRadius: '8px', color: '#F9FAFB',
+                  border: '1px solid #2E3842', borderRadius: '8px', color: '#F4F6F8',
                   fontSize: '0.875rem', padding: '10px', resize: 'none', overflow: 'hidden', outline: 'none',
                 }}
                 onFocus={(e) => (e.target.style.borderColor = 'var(--accent)')}
-                onBlur={(e) => (e.target.style.borderColor = '#1F2937')}
+                onBlur={(e) => (e.target.style.borderColor = '#2E3842')}
               />
             </div>
           </div>
@@ -631,12 +631,12 @@ function DetailPanel({
       </div>
 
       {/* Sticky action bar */}
-      <div style={{ flexShrink: 0, padding: '16px 28px', borderTop: '1px solid #1F2937', background: '#111827' }}>
+      <div style={{ flexShrink: 0, padding: '16px 28px', borderTop: '1px solid #2E3842', background: '#1B2229' }}>
         {row.status === 'approved' ? (
           row.consultation_booked ? (
             <div style={{
-              borderRadius: '12px', border: '1px solid rgba(13,148,136,0.3)',
-              background: 'rgba(13,148,136,0.08)', color: '#2DD4BF',
+              borderRadius: '12px', border: '1px solid rgba(255,194,14,0.3)',
+              background: 'rgba(255,194,14,0.08)', color: '#FFD34D',
               fontSize: '0.875rem', fontWeight: 600, padding: '14px', textAlign: 'center',
             }}>
               <CheckCircle2 size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />
@@ -647,8 +647,8 @@ function DetailPanel({
               onClick={async () => { setBookingBusy(true); await onMarkBooked(row.id); setBookingBusy(false) }}
               disabled={bookingBusy}
               style={{
-                background: 'rgba(13,148,136,0.12)', border: '1px solid rgba(13,148,136,0.35)',
-                borderRadius: '12px', color: '#2DD4BF', fontSize: '0.9375rem', fontWeight: 600,
+                background: 'rgba(255,194,14,0.12)', border: '1px solid rgba(255,194,14,0.35)',
+                borderRadius: '12px', color: '#FFD34D', fontSize: '0.9375rem', fontWeight: 600,
                 padding: '14px', width: '100%', cursor: bookingBusy ? 'not-allowed' : 'pointer',
                 opacity: bookingBusy ? 0.5 : 1, minHeight: '48px', transition: 'filter 0.15s ease',
               }}
@@ -664,7 +664,7 @@ function DetailPanel({
               onClick={() => act(onReject)} disabled={busy}
               style={{
                 background: 'transparent', border: '1px solid rgba(239,68,68,0.3)',
-                borderRadius: '12px', color: '#EF4444', fontSize: '0.9375rem', fontWeight: 500,
+                borderRadius: '12px', color: '#F87171', fontSize: '0.9375rem', fontWeight: 500,
                 padding: '14px', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1,
                 minHeight: '48px', transition: 'background 0.15s ease', width: '100%',
               }}
@@ -677,7 +677,7 @@ function DetailPanel({
               onClick={() => act(onApprove)} disabled={busy}
               style={{
                 background: 'var(--accent)', border: 'none', borderRadius: '12px',
-                color: 'white', fontSize: '0.9375rem', fontWeight: 600,
+                color: '#0D2440', fontSize: '0.9375rem', fontWeight: 600,
                 padding: '14px', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1,
                 minHeight: '48px', transition: 'background 0.15s ease', width: '100%',
               }}
@@ -716,33 +716,33 @@ function DetailsPanel({
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} />
       <div onClick={(e) => e.stopPropagation()} style={{
         position: 'fixed', right: 0, top: 0, bottom: 0, zIndex: 50,
-        width: 'min(520px, 100vw)', background: '#111827', borderLeft: '1px solid #1F2937',
+        width: 'min(520px, 100vw)', background: '#1B2229', borderLeft: '1px solid #2E3842',
         overflowY: 'auto', padding: '24px', animation: 'slideInPanel 0.3s ease forwards',
       }}>
         <button onClick={onClose} className="glass" style={{
           position: 'absolute', top: '16px', right: '16px', width: '32px', height: '32px',
-          borderRadius: '9999px', border: 'none', color: '#F9FAFB', fontSize: '18px', cursor: 'pointer',
+          borderRadius: '9999px', border: 'none', color: '#F4F6F8', fontSize: '18px', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
         }}>×</button>
 
         <div style={{ marginTop: '8px' }}>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F9FAFB', letterSpacing: '-0.02em' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F4F6F8', letterSpacing: '-0.02em' }}>
             {studentDisplayName(row.students)}
           </h2>
-          <p style={{ fontSize: '0.875rem', color: '#6B7280', marginTop: '4px' }}>{row.students?.email}</p>
+          <p style={{ fontSize: '0.875rem', color: '#8E9BA7', marginTop: '4px' }}>{row.students?.email}</p>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px' }}>
-            <Globe size={14} color="#9CA3AF" />
-            <span style={{ fontSize: '0.875rem', color: '#9CA3AF' }}>{row.students?.country}</span>
+            <Globe size={14} color="#A9B6C1" />
+            <span style={{ fontSize: '0.875rem', color: '#A9B6C1' }}>{row.students?.country}</span>
             {row.students?.pathway && <PathwayBadge pathway={row.students.pathway} />}
           </div>
         </div>
 
         {score !== null && score !== undefined && (
           <div className="glass" style={{ borderRadius: '16px', padding: '20px', marginTop: '24px' }}>
-            <p style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>Overall Score</p>
+            <p style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>Overall Score</p>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px' }}>
               <span className="gradient-text" style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1 }}>{score}</span>
-              <span style={{ fontSize: '1.25rem', color: '#9CA3AF', marginBottom: '4px' }}>/100</span>
+              <span style={{ fontSize: '1.25rem', color: '#A9B6C1', marginBottom: '4px' }}>/100</span>
             </div>
             {row.dimension_scores && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '16px' }}>
@@ -750,7 +750,7 @@ function DetailsPanel({
                   const val = row.dimension_scores![key] ?? 0
                   return (
                     <div key={key}>
-                      <p style={{ fontSize: '0.75rem', color: '#6B7280', marginBottom: '4px' }}>{label}</p>
+                      <p style={{ fontSize: '0.75rem', color: '#8E9BA7', marginBottom: '4px' }}>{label}</p>
                       <p style={{ fontSize: '1.125rem', fontWeight: 700, color: scoreColor(val) }}>{val}</p>
                     </div>
                   )
@@ -762,29 +762,29 @@ function DetailsPanel({
 
         {row.summary && (
           <div className="glass" style={{ borderRadius: '16px', padding: '20px', marginTop: '16px' }}>
-            <p style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>AI Summary</p>
-            <p style={{ fontSize: '0.875rem', color: '#9CA3AF', lineHeight: 1.6 }}>{row.summary}</p>
+            <p style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>AI Summary</p>
+            <p style={{ fontSize: '0.875rem', color: '#A9B6C1', lineHeight: 1.6 }}>{row.summary}</p>
           </div>
         )}
 
         <div style={{ marginTop: '16px' }}>
-          <label style={{ display: 'block', fontSize: '0.875rem', color: '#9CA3AF', marginBottom: '8px' }}>Reviewer notes (optional)</label>
+          <label style={{ display: 'block', fontSize: '0.875rem', color: '#A9B6C1', marginBottom: '8px' }}>Reviewer notes (optional)</label>
           <textarea rows={3} value={notes} onChange={(e) => onNotesChange(e.target.value)}
             placeholder="Add any notes for this student..."
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid #1F2937', borderRadius: '12px', color: '#F9FAFB', fontSize: '0.875rem', outline: 'none', padding: '12px', resize: 'none', width: '100%' }}
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid #2E3842', borderRadius: '12px', color: '#F4F6F8', fontSize: '0.875rem', outline: 'none', padding: '12px', resize: 'none', width: '100%' }}
             onFocus={(e) => (e.target.style.borderColor = 'var(--accent)')}
-            onBlur={(e) => (e.target.style.borderColor = '#1F2937')} />
+            onBlur={(e) => (e.target.style.borderColor = '#2E3842')} />
         </div>
 
         {row.status === 'approved' ? (
           <div style={{ marginTop: '24px' }}>
             {row.consultation_booked ? (
-              <div style={{ borderRadius: '12px', border: '1px solid rgba(13,148,136,0.3)', background: 'rgba(13,148,136,0.08)', color: '#2DD4BF', fontSize: '0.875rem', fontWeight: 600, padding: '12px', textAlign: 'center' }}>
+              <div style={{ borderRadius: '12px', border: '1px solid rgba(255,194,14,0.3)', background: 'rgba(255,194,14,0.08)', color: '#FFD34D', fontSize: '0.875rem', fontWeight: 600, padding: '12px', textAlign: 'center' }}>
                 <CheckCircle2 size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />Booked ✓
               </div>
             ) : (
               <button onClick={async () => { setBookingBusy(true); await onMarkBooked(row.id); setBookingBusy(false) }} disabled={bookingBusy}
-                style={{ background: 'rgba(13,148,136,0.12)', border: '1px solid rgba(13,148,136,0.35)', borderRadius: '12px', color: '#2DD4BF', fontSize: '0.875rem', fontWeight: 600, padding: '12px', width: '100%', cursor: bookingBusy ? 'not-allowed' : 'pointer', opacity: bookingBusy ? 0.5 : 1, minHeight: '44px' }}>
+                style={{ background: 'rgba(255,194,14,0.12)', border: '1px solid rgba(255,194,14,0.35)', borderRadius: '12px', color: '#FFD34D', fontSize: '0.875rem', fontWeight: 600, padding: '12px', width: '100%', cursor: bookingBusy ? 'not-allowed' : 'pointer', opacity: bookingBusy ? 0.5 : 1, minHeight: '44px' }}>
                 ✓ Mark as Booked
               </button>
             )}
@@ -792,13 +792,13 @@ function DetailsPanel({
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '24px' }}>
             <button onClick={() => act(onReject)} disabled={busy}
-              style={{ background: 'transparent', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '12px', color: '#EF4444', fontSize: '0.875rem', fontWeight: 500, padding: '12px', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1, minHeight: '44px' }}
+              style={{ background: 'transparent', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '12px', color: '#F87171', fontSize: '0.875rem', fontWeight: 500, padding: '12px', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1, minHeight: '44px' }}
               onMouseEnter={(e) => { if (!busy) e.currentTarget.style.background = 'rgba(239,68,68,0.1)' }}
               onMouseLeave={(e) => { if (!busy) e.currentTarget.style.background = 'transparent' }}>
               ✕ Reject
             </button>
             <button onClick={() => act(onApprove)} disabled={busy}
-              style={{ background: 'var(--accent)', border: 'none', borderRadius: '12px', color: 'white', fontSize: '0.875rem', fontWeight: 600, padding: '12px', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1, minHeight: '44px' }}
+              style={{ background: 'var(--accent)', border: 'none', borderRadius: '12px', color: '#0D2440', fontSize: '0.875rem', fontWeight: 600, padding: '12px', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1, minHeight: '44px' }}
               onMouseEnter={(e) => { if (!busy) e.currentTarget.style.background = 'var(--accent-light)' }}
               onMouseLeave={(e) => { if (!busy) e.currentTarget.style.background = 'var(--accent)' }}>
               ✓ Approve
@@ -814,7 +814,7 @@ function DetailsPanel({
           <div style={{ marginTop: '16px' }}>
             <button onClick={() => setRoadmapOpen((o) => !o)} className="glass"
               style={{ borderRadius: '12px', padding: '16px', width: '100%', textAlign: 'left', cursor: 'pointer', border: 'none' }}>
-              <span style={{ fontSize: '0.875rem', fontWeight: 500, color: '#9CA3AF' }}>
+              <span style={{ fontSize: '0.875rem', fontWeight: 500, color: '#A9B6C1' }}>
                 {roadmapOpen ? '▲' : '▼'} View roadmap ({row.roadmap.length} steps)
               </span>
             </button>
@@ -826,8 +826,8 @@ function DetailsPanel({
                       M{step.month}
                     </div>
                     <div>
-                      <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#F9FAFB', marginBottom: '4px' }}>{step.title}</p>
-                      <p style={{ fontSize: '0.75rem', color: '#6B7280' }}>{step.description}</p>
+                      <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#F4F6F8', marginBottom: '4px' }}>{step.title}</p>
+                      <p style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{step.description}</p>
                     </div>
                   </div>
                 ))}
@@ -863,14 +863,14 @@ function NarrowAdminLayout({
     { key: 'university', label: 'University' }, { key: 'work_visa', label: 'Work Visa' },
   ]
   return (
-    <div style={{ background: '#0A0E1A', minHeight: '100vh' }}>
+    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '32px 16px 48px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px' }}>
           <div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F9FAFB', letterSpacing: '-0.02em' }}>{greeting}, Cleo 👋</h1>
-            <p style={{ fontSize: '0.875rem', color: '#6B7280', marginTop: '4px' }}>{dateStr}</p>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F4F6F8', letterSpacing: '-0.02em' }}>{greeting}, Cleo 👋</h1>
+            <p style={{ fontSize: '0.875rem', color: '#8E9BA7', marginTop: '4px' }}>{dateStr}</p>
           </div>
-          <button onClick={clearAdminSession} className="glass" style={{ borderRadius: '9999px', padding: '8px 16px', fontSize: '0.875rem', color: '#6B7280', cursor: 'pointer', minHeight: '44px', border: 'none' }}>
+          <button onClick={clearAdminSession} className="glass" style={{ borderRadius: 4, padding: '8px 16px', fontSize: '0.875rem', color: '#8E9BA7', cursor: 'pointer', minHeight: '44px', border: 'none' }}>
             Sign out
           </button>
         </div>
@@ -885,7 +885,7 @@ function NarrowAdminLayout({
             <div key={i} className="glass" style={{ borderRadius: '16px', padding: '20px' }}>
               <div style={{ marginBottom: '8px' }}>{s.icon}</div>
               <div className="gradient-text" style={{ fontSize: '1.875rem', fontWeight: 700 }}>{loadingRows ? '—' : s.value}</div>
-              <div style={{ fontSize: '0.875rem', color: '#6B7280', marginTop: '4px' }}>{s.label}</div>
+              <div style={{ fontSize: '0.875rem', color: '#8E9BA7', marginTop: '4px' }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -893,21 +893,21 @@ function NarrowAdminLayout({
         <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', flexWrap: 'wrap' }}>
           {filters.map((f) => (
             <button key={f.key} onClick={() => setActiveFilter(f.key)} style={{
-              borderRadius: '9999px', padding: '6px 16px', fontSize: '0.875rem', cursor: 'pointer', minHeight: '36px',
+              borderRadius: 4, padding: '6px 16px', fontSize: '0.875rem', cursor: 'pointer', minHeight: '36px',
               background: activeFilter === f.key ? 'var(--accent)' : 'rgba(255,255,255,0.04)',
-              color: activeFilter === f.key ? 'white' : '#9CA3AF',
+              color: activeFilter === f.key ? '#0D2440' : '#A9B6C1',
               border: activeFilter === f.key ? 'none' : '1px solid rgba(255,255,255,0.08)',
             }}>{f.label}</button>
           ))}
         </div>
 
         {loadingRows ? (
-          <div className="glass" style={{ borderRadius: '16px', padding: '48px', textAlign: 'center', color: '#6B7280' }}>Loading...</div>
+          <div className="glass" style={{ borderRadius: '16px', padding: '48px', textAlign: 'center', color: '#8E9BA7' }}>Loading...</div>
         ) : filteredRows.length === 0 ? (
           <div className="glass" style={{ borderRadius: '16px', padding: '64px 32px', textAlign: 'center' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: '16px' }}>🎉</div>
-            <p style={{ fontSize: '1.25rem', fontWeight: 700, color: '#F9FAFB', marginBottom: '8px' }}>All caught up!</p>
-            <p style={{ fontSize: '0.875rem', color: '#9CA3AF' }}>No diagnostics pending review.</p>
+            <p style={{ fontSize: '1.25rem', fontWeight: 700, color: '#F4F6F8', marginBottom: '8px' }}>All caught up!</p>
+            <p style={{ fontSize: '0.875rem', color: '#A9B6C1' }}>No diagnostics pending review.</p>
           </div>
         ) : (
           <div>
@@ -915,35 +915,35 @@ function NarrowAdminLayout({
               <div key={row.id} className="glass" style={{ borderRadius: '16px', padding: '20px', marginBottom: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
-                    <p style={{ fontSize: '1.125rem', fontWeight: 600, color: '#F9FAFB' }}>{studentDisplayName(row.students)}</p>
+                    <p style={{ fontSize: '1.125rem', fontWeight: 600, color: '#F4F6F8' }}>{studentDisplayName(row.students)}</p>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-                      <Globe size={14} color="#9CA3AF" />
-                      <span style={{ fontSize: '0.875rem', color: '#9CA3AF' }}>{row.students?.country}</span>
+                      <Globe size={14} color="#A9B6C1" />
+                      <span style={{ fontSize: '0.875rem', color: '#A9B6C1' }}>{row.students?.country}</span>
                       {row.students?.pathway && <PathwayBadge pathway={row.students.pathway} />}
                     </div>
                   </div>
-                  <span className="glass" style={{ borderRadius: '9999px', padding: '4px 12px', fontSize: '0.75rem', color: '#6B7280', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                  <span className="glass" style={{ borderRadius: '9999px', padding: '4px 12px', fontSize: '0.75rem', color: '#8E9BA7', whiteSpace: 'nowrap', flexShrink: 0 }}>
                     {timeAgo(row.created_at)}
                   </span>
                 </div>
                 {row.overall_score !== null && row.overall_score !== undefined && (
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ height: '6px', background: '#1F2937', borderRadius: '9999px', overflow: 'hidden' }}>
+                    <div style={{ height: '6px', background: '#2E3842', borderRadius: '9999px', overflow: 'hidden' }}>
                       <div style={{ height: '100%', width: `${row.overall_score}%`, background: scoreColor(row.overall_score), borderRadius: '9999px' }} />
                     </div>
-                    <span style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '4px', display: 'block' }}>Score: {row.overall_score}/100</span>
+                    <span style={{ fontSize: '0.75rem', color: '#8E9BA7', marginTop: '4px', display: 'block' }}>Score: {row.overall_score}/100</span>
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '16px' }}>
-                  <button onClick={() => setSelected(row)} className="glass" style={{ borderRadius: '9999px', padding: '8px 16px', fontSize: '0.875rem', color: '#9CA3AF', cursor: 'pointer', minHeight: '44px', border: 'none' }}>
+                  <button onClick={() => setSelected(row)} className="glass" style={{ borderRadius: 4, padding: '8px 16px', fontSize: '0.875rem', color: '#A9B6C1', cursor: 'pointer', minHeight: '44px', border: 'none' }}>
                     View details
                   </button>
                   <button onClick={() => handleReview(row.id, 'rejected', notes[row.id] ?? '')}
-                    style={{ background: 'transparent', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '9999px', color: '#EF4444', fontSize: '0.875rem', padding: '8px 16px', cursor: 'pointer', minHeight: '44px' }}>
+                    style={{ background: 'transparent', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 4, color: '#F87171', fontSize: '0.875rem', padding: '8px 16px', cursor: 'pointer', minHeight: '44px' }}>
                     ✕ Reject
                   </button>
                   <button onClick={() => handleReview(row.id, 'approved', notes[row.id] ?? '')}
-                    style={{ background: 'var(--accent)', border: 'none', borderRadius: '9999px', color: 'white', fontSize: '0.875rem', fontWeight: 600, padding: '8px 20px', cursor: 'pointer', minHeight: '44px' }}>
+                    style={{ background: 'var(--accent)', border: 'none', borderRadius: 4, color: '#0D2440', fontSize: '0.875rem', fontWeight: 600, padding: '8px 20px', cursor: 'pointer', minHeight: '44px' }}>
                     ✓ Approve
                   </button>
                 </div>
@@ -1153,16 +1153,16 @@ export default function AdminPage() {
   const pendingCount = rows.filter((r) => !isReviewed(r)).length
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: '#0A0E1A' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: '#1B2229' }}>
       {/* Top bar */}
       <div style={{
         flexShrink: 0, display: 'flex', alignItems: 'center', gap: '16px',
-        padding: '12px 24px', borderBottom: '1px solid #1F2937', background: '#0A0E1A',
+        padding: '12px 24px', borderBottom: '1px solid #2E3842', background: '#1B2229',
         flexWrap: 'wrap',
       }}>
         <div style={{ marginRight: 'auto' }}>
-          <span style={{ fontSize: '1rem', fontWeight: 700, color: '#F9FAFB' }}>{greeting}, Cleo 👋</span>
-          <span style={{ fontSize: '0.8125rem', color: '#6B7280', marginLeft: '12px' }}>{dateStr}</span>
+          <span style={{ fontSize: '1rem', fontWeight: 700, color: '#F4F6F8' }}>{greeting}, Cleo 👋</span>
+          <span style={{ fontSize: '0.8125rem', color: '#8E9BA7', marginLeft: '12px' }}>{dateStr}</span>
         </div>
         {/* Inline stats */}
         {[
@@ -1172,11 +1172,14 @@ export default function AdminPage() {
         ].map((s, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '9999px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
             {s.icon}
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F9FAFB' }}>{s.value}</span>
-            <span style={{ fontSize: '0.75rem', color: '#6B7280' }}>{s.label}</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F4F6F8' }}>{s.value}</span>
+            <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{s.label}</span>
           </div>
         ))}
-        <button onClick={clearAdminSession} className="glass" style={{ borderRadius: '9999px', padding: '6px 14px', fontSize: '0.8125rem', color: '#6B7280', cursor: 'pointer', minHeight: '36px', border: 'none' }}>
+        <a href="/admin/pipeline" style={{ borderRadius: '9999px', padding: '6px 14px', fontSize: '0.8125rem', fontWeight: 600, color: '#8DB8FF', border: '1px solid rgba(141,184,255,0.35)', textDecoration: 'none' }}>
+          Employer pipeline →
+        </a>
+        <button onClick={clearAdminSession} className="glass" style={{ borderRadius: 4, padding: '6px 14px', fontSize: '0.8125rem', color: '#8E9BA7', cursor: 'pointer', minHeight: '36px', border: 'none' }}>
           Sign out
         </button>
       </div>
@@ -1185,19 +1188,19 @@ export default function AdminPage() {
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
         {/* Left panel — queue */}
         <div style={{
-          width: '280px', flexShrink: 0, borderRight: '1px solid #1F2937',
+          width: '280px', flexShrink: 0, borderRight: '1px solid #2E3842',
           display: 'flex', flexDirection: 'column', overflow: 'hidden',
         }}>
           {/* Sticky header */}
           <div style={{
-            flexShrink: 0, padding: '16px', borderBottom: '1px solid #1F2937',
+            flexShrink: 0, padding: '16px', borderBottom: '1px solid #2E3842',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            background: '#0A0E1A',
+            background: '#1B2229',
           }}>
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F9FAFB' }}>Review Queue</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F4F6F8' }}>Review Queue</span>
             {pendingCount > 0 && (
               <span style={{
-                background: 'var(--accent)', color: 'white', borderRadius: '9999px',
+                background: 'var(--accent)', color: '#0D2440', borderRadius: 4,
                 fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', minWidth: '24px', textAlign: 'center',
               }}>
                 {pendingCount}
@@ -1206,12 +1209,12 @@ export default function AdminPage() {
           </div>
 
           {/* Filter chips */}
-          <div style={{ flexShrink: 0, padding: '8px', display: 'flex', gap: '4px', flexWrap: 'wrap', borderBottom: '1px solid #1F2937' }}>
+          <div style={{ flexShrink: 0, padding: '8px', display: 'flex', gap: '4px', flexWrap: 'wrap', borderBottom: '1px solid #2E3842' }}>
             {filters.map((f) => (
               <button key={f.key} onClick={() => setActiveFilter(f.key)} style={{
-                borderRadius: '9999px', padding: '4px 10px', fontSize: '0.75rem', cursor: 'pointer',
+                borderRadius: 4, padding: '4px 10px', fontSize: '0.75rem', cursor: 'pointer',
                 background: activeFilter === f.key ? 'var(--accent)' : 'rgba(255,255,255,0.04)',
-                color: activeFilter === f.key ? 'white' : '#9CA3AF',
+                color: activeFilter === f.key ? '#0D2440' : '#A9B6C1',
                 border: activeFilter === f.key ? 'none' : '1px solid rgba(255,255,255,0.08)',
               }}>
                 {f.label}
@@ -1222,12 +1225,12 @@ export default function AdminPage() {
           {/* Scrollable list */}
           <div style={{ flex: 1, overflowY: 'auto' }}>
             {loadingRows ? (
-              <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280', fontSize: '0.875rem' }}>Loading…</div>
+              <div style={{ padding: '24px', textAlign: 'center', color: '#8E9BA7', fontSize: '0.875rem' }}>Loading…</div>
             ) : pendingRows.length === 0 && reviewedRows.length === 0 ? (
               <div style={{ padding: '32px 16px', textAlign: 'center' }}>
                 <div style={{ fontSize: '1.5rem', marginBottom: '8px' }}>🎉</div>
-                <p style={{ fontSize: '0.875rem', fontWeight: 600, color: '#F9FAFB' }}>All caught up!</p>
-                <p style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '4px' }}>No diagnostics pending.</p>
+                <p style={{ fontSize: '0.875rem', fontWeight: 600, color: '#F4F6F8' }}>All caught up!</p>
+                <p style={{ fontSize: '0.75rem', color: '#8E9BA7', marginTop: '4px' }}>No diagnostics pending.</p>
               </div>
             ) : (
               <>
@@ -1238,9 +1241,9 @@ export default function AdminPage() {
                 {reviewedRows.length > 0 && (
                   <>
                     <div style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ flex: 1, height: '1px', background: '#1F2937' }} />
-                      <span style={{ fontSize: '0.625rem', color: '#4B5563', textTransform: 'uppercase', letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>reviewed</span>
-                      <div style={{ flex: 1, height: '1px', background: '#1F2937' }} />
+                      <div style={{ flex: 1, height: '1px', background: '#2E3842' }} />
+                      <span style={{ fontSize: '0.625rem', color: '#6E7C88', textTransform: 'uppercase', letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>reviewed</span>
+                      <div style={{ flex: 1, height: '1px', background: '#2E3842' }} />
                     </div>
                     {reviewedRows.map((row) => (
                       <QueueItem key={row.id} row={row} selected={selected?.id === row.id} onClick={() => setSelected(row)} />
@@ -1249,7 +1252,7 @@ export default function AdminPage() {
                 )}
 
                 {/* TCO & eval accordion at bottom */}
-                <div style={{ borderTop: '1px solid #1F2937', marginTop: '8px' }}>
+                <div style={{ borderTop: '1px solid #2E3842', marginTop: '8px' }}>
                   <button
                     onClick={() => setTcoOpen((o) => !o)}
                     style={{
@@ -1257,8 +1260,8 @@ export default function AdminPage() {
                       border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     }}
                   >
-                    <span style={{ fontSize: '0.75rem', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em' }}>AI Stats</span>
-                    <span style={{ fontSize: '0.75rem', color: '#6B7280' }}>{tcoOpen ? '▲' : '▼'}</span>
+                    <span style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em' }}>AI Stats</span>
+                    <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{tcoOpen ? '▲' : '▼'}</span>
                   </button>
 
                   {tcoOpen && tco && (
@@ -1272,19 +1275,19 @@ export default function AdminPage() {
                         { label: 'Avg latency', value: `${Math.round(tco.average_latency_ms)}ms` },
                       ].map((item) => (
                         <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.75rem', color: '#6B7280' }}>{item.label}</span>
-                          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#F9FAFB' }}>{item.value}</span>
+                          <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{item.label}</span>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#F4F6F8' }}>{item.value}</span>
                         </div>
                       ))}
 
                       {latestExperiment && (
-                        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #1F2937' }}>
-                          <p style={{ fontSize: '0.75rem', color: '#6B7280', marginBottom: '6px' }}>
-                            Experiment: <span style={{ color: '#9CA3AF' }}>{latestExperiment.name}</span>
+                        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #2E3842' }}>
+                          <p style={{ fontSize: '0.75rem', color: '#8E9BA7', marginBottom: '6px' }}>
+                            Experiment: <span style={{ color: '#A9B6C1' }}>{latestExperiment.name}</span>
                           </p>
                           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '0.6875rem', color: '#2DD4BF' }}>p={formatStat(latestExperiment.latest_comparison?.p_value ?? latestExperiment.summary?.p_value, 4)}</span>
-                            <span style={{ fontSize: '0.6875rem', color: '#9CA3AF' }}>effect={formatStat(latestExperiment.latest_comparison?.effect_size ?? latestExperiment.summary?.effect_size)}</span>
+                            <span style={{ fontSize: '0.6875rem', color: '#FFD34D' }}>p={formatStat(latestExperiment.latest_comparison?.p_value ?? latestExperiment.summary?.p_value, 4)}</span>
+                            <span style={{ fontSize: '0.6875rem', color: '#A9B6C1' }}>effect={formatStat(latestExperiment.latest_comparison?.effect_size ?? latestExperiment.summary?.effect_size)}</span>
                           </div>
                         </div>
                       )}
@@ -1309,10 +1312,10 @@ export default function AdminPage() {
               adminToken={adminToken}
             />
           ) : (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', color: '#6B7280' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', color: '#8E9BA7' }}>
               <div style={{ fontSize: '2rem' }}>📋</div>
-              <p style={{ fontSize: '1rem', fontWeight: 600, color: '#9CA3AF' }}>Select a diagnostic to review</p>
-              <p style={{ fontSize: '0.875rem', color: '#6B7280' }}>
+              <p style={{ fontSize: '1rem', fontWeight: 600, color: '#A9B6C1' }}>Select a diagnostic to review</p>
+              <p style={{ fontSize: '0.875rem', color: '#8E9BA7' }}>
                 {pendingCount > 0
                   ? `${pendingCount} pending · use ← → or J/K to navigate`
                   : 'No pending diagnostics'}

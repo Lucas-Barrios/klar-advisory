@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div style={{ background: '#0A0E1A', minHeight: '100vh' }}>
+    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
       <div
         style={{
           maxWidth: '720px',
@@ -26,7 +26,7 @@ export default function TermsPage() {
               fontSize: '11px',
               letterSpacing: '0.15em',
               textTransform: 'uppercase',
-              color: '#6B7280',
+              color: '#8E9BA7',
               marginBottom: '16px',
             }}
           >
@@ -36,7 +36,7 @@ export default function TermsPage() {
             style={{
               fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
               fontWeight: 700,
-              color: '#F9FAFB',
+              color: '#F4F6F8',
               letterSpacing: '-0.04em',
               lineHeight: 1.1,
               marginBottom: '12px',
@@ -44,18 +44,18 @@ export default function TermsPage() {
           >
             Terms of Service
           </h1>
-          <p style={{ fontSize: '0.875rem', color: '#6B7280' }}>
-            Last updated: June 20, 2026
+          <p style={{ fontSize: '0.875rem', color: '#8E9BA7' }}>
+            Last updated: December 1, 2026
           </p>
           <p
             style={{
               fontSize: '0.875rem',
-              color: '#9CA3AF',
+              color: '#A9B6C1',
               fontStyle: 'italic',
               marginTop: '8px',
               padding: '12px 16px',
               background: 'rgba(255,255,255,0.04)',
-              borderLeft: '3px solid rgba(37,99,235,0.5)',
+              borderLeft: '3px solid rgba(141,184,255,0.5)',
               borderRadius: '0 6px 6px 0',
             }}
           >
@@ -79,13 +79,13 @@ export default function TermsPage() {
         >
           <Link
             href="/privacy"
-            style={{ color: '#9CA3AF', fontSize: '0.875rem', textDecoration: 'underline' }}
+            style={{ color: '#A9B6C1', fontSize: '0.875rem', textDecoration: 'underline' }}
           >
             Privacy Policy
           </Link>
           <Link
             href="/"
-            style={{ color: '#9CA3AF', fontSize: '0.875rem', textDecoration: 'underline' }}
+            style={{ color: '#A9B6C1', fontSize: '0.875rem', textDecoration: 'underline' }}
           >
             Back to Klar
           </Link>
@@ -97,7 +97,7 @@ export default function TermsPage() {
 
 function LegalContent() {
   return (
-    <div style={{ color: '#D1D5DB', lineHeight: 1.75, fontSize: '0.9375rem' }}>
+    <div style={{ color: '#C9D2DA', lineHeight: 1.75, fontSize: '0.9375rem' }}>
       <p style={{ marginBottom: '24px' }}>
         These Terms of Service ("Terms") govern your use of Klar, an AI-powered Germany readiness
         diagnostic and application platform operated by Lucas Barrios ("Klar," "we," "us"). By
@@ -127,7 +127,7 @@ function LegalContent() {
 
       <Section number="2" title="Not Legal, Immigration, Financial, or Employment Advice">
         <p style={{ marginBottom: '16px' }}>
-          <strong style={{ color: '#F9FAFB' }}>
+          <strong style={{ color: '#F4F6F8' }}>
             Klar does not provide legal, immigration, financial, or employment advice.
           </strong>{' '}
           Specifically, Klar does not:
@@ -170,13 +170,13 @@ function LegalContent() {
               borderRadius: '4px',
               fontFamily: 'monospace',
               fontSize: '0.875em',
-              color: '#93C5FD',
+              color: '#8DB8FF',
             }}
           >
             [Employer name]
           </code>
           ) for any specific fact Klar cannot verify from the information you provided.{' '}
-          <strong style={{ color: '#F9FAFB' }}>
+          <strong style={{ color: '#F4F6F8' }}>
             You must review, complete, and verify every generated document before using it for any
             real application.
           </strong>{' '}
@@ -198,16 +198,16 @@ function LegalContent() {
         </p>
       </Section>
 
-      <Section number="5" title="Payment and Refunds">
+      <Section number="5" title="Free for Candidates">
         <p style={{ marginBottom: '16px' }}>
-          The Germany Application Kit is a one-time payment of €39, processed securely through
-          Stripe. Klar does not store your payment card details.
+          Klar is free for candidates. We do not charge you for the diagnostic, the review, matched
+          listings, your documents or introductions to training companies, and we never will.
+          Training companies pay Klar under separate agreements when they hire a trainee.
         </p>
         <p>
-          A full refund is available if requested before the Application Kit's contents (matched
-          positions or generated documents) have been accessed or generated. Once the Kit's contents
-          have been delivered, the service has been fully performed and no refund applies. To request
-          a refund, contact us at the address below.
+          Under § 296a SGB III, fees for placement into vocational training (Ausbildung) may only be
+          charged to employers. If anyone asks you to pay for a Klar introduction, do not pay and
+          tell us.
         </p>
       </Section>
 
@@ -217,7 +217,7 @@ function LegalContent() {
           governed by our{' '}
           <Link
             href="/privacy"
-            style={{ color: '#93C5FD', textDecoration: 'underline' }}
+            style={{ color: '#8DB8FF', textDecoration: 'underline' }}
           >
             Privacy Policy
           </Link>
@@ -231,12 +231,11 @@ function LegalContent() {
 
       <Section number="7" title="Third-Party Services">
         <p>
-          Klar uses third-party services to operate, including Anthropic (AI processing), Stripe
-          (payments), Supabase (data storage, EU-based), Resend (transactional email, EU-based),
+          Klar uses third-party services to operate, including Anthropic (AI processing), Supabase (data storage, EU-based), Resend (transactional email, EU-based),
           and LangSmith (AI observability, with personal data fields redacted before logging). These
           services have their own terms and privacy practices. Full details of what data is shared
           with each are in our{' '}
-          <Link href="/privacy" style={{ color: '#93C5FD', textDecoration: 'underline' }}>
+          <Link href="/privacy" style={{ color: '#8DB8FF', textDecoration: 'underline' }}>
             Privacy Policy
           </Link>
           .
@@ -277,10 +276,10 @@ function LegalContent() {
         <p>
           Questions about these Terms:{' '}
           <a
-            href="mailto:hello@kairosconsulting.co"
-            style={{ color: '#93C5FD', textDecoration: 'underline' }}
+            href="mailto:hello@klaradvisory.de"
+            style={{ color: '#8DB8FF', textDecoration: 'underline' }}
           >
-            hello@kairosconsulting.co
+            hello@klaradvisory.de
           </a>
         </p>
       </Section>
@@ -305,7 +304,7 @@ function Section({
         style={{
           fontSize: '1.125rem',
           fontWeight: 700,
-          color: '#F9FAFB',
+          color: '#F4F6F8',
           letterSpacing: '-0.02em',
           marginBottom: '16px',
           display: 'flex',
@@ -313,7 +312,7 @@ function Section({
           alignItems: 'baseline',
         }}
       >
-        <span style={{ color: '#4B5563', fontWeight: 500, fontSize: '0.875rem', flexShrink: 0 }}>
+        <span style={{ color: '#6E7C88', fontWeight: 500, fontSize: '0.875rem', flexShrink: 0 }}>
           {number}.
         </span>
         {title}

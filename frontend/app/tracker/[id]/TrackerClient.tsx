@@ -70,7 +70,7 @@ export default function TrackerClient({
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0A0E1A', padding: '24px' }}>
+    <div style={{ minHeight: '100vh', background: '#1B2229', padding: '24px' }}>
       <div style={{ maxWidth: '720px', margin: '0 auto', paddingTop: '48px' }}>
 
         {/* Back link */}
@@ -80,7 +80,7 @@ export default function TrackerClient({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            color: '#6B7280',
+            color: '#8E9BA7',
             fontSize: '14px',
             textDecoration: 'none',
             marginBottom: '32px',
@@ -92,13 +92,13 @@ export default function TrackerClient({
         <h1 style={{
           fontSize: '32px',
           fontWeight: 700,
-          color: '#F9FAFB',
+          color: '#F4F6F8',
           letterSpacing: '-0.02em',
           marginBottom: '8px',
         }}>
           {studentName}&apos;s Progress Tracker
         </h1>
-        <p style={{ color: '#9CA3AF', marginBottom: '32px' }}>
+        <p style={{ color: '#A9B6C1', marginBottom: '32px' }}>
           Check off each step as you complete it.
         </p>
 
@@ -115,7 +115,7 @@ export default function TrackerClient({
             justifyContent: 'space-between',
             marginBottom: '12px',
           }}>
-            <span style={{ color: '#F9FAFB', fontWeight: 600 }}>
+            <span style={{ color: '#F4F6F8', fontWeight: 600 }}>
               Overall Progress
             </span>
             <span style={{
@@ -127,7 +127,7 @@ export default function TrackerClient({
           </div>
           <div style={{
             height: '10px',
-            background: '#1F2937',
+            background: '#2E3842',
             borderRadius: '9999px',
             overflow: 'hidden',
           }}>
@@ -139,7 +139,7 @@ export default function TrackerClient({
               transition: 'width 0.4s ease',
             }} />
           </div>
-          <p style={{ color: '#6B7280', fontSize: '13px', marginTop: '10px' }}>
+          <p style={{ color: '#8E9BA7', fontSize: '13px', marginTop: '10px' }}>
             {completed.length} of {roadmap.length} steps completed
             {progressPct === 100 && ' — 🎉 You completed your roadmap!'}
           </p>
@@ -153,9 +153,9 @@ export default function TrackerClient({
               key={step.month}
               onClick={() => toggleStep(step.month)}
               style={{
-                background: isDone ? 'rgba(13,148,136,0.08)' : 'rgba(255,255,255,0.04)',
+                background: isDone ? 'rgba(255,194,14,0.08)' : 'rgba(255,255,255,0.04)',
                 border: isDone
-                  ? '1px solid rgba(13,148,136,0.3)'
+                  ? '1px solid rgba(255,194,14,0.3)'
                   : '1px solid rgba(255,255,255,0.08)',
                 borderRadius: '16px',
                 padding: '20px',
@@ -168,8 +168,8 @@ export default function TrackerClient({
               }}
               onMouseEnter={(e) => {
                 if (!isDone) {
-                  e.currentTarget.style.borderColor = 'rgba(59,130,246,0.4)'
-                  e.currentTarget.style.background = 'rgba(59,130,246,0.06)'
+                  e.currentTarget.style.borderColor = 'rgba(141,184,255,0.4)'
+                  e.currentTarget.style.background = 'rgba(141,184,255,0.06)'
                 }
               }}
               onMouseLeave={(e) => {
@@ -184,14 +184,14 @@ export default function TrackerClient({
                 width: '28px',
                 height: '28px',
                 borderRadius: '50%',
-                border: isDone ? 'none' : '2px solid #374151',
-                background: isDone ? '#0D9488' : 'transparent',
+                border: isDone ? 'none' : '2px solid #2E3842',
+                background: isDone ? '#FFC20E' : 'transparent',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
                 marginTop: '2px',
-                color: 'white',
+                color: isDone ? '#0D2440' : '#F4F6F8',
                 fontSize: '14px',
                 fontWeight: 700,
                 transition: 'all 0.2s',
@@ -203,7 +203,7 @@ export default function TrackerClient({
               <div style={{ flex: 1 }}>
                 <p style={{
                   fontSize: '12px',
-                  color: '#6B7280',
+                  color: '#8E9BA7',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
                   marginBottom: '4px',
@@ -213,14 +213,14 @@ export default function TrackerClient({
                 <h3 style={{
                   fontSize: '17px',
                   fontWeight: 600,
-                  color: isDone ? '#6B7280' : '#F9FAFB',
+                  color: isDone ? '#8E9BA7' : '#F4F6F8',
                   textDecoration: isDone ? 'line-through' : 'none',
                   marginBottom: '6px',
                   transition: 'all 0.2s',
                 }}>
                   {step.title}
                 </h3>
-                <p style={{ fontSize: '14px', color: '#9CA3AF', lineHeight: 1.6 }}>
+                <p style={{ fontSize: '14px', color: '#A9B6C1', lineHeight: 1.6 }}>
                   {step.description}
                 </p>
                 {!isDone && step.action_items && step.action_items.length > 0 && (
@@ -233,7 +233,7 @@ export default function TrackerClient({
                           gap: '8px',
                           alignItems: 'flex-start',
                           fontSize: '13px',
-                          color: '#6B7280',
+                          color: '#8E9BA7',
                           marginBottom: '4px',
                         }}
                       >
@@ -258,7 +258,7 @@ export default function TrackerClient({
         {saving && (
           <p style={{
             textAlign: 'center',
-            color: '#6B7280',
+            color: '#8E9BA7',
             fontSize: '12px',
             marginTop: '16px',
           }}>
@@ -273,7 +273,7 @@ export default function TrackerClient({
             background: 'rgba(239,68,68,0.08)',
             border: '1px solid rgba(239,68,68,0.25)',
             borderRadius: '12px',
-            color: '#FCA5A5',
+            color: '#F87171',
             fontSize: '14px',
             lineHeight: 1.6,
           }}>

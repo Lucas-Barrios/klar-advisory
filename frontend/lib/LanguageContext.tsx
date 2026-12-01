@@ -1,5 +1,5 @@
 'use client'
-import { createContext, useContext, useState, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 import { translations, Lang } from './translations'
 
 type ContextType = {
@@ -11,7 +11,13 @@ type ContextType = {
 const LanguageContext = createContext<ContextType | undefined>(undefined)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
+  // English first: candidates come from any country. Browsers that ask for
+  // Spanish get Spanish, the only other language the check supports today.
   const [lang, setLang] = useState<Lang>('en')
+  useEffect(() => {
+    const browser = (navigator.language || '').toLowerCase()
+    if (browser.startsWith('es')) setLang('es')
+  }, [])
   const t = translations[lang]
   return (
     <LanguageContext.Provider value={{ lang, setLang, t }}>

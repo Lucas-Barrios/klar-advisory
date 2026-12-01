@@ -21,10 +21,10 @@ export default function CopyLinkButton({ id }: { id: string }) {
         marginTop: '16px',
         background: 'rgba(255,255,255,0.04)',
         border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: '9999px',
+        borderRadius: 4,
         padding: '8px 20px',
         fontSize: '13px',
-        color: copied ? '#0D9488' : '#9CA3AF',
+        color: copied ? '#FFC20E' : '#A9B6C1',
         cursor: 'pointer',
         transition: 'all 0.2s',
       }}

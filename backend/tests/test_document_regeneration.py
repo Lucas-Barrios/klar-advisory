@@ -2,7 +2,7 @@
 Tests for the document regeneration endpoint and supporting logic.
 
 Covers:
-  - POST /{diagnostic_id}/regenerate-documents returns 402 when documents_unlocked is False
+  - POST /{diagnostic_id}/regenerate-documents returns 404 until the diagnostic is approved (documents are free)
   - POST /{diagnostic_id}/regenerate-documents calls regenerate_documents() when unlocked
   - Keyword tailoring: target_position_ids are looked up and passed to regenerate_documents
   - _build_facts_block injects named fields and placeholder_values correctly
@@ -184,26 +184,26 @@ class RegenerateDocumentsEndpointTests(unittest.TestCase):
     def setUp(self):
         self.http = TestClient(app)
 
-    def _fake_supabase(self, *, documents_unlocked=True, positions=None):
+    def _fake_supabase(self, *, approved=True, positions=None):
         diagnostic = {
             "id": "diag-123",
-            "documents_unlocked": documents_unlocked,
+            "status": "approved" if approved else "pending",
             "student_id": "student-456",
             "students": SAMPLE_STUDENT,
         }
         return FakeSupabase(diagnostic_data=diagnostic, positions_data=positions or [])
 
-    def test_returns_402_when_not_unlocked(self):
-        sb = self._fake_supabase(documents_unlocked=False)
+    def test_returns_404_when_not_approved(self):
+        sb = self._fake_supabase(approved=False)
         with patch("routers.diagnostic.get_supabase", return_value=sb):
             resp = self.http.post(
                 "/api/diagnostic/diag-123/regenerate-documents",
                 json={"target_language": "en"},
             )
-        self.assertEqual(resp.status_code, 402)
+        self.assertEqual(resp.status_code, 404)
 
     def test_returns_documents_when_unlocked(self):
-        sb = self._fake_supabase(documents_unlocked=True)
+        sb = self._fake_supabase(approved=True)
         mock_docs = {**SAMPLE_DOCUMENTS, "_ai_usage": None}
 
         with patch("routers.diagnostic.get_supabase", return_value=sb), \
@@ -224,7 +224,7 @@ class RegenerateDocumentsEndpointTests(unittest.TestCase):
         positions = [
             {"refnr": "pos-001", "beruf": "Pflegefachmann/-frau", "titel": "Auszubildende Pflege (m/w/d)"},
         ]
-        sb = self._fake_supabase(documents_unlocked=True, positions=positions)
+        sb = self._fake_supabase(approved=True, positions=positions)
         mock_docs = {**SAMPLE_DOCUMENTS, "_ai_usage": None}
 
         with patch("routers.diagnostic.get_supabase", return_value=sb), \
@@ -241,7 +241,7 @@ class RegenerateDocumentsEndpointTests(unittest.TestCase):
         self.assertEqual(call_kwargs["target_keywords"][0]["beruf"], "Pflegefachmann/-frau")
 
     def test_unrecognised_position_ids_return_empty_keywords(self):
-        sb = self._fake_supabase(documents_unlocked=True, positions=[])
+        sb = self._fake_supabase(approved=True, positions=[])
         mock_docs = {**SAMPLE_DOCUMENTS, "_ai_usage": None}
 
         with patch("routers.diagnostic.get_supabase", return_value=sb), \
@@ -267,7 +267,7 @@ class DocumentAIErrorSurfacingTests(unittest.TestCase):
     def _fake_supabase_unlocked(self):
         diagnostic = {
             "id": "diag-123",
-            "documents_unlocked": True,
+            "status": "approved",
             "student_id": "student-456",
             "students": SAMPLE_STUDENT,
         }
@@ -359,7 +359,7 @@ class RegenerateFailureObservabilityTests(unittest.TestCase):
     def _fake_supabase_unlocked(self):
         diagnostic = {
             "id": "diag-obs-1",
-            "documents_unlocked": True,
+            "status": "approved",
             "student_id": "student-obs-1",
             "students": SAMPLE_STUDENT,
         }

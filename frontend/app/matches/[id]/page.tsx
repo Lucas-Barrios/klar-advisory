@@ -39,11 +39,8 @@ type MatchesResult = {
 
 export default async function MatchesPage(props: {
   params: Promise<{ id: string }>
-  searchParams: Promise<Record<string, string>>
 }) {
   const { id } = await props.params
-  const searchParams = await props.searchParams
-  const paymentSuccess = searchParams.payment === 'success'
 
   const [diagnostic, matches] = await Promise.all([
     fetchJson<DiagnosticResult>(`${API_URL}/api/diagnostic/${id}/result`),
@@ -54,7 +51,7 @@ export default async function MatchesPage(props: {
     return (
       <div style={{
         minHeight: '100vh',
-        background: '#0A0E1A',
+        background: '#1B2229',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -63,17 +60,17 @@ export default async function MatchesPage(props: {
         padding: '24px',
       }}>
         <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F9FAFB', margin: 0 }}>
+        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
           Positions not yet available
         </h2>
-        <p style={{ color: '#9CA3AF', marginTop: '12px', maxWidth: '400px', lineHeight: 1.6 }}>
+        <p style={{ color: '#A9B6C1', marginTop: '12px', maxWidth: '400px', lineHeight: 1.6 }}>
           Matched positions are only available once your diagnostic has been approved.
         </p>
         <a href={`/results/${id}`} style={{
           marginTop: '32px',
           background: 'rgba(255,255,255,0.06)',
           border: '1px solid rgba(255,255,255,0.1)',
-          color: '#F9FAFB',
+          color: '#F4F6F8',
           padding: '12px 28px',
           borderRadius: '9999px',
           fontWeight: 600,
@@ -93,7 +90,6 @@ export default async function MatchesPage(props: {
       id={id}
       studentName={studentName}
       matches={matches}
-      paymentSuccess={paymentSuccess}
     />
   )
 }

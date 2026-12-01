@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div style={{ background: '#0A0E1A', minHeight: '100vh' }}>
+    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
       <div
         style={{
           maxWidth: '720px',
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
               fontSize: '11px',
               letterSpacing: '0.15em',
               textTransform: 'uppercase',
-              color: '#6B7280',
+              color: '#8E9BA7',
               marginBottom: '16px',
             }}
           >
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
             style={{
               fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
               fontWeight: 700,
-              color: '#F9FAFB',
+              color: '#F4F6F8',
               letterSpacing: '-0.04em',
               lineHeight: 1.1,
               marginBottom: '12px',
@@ -44,18 +44,18 @@ export default function PrivacyPage() {
           >
             Privacy Policy
           </h1>
-          <p style={{ fontSize: '0.875rem', color: '#6B7280' }}>
-            Last updated: June 20, 2026
+          <p style={{ fontSize: '0.875rem', color: '#8E9BA7' }}>
+            Last updated: December 2, 2026
           </p>
           <p
             style={{
               fontSize: '0.875rem',
-              color: '#9CA3AF',
+              color: '#A9B6C1',
               fontStyle: 'italic',
               marginTop: '8px',
               padding: '12px 16px',
               background: 'rgba(255,255,255,0.04)',
-              borderLeft: '3px solid rgba(37,99,235,0.5)',
+              borderLeft: '3px solid rgba(141,184,255,0.5)',
               borderRadius: '0 6px 6px 0',
             }}
           >
@@ -79,13 +79,13 @@ export default function PrivacyPage() {
         >
           <Link
             href="/terms"
-            style={{ color: '#9CA3AF', fontSize: '0.875rem', textDecoration: 'underline' }}
+            style={{ color: '#A9B6C1', fontSize: '0.875rem', textDecoration: 'underline' }}
           >
             Terms of Service
           </Link>
           <Link
             href="/"
-            style={{ color: '#9CA3AF', fontSize: '0.875rem', textDecoration: 'underline' }}
+            style={{ color: '#A9B6C1', fontSize: '0.875rem', textDecoration: 'underline' }}
           >
             Back to Klar
           </Link>
@@ -97,11 +97,11 @@ export default function PrivacyPage() {
 
 function LegalContent() {
   return (
-    <div style={{ color: '#D1D5DB', lineHeight: 1.75, fontSize: '0.9375rem' }}>
+    <div style={{ color: '#C9D2DA', lineHeight: 1.75, fontSize: '0.9375rem' }}>
       <p style={{ marginBottom: '24px' }}>
         This Privacy Policy explains what personal data Klar collects, why, and how it's protected,
         in plain language. For the legal terms governing your use of Klar generally, see our{' '}
-        <Link href="/terms" style={{ color: '#93C5FD', textDecoration: 'underline' }}>
+        <Link href="/terms" style={{ color: '#8DB8FF', textDecoration: 'underline' }}>
           Terms of Service
         </Link>
         .
@@ -117,9 +117,13 @@ function LegalContent() {
           choose to share.
         </p>
         <p style={{ marginBottom: '16px' }}>
-          If you purchase the Germany Application Kit and generate documents, we additionally process
-          whatever details you choose to add — for example, an employer name, address, or phone
-          number you enter to complete your CV.
+          If you choose the Ausbildung pathway, we also ask which field you want to train in, whether
+          you have finished secondary school, whether you are taking a German course, and whether you
+          want to be introduced to German training companies.
+        </p>
+        <p style={{ marginBottom: '16px' }}>
+          If you generate documents, we additionally process whatever details you choose to add — for
+          example, an employer name, address, or phone number you enter to complete your CV.
         </p>
         <p>We never ask for more than what's needed to assess your readiness or generate your documents.</p>
       </Section>
@@ -129,17 +133,24 @@ function LegalContent() {
           We process your data to deliver the service you've asked for — generating your Diagnostic,
           matching you to real positions, and drafting your application documents. Under GDPR, this
           is processed on the basis of{' '}
-          <strong style={{ color: '#F9FAFB' }}>performance of a contract</strong> (Article 6(1)(b)):
+          <strong style={{ color: '#F4F6F8' }}>performance of a contract</strong> (Article 6(1)(b)):
           you've asked us to provide this assessment, and we need this information to do it.
         </p>
         <p style={{ marginBottom: '16px' }}>
           Where you've explicitly checked a consent box on the intake form, we also rely on your{' '}
-          <strong style={{ color: '#F9FAFB' }}>explicit consent</strong> (Article 6(1)(a)) for that
+          <strong style={{ color: '#F4F6F8' }}>explicit consent</strong> (Article 6(1)(a)) for that
           specific processing.
         </p>
         <p>
+          Introductions to training companies are based only on a{' '}
+          <strong style={{ color: '#F4F6F8' }}>separate, optional consent</strong> (Article 6(1)(a))
+          that you give in the intake form or on your results page. You can withdraw it at any time
+          with one click on your results page; withdrawing stops all introductions that have not
+          reached a training contract.
+        </p>
+        <p style={{ marginBottom: '16px' }}>
           We keep an internal audit record of key actions (such as a diagnostic being approved) as a{' '}
-          <strong style={{ color: '#F9FAFB' }}>legal obligation</strong> under the EU AI Act's
+          <strong style={{ color: '#F4F6F8' }}>legal obligation</strong> under the EU AI Act's
           transparency and record-keeping requirements (Article 6(1)(c)).
         </p>
       </Section>
@@ -147,7 +158,7 @@ function LegalContent() {
       <Section number="3" title="Human Review — Not a Fully Automated Decision">
         <p>
           Your Diagnostic score is generated by AI, but it is{' '}
-          <strong style={{ color: '#F9FAFB' }}>
+          <strong style={{ color: '#F4F6F8' }}>
             always reviewed by a human consultant before it reaches you
           </strong>
           . This is not a solely automated decision under GDPR Article 22 — a person reviews and
@@ -162,7 +173,16 @@ function LegalContent() {
         </p>
         <DataTable />
         <p style={{ marginTop: '20px' }}>
-          Where data leaves the EU (Anthropic, Stripe, LangSmith), this is covered by Standard
+          <strong style={{ color: '#F4F6F8' }}>Training companies (only with your consent).</strong>{' '}
+          If you opted in, a Klar consultant may share a pseudonymised profile with a German training
+          company that matches your field and German level: your first name, country, age, German and
+          English level, education, field of study, work experience, the field you want to train in,
+          your timeline and your reviewed readiness scores. We never share your surname, email, phone
+          number or financial situation. A consultant arranges any contact. Training companies pay
+          Klar a fee when they hire; you never pay Klar anything.
+        </p>
+        <p style={{ marginTop: '20px' }}>
+          Where data leaves the EU (Anthropic, LangSmith), this is covered by Standard
           Contractual Clauses, the standard legal mechanism for protecting data transferred outside
           the EU.
         </p>
@@ -179,29 +199,29 @@ function LegalContent() {
         <p style={{ marginBottom: '16px' }}>You have the right to:</p>
         <ul style={{ paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
           <li>
-            <strong style={{ color: '#F9FAFB' }}>Access</strong> the data we hold about you
+            <strong style={{ color: '#F4F6F8' }}>Access</strong> the data we hold about you
           </li>
           <li>
-            <strong style={{ color: '#F9FAFB' }}>Correct</strong> inaccurate data
+            <strong style={{ color: '#F4F6F8' }}>Correct</strong> inaccurate data
           </li>
           <li>
-            <strong style={{ color: '#F9FAFB' }}>Delete</strong> your data ("right to erasure")
+            <strong style={{ color: '#F4F6F8' }}>Delete</strong> your data ("right to erasure")
           </li>
           <li>
-            <strong style={{ color: '#F9FAFB' }}>Receive a copy</strong> of your data in a portable
+            <strong style={{ color: '#F4F6F8' }}>Receive a copy</strong> of your data in a portable
             format
           </li>
           <li>
-            <strong style={{ color: '#F9FAFB' }}>Object</strong> to certain processing
+            <strong style={{ color: '#F4F6F8' }}>Object</strong> to certain processing
           </li>
         </ul>
         <p>
           To exercise any of these rights, contact us at{' '}
           <a
-            href="mailto:hello@kairosconsulting.co"
-            style={{ color: '#93C5FD', textDecoration: 'underline' }}
+            href="mailto:hello@klaradvisory.de"
+            style={{ color: '#8DB8FF', textDecoration: 'underline' }}
           >
-            hello@kairosconsulting.co
+            hello@klaradvisory.de
           </a>
           . We will respond within the timeframe required by GDPR.
         </p>
@@ -225,10 +245,10 @@ function LegalContent() {
         <p>
           Questions about this Privacy Policy or your data:{' '}
           <a
-            href="mailto:hello@kairosconsulting.co"
-            style={{ color: '#93C5FD', textDecoration: 'underline' }}
+            href="mailto:hello@klaradvisory.de"
+            style={{ color: '#8DB8FF', textDecoration: 'underline' }}
           >
-            hello@kairosconsulting.co
+            hello@klaradvisory.de
           </a>
         </p>
       </Section>
@@ -247,18 +267,12 @@ function DataTable() {
     {
       service: 'Supabase',
       what: 'Stores your data',
-      where: 'EU (Frankfurt, Germany)',
+      where: 'EU (Dublin, Ireland)',
       data: 'All data you provide',
     },
     {
-      service: 'Stripe',
-      what: 'Processes payment for the Application Kit',
-      where: 'United States/Ireland',
-      data: 'Payment details only — Klar never sees or stores your card number',
-    },
-    {
       service: 'Resend',
-      what: 'Sends you transactional emails (approval notice, payment confirmation)',
+      what: 'Sends you transactional emails (approval notice)',
       where: 'EU (Ireland)',
       data: 'Your name and email address only',
     },
@@ -288,7 +302,7 @@ function DataTable() {
                 style={{
                   textAlign: 'left',
                   padding: '10px 12px',
-                  color: '#9CA3AF',
+                  color: '#A9B6C1',
                   fontWeight: 600,
                   fontSize: '0.75rem',
                   letterSpacing: '0.05em',
@@ -312,7 +326,7 @@ function DataTable() {
                 style={{
                   padding: '12px 12px',
                   borderBottom: '1px solid rgba(255,255,255,0.06)',
-                  color: '#F9FAFB',
+                  color: '#F4F6F8',
                   fontWeight: 600,
                   verticalAlign: 'top',
                 }}
@@ -323,7 +337,7 @@ function DataTable() {
                 style={{
                   padding: '12px 12px',
                   borderBottom: '1px solid rgba(255,255,255,0.06)',
-                  color: '#D1D5DB',
+                  color: '#C9D2DA',
                   verticalAlign: 'top',
                 }}
               >
@@ -333,9 +347,9 @@ function DataTable() {
                 style={{
                   padding: '12px 12px',
                   borderBottom: '1px solid rgba(255,255,255,0.06)',
-                  color: '#D1D5DB',
+                  color: '#C9D2DA',
                   verticalAlign: 'top',
-                  whiteSpace: 'nowrap',
+                  overflowWrap: 'anywhere',
                 }}
               >
                 {row.where}
@@ -344,7 +358,7 @@ function DataTable() {
                 style={{
                   padding: '12px 12px',
                   borderBottom: '1px solid rgba(255,255,255,0.06)',
-                  color: '#9CA3AF',
+                  color: '#A9B6C1',
                   verticalAlign: 'top',
                 }}
               >
@@ -375,7 +389,7 @@ function Section({
         style={{
           fontSize: '1.125rem',
           fontWeight: 700,
-          color: '#F9FAFB',
+          color: '#F4F6F8',
           letterSpacing: '-0.02em',
           marginBottom: '16px',
           display: 'flex',
@@ -383,7 +397,7 @@ function Section({
           alignItems: 'baseline',
         }}
       >
-        <span style={{ color: '#4B5563', fontWeight: 500, fontSize: '0.875rem', flexShrink: 0 }}>
+        <span style={{ color: '#6E7C88', fontWeight: 500, fontSize: '0.875rem', flexShrink: 0 }}>
           {number}.
         </span>
         {title}

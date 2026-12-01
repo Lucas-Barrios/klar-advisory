@@ -146,4 +146,4 @@ of residence.
 
 ## 11. Contact
 
-Questions about these Terms: hello@kairosconsulting.co
+Questions about these Terms: hello@klaradvisory.de

@@ -26,7 +26,7 @@ export function getErrorMessage(err: unknown, context: string): string {
         return 'Document generation hit an issue. Please try again — it usually works on a second attempt.'
       }
       if (status === 500 && context === 'payment') {
-        return 'Payment verified but we had trouble unlocking your content. Please refresh this page — if the issue persists, contact hello@kairosconsulting.co'
+        return 'Payment verified but we had trouble unlocking your content. Please refresh this page — if the issue persists, contact hello@klaradvisory.de'
       }
     }
 
@@ -37,5 +37,5 @@ export function getErrorMessage(err: unknown, context: string): string {
     }
   }
 
-  return 'Something unexpected happened. Please try again or contact hello@kairosconsulting.co if this keeps occurring.'
+  return 'Something unexpected happened. Please try again or contact hello@klaradvisory.de if this keeps occurring.'
 }

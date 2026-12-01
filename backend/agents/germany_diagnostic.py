@@ -22,7 +22,8 @@ client: Anthropic | None = None
 _trace_client = Client(hide_inputs=redact_trace_inputs, hide_outputs=redact_trace_inputs)
 
 SYSTEM_PROMPT = """You are Klar's Germany Readiness Diagnostic Agent.
-You assess Latin American students and professionals who want to study or work in Germany.
+You assess people from any country who want to train, study or work in Germany.
+Never assume a region; use the country the candidate gives.
 
 Your job:
 1. Score across 6 dimensions (0-100 each)
@@ -39,7 +40,7 @@ SCORING DIMENSIONS:
 - pathway_fit_score: how well background fits chosen pathway
 - timeline_score: 6_months=tight(20-40), 1_year=realistic(50-70), 2_years_plus=ideal(70-90)
 - financial_score: university needs ~11,000 EUR blocked account. Ausbildung pays 700-1,200 EUR/month.
-- documentation_score: EU=easy, LATAM with degree=moderate, LATAM without=complex
+- documentation_score: EU/EEA=easy, non-EU with degree=moderate, non-EU without=complex
 
 OVERALL SCORE: Language 25% + Education 20% + Pathway Fit 20% + Timeline 15% + Financial 10% + Documentation 10%
 
@@ -134,6 +135,25 @@ def get_anthropic_client() -> Anthropic:
     return client
 
 
+def _intake_v2_lines(student_data: dict) -> str:
+    """Extra profile lines from the Ausbildung-only form. Empty for v1 input, so
+    v1 messages stay byte-identical."""
+    if student_data.get("intake_version") != "v2":
+        return ""
+
+    def yes_no(value) -> str:
+        return "Not provided" if value is None else ("Yes" if value else "No")
+
+    occupation = student_data.get("target_occupation_beruf") or student_data.get("target_occupation") or "Not decided"
+    return (
+        f"Target Ausbildung occupation: {occupation}\n"
+        f"School-leaving certificate: {yes_no(student_data.get('has_school_leaving_certificate'))}\n"
+        f"German level certified: {yes_no(student_data.get('german_certified'))}\n"
+        f"Taking a German course: {yes_no(student_data.get('german_course_enrolled'))}\n"
+        f"Valid passport: {yes_no(student_data.get('passport_valid'))}\n"
+    )
+
+
 def build_user_message(student_data: dict) -> str:
     return f"""Assess this student's Germany readiness:
 
@@ -149,7 +169,7 @@ Work Experience: {student_data['work_experience_years']} years
 Timeline: {student_data['timeline']}
 Financial Situation: {student_data.get('financial_situation', 'Not provided')}
 Current Location: {student_data.get('current_location', 'Not provided')}
-
+{_intake_v2_lines(student_data)}
 Return exactly this JSON structure:
 {{
   "overall_score": <0-100>,

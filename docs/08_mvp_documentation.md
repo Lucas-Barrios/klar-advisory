@@ -30,7 +30,7 @@ Klar is a full-stack AI-powered product that delivers personalised Germany readi
                     │
                     ▼
             SUPABASE (PostgreSQL)
-            EU Region — Frankfurt
+            EU Region — Ireland (eu-west-1)
                     │
                     ▼
               n8n (active)

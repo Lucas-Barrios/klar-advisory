@@ -71,7 +71,7 @@ Anthropic Claude API (US) ← DATA TRANSFER OUTSIDE EU
     ↓ [JSON response]
 FastAPI Backend
     ↓ [Supabase SDK]
-Supabase Database (EU region — Frankfurt)
+Supabase Database (EU region — Ireland, eu-west-1)
     ↓ [Supabase SDK]
 Admin Dashboard ← Consultant review
     ↓ [Email via future n8n/email provider]
@@ -84,7 +84,7 @@ Student (results delivery)
 | Anthropic (Claude API) | United States | Full student profile (inference input) | Standard Contractual Clauses (SCCs) — Anthropic DPA |
 | LangSmith (LangChain Inc.) | United States (EU endpoint: eu.api.smith.langchain.com) | Full LLM call inputs and outputs for every AI request (student profile data included in prompt) | SCCs — DPA status: unconfirmed, action required before pilot |
 | Resend | Ireland (EU-west-1) | Student email address and first name only (transactional emails: diagnostic approval notification, payment confirmation) | No transfer — EU-based (Ireland) |
-| Supabase | EU (Frankfurt) | All stored data | No transfer — EU-based |
+| Supabase | EU (Ireland) | All stored data | No transfer — EU-based |
 | Vercel | US (CDN global) | No personal data — static assets only | N/A |
 | Render | US | Processes data in transit (no storage) | SCCs |
 

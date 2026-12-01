@@ -51,7 +51,7 @@ export default async function TrackerPage(props: PageProps<'/tracker/[id]'>) {
     return (
       <div style={{
         minHeight: '100vh',
-        background: '#0A0E1A',
+        background: '#1B2229',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -59,19 +59,19 @@ export default async function TrackerPage(props: PageProps<'/tracker/[id]'>) {
         textAlign: 'center',
         padding: '24px',
       }}>
-        <div style={{ marginBottom: '16px' }}><Search size={48} color="#6B7280" /></div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F9FAFB', margin: 0 }}>
+        <div style={{ marginBottom: '16px' }}><Search size={48} color="#8E9BA7" /></div>
+        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
           Diagnostic not found
         </h2>
-        <p style={{ color: '#9CA3AF', marginTop: '12px', maxWidth: '360px', lineHeight: 1.6 }}>
+        <p style={{ color: '#A9B6C1', marginTop: '12px', maxWidth: '360px', lineHeight: 1.6 }}>
           This diagnostic ID does not exist or has not been submitted yet.
         </p>
         <a href="/diagnostic" style={{
           marginTop: '32px',
           background: 'var(--accent)',
-          color: 'white',
+          color: '#0D2440',
           padding: '12px 28px',
-          borderRadius: '9999px',
+          borderRadius: 4,
           fontWeight: 600,
           textDecoration: 'none',
           fontSize: '15px',
@@ -86,7 +86,7 @@ export default async function TrackerPage(props: PageProps<'/tracker/[id]'>) {
     return (
       <div style={{
         minHeight: '100vh',
-        background: '#0A0E1A',
+        background: '#1B2229',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -95,10 +95,10 @@ export default async function TrackerPage(props: PageProps<'/tracker/[id]'>) {
         padding: '24px',
       }}>
         <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F9FAFB', margin: 0 }}>
+        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
           Tracker not yet available
         </h2>
-        <p style={{ color: '#9CA3AF', marginTop: '12px', maxWidth: '400px', lineHeight: 1.6 }}>
+        <p style={{ color: '#A9B6C1', marginTop: '12px', maxWidth: '400px', lineHeight: 1.6 }}>
           Your tracker will be available once your diagnostic is approved. Check back after you
           receive your results by email.
         </p>
@@ -106,7 +106,7 @@ export default async function TrackerPage(props: PageProps<'/tracker/[id]'>) {
           marginTop: '32px',
           background: 'rgba(255,255,255,0.06)',
           border: '1px solid rgba(255,255,255,0.1)',
-          color: '#F9FAFB',
+          color: '#F4F6F8',
           padding: '12px 28px',
           borderRadius: '9999px',
           fontWeight: 600,
