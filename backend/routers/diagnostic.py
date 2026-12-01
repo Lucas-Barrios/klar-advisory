@@ -31,6 +31,7 @@ from services.progress_auth import (
     verify_progress_token,
 )
 from services.db_safety import supabase_guard
+from services.journey import MANUAL_TASKS, build_journey
 from services.trades import active_trades, find_trade
 from services.rate_limiter import limiter
 from services.redaction import mask_email_for_log
@@ -223,11 +224,23 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
         ) from e
 
 
-def public_diagnostic_result(record: dict) -> dict:
+def public_diagnostic_result(
+    record: dict,
+    introductions: list[dict] | None = None,
+    trade: dict | None = None,
+) -> dict:
     diagnostic_id = record.get("id")
     status = record.get("status")
     student = record.get("students") or {}
     display_name = student.get("name") or student.get("full_name")
+    # Codes only (no employer or position data): safe on the public link.
+    journey = build_journey(
+        diagnostic_status=status or "pending",
+        student=student,
+        introductions=introductions,
+        completed_tasks=record.get("completed_tasks"),
+        trade=trade,
+    )
     if status == "rejected":
         return {
             "diagnostic_id": diagnostic_id,
@@ -243,6 +256,7 @@ def public_diagnostic_result(record: dict) -> dict:
             "message": "Your diagnostic is still under review.",
             "employer_sharing_consent": bool(student.get("employer_sharing_consent")),
             "students": {"pathway": student.get("pathway")},
+            "journey": journey,
         }
     return {
         "diagnostic_id": diagnostic_id,
@@ -262,6 +276,7 @@ def public_diagnostic_result(record: dict) -> dict:
         "roadmap": record.get("roadmap"),
         "recommendations": record.get("recommendations"),
         "completed_steps": record.get("completed_steps") or [],
+        "journey": journey,
         # Candidate features are free (B2B2C: employers pay, candidates never do).
         "matches_unlocked": True,
         "documents_unlocked": True,
@@ -280,19 +295,42 @@ def public_diagnostic_result(record: dict) -> dict:
 @router.get("/{diagnostic_id}/result")
 def get_diagnostic_result(diagnostic_id: str):
     supabase = get_supabase()
-    try:
-        # Fetch only the student fields the public view actually uses (name + pathway).
-        # Email is not returned by public_diagnostic_result; omitting it here enforces
-        # data minimisation at the query layer.
-        result = supabase.table("diagnostics").select(
-            "*, students(name,full_name,pathway,employer_sharing_consent)"
-        ).eq("id", diagnostic_id).single().execute()
-    except Exception as e:
-        raise HTTPException(status_code=404, detail="Diagnostic not found") from e
-
-    if not result.data:
+    # Only the student fields the public view and the journey need. Email, phone
+    # and finances are never selected (data minimisation at the query layer).
+    # The v2 list needs migration 20261202120000; fall back to v1 columns.
+    result = None
+    for columns in (_RESULT_STUDENT_COLUMNS_V2, _RESULT_STUDENT_COLUMNS_V1):
+        try:
+            result = supabase.table("diagnostics").select(
+                f"*, students({columns})"
+            ).eq("id", diagnostic_id).single().execute()
+            break
+        except Exception:
+            result = None
+    if result is None or not result.data:
         raise HTTPException(status_code=404, detail="Diagnostic not found")
-    return public_diagnostic_result(result.data)
+
+    record = result.data
+    student = record.get("students") or {}
+    introductions: list[dict] = []
+    if record.get("status") == "approved" and record.get("student_id"):
+        try:
+            introductions = supabase.table("introductions").select("status").eq(
+                "student_id", record["student_id"]
+            ).execute().data or []
+        except Exception:
+            logger.warning("introductions unavailable for diagnostic %s", diagnostic_id)
+    trade = find_trade(student.get("target_occupation"), active_trades(supabase))
+    return public_diagnostic_result(record, introductions=introductions, trade=trade)
+
+
+_RESULT_STUDENT_COLUMNS_V1 = (
+    "name,full_name,pathway,employer_sharing_consent,age,german_level,"
+    "has_school_leaving_certificate,german_course_enrolled,trade_interests"
+)
+_RESULT_STUDENT_COLUMNS_V2 = (
+    _RESULT_STUDENT_COLUMNS_V1 + ",german_certified,passport_valid,driving_licence,target_occupation"
+)
 
 
 @router.get("/{diagnostic_id}/matches")
@@ -326,13 +364,27 @@ def get_public_matches(diagnostic_id: str):
 
 
 class ProgressUpdate(BaseModel):
-    completed_steps: list[int] = Field(default_factory=list, max_length=24)
+    # Either or both: month steps of the AI plan, and ticked preparation tasks.
+    completed_steps: list[int] | None = Field(default=None, max_length=24)
+    completed_tasks: list[str] | None = Field(default=None, max_length=12)
 
     @field_validator("completed_steps")
     @classmethod
-    def validate_completed_steps(cls, value: list[int]) -> list[int]:
+    def validate_completed_steps(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
         if any(step < 0 or step > 24 for step in value):
             raise ValueError("completed steps must be between 0 and 24")
+        return sorted(set(value))
+
+    @field_validator("completed_tasks")
+    @classmethod
+    def validate_completed_tasks(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        unknown = set(value) - MANUAL_TASKS
+        if unknown:
+            raise ValueError(f"not a tickable task: {sorted(unknown)}")
         return sorted(set(value))
 
 
@@ -367,14 +419,20 @@ def update_progress(
                 detail="Invalid progress authorization",
             )
 
-        result = supabase.table("diagnostics").update({
-            "completed_steps": update.completed_steps
-        }).eq("id", diagnostic_id).execute()
+        changes: dict = {}
+        if update.completed_steps is not None:
+            changes["completed_steps"] = update.completed_steps
+        if update.completed_tasks is not None:
+            changes["completed_tasks"] = update.completed_tasks
+        if not changes:
+            raise HTTPException(status_code=422, detail="Nothing to update")
+
+        result = supabase.table("diagnostics").update(changes).eq("id", diagnostic_id).execute()
 
         if not result.data:
             raise HTTPException(status_code=404, detail="Diagnostic not found")
 
-        return {"status": "ok", "completed_steps": update.completed_steps}
+        return {"status": "ok", **changes}
     except HTTPException:
         raise
     except Exception:

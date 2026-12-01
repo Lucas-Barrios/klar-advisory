@@ -75,7 +75,7 @@ const en = {
   privacy: {
     title: 'A person decides. You stay in control.',
     p1: 'Software sorts by German level, field and start date. A consultant reads every result and chooses who to introduce. Nobody is shortlisted by an algorithm alone.',
-    p2: 'Say yes to introductions in the check, and change your mind any time from your results page. Withdrawing stops every introduction that hasn’t reached a contract.',
+    p2: 'Say yes to introductions after your check, and change your mind any time from your results page. Withdrawing stops every introduction that hasn’t reached a contract.',
     sees: 'What a company sees',
     example: 'Ana, Philippines',
     rows: [
@@ -217,7 +217,7 @@ const es: LandingCopy = {
   privacy: {
     title: 'Decide una persona. Tú tienes el control.',
     p1: 'El software ordena por nivel de alemán, área y fecha de inicio. Un consultor lee cada resultado y elige a quién presentar. Nadie es preseleccionado solo por un algoritmo.',
-    p2: 'Acepta presentaciones en la evaluación y cambia de opinión cuando quieras desde tu página de resultados. Retirarte detiene toda presentación que no haya llegado a contrato.',
+    p2: 'Acepta presentaciones después de tu evaluación y cambia de opinión cuando quieras desde tu página de resultados. Retirarte detiene toda presentación que no haya llegado a contrato.',
     sees: 'Lo que ve una empresa',
     example: 'Ana, Filipinas',
     rows: [

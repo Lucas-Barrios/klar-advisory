@@ -337,6 +337,16 @@ h1, h2 {
   }
   .k-option[aria-checked="true"] .k-option-mark { background: var(--k-signal); }
 
+  /* Results route: a stop's state (not a button) */
+  .k-route-dot {
+    width: 44px; height: 44px; border-radius: 999px; flex-shrink: 0; display: grid; place-items: center;
+    font-family: var(--font-display), sans-serif; font-weight: 800; font-size: 18px;
+    border: 3px solid var(--k-ink); background: var(--k-ground); color: var(--k-ink);
+  }
+  .k-route-dot[data-state="done"] { background: var(--k-ink); color: var(--k-ground); }
+  .k-route-dot[data-state="current"] { background: var(--k-signal); box-shadow: 0 0 0 5px #FFE08A; }
+  .k-route-dot[data-state="upcoming"] { border-color: var(--k-hairline); color: var(--k-ink-muted); }
+
   /* Precheck status tag */
   .k-tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-weight: 700; font-size: 15px; white-space: nowrap; }
   .k-tag-met { background: #DDF1E5; color: #17643E; }

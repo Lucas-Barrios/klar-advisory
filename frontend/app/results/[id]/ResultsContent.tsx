@@ -1,12 +1,24 @@
 'use client'
 
+// Candidate results: the eight homepage stops with the candidate's position,
+// what to prepare before companies see the profile, then the reviewed plan.
+// Position and checklist come from the backend (services/journey.py); this page
+// only renders codes into copy. Older backends without `journey` get a minimal
+// fallback so the page never breaks.
+
+import { useState } from 'react'
 import { useLanguage } from '@/lib/LanguageContext'
-import CopyLinkButton from './CopyLinkButton'
-import { ShareButton } from './ShareButton'
-import DownloadPdfButton from './DownloadPdfButton'
+import { landingCopy } from '@/lib/landingCopy'
 import PoolConsentCard from '@/components/PoolConsentCard'
+import type { Journey, JourneyDetail, StopKey } from '@/lib/journey'
+import { STOP_KEYS } from '@/lib/journey'
+import CopyLinkButton from './CopyLinkButton'
 import DocumentFactoryClient from './DocumentFactoryClient'
-import { Dumbbell, TrendingUp, Star, Rocket, ClipboardList, Target } from 'lucide-react'
+import DownloadPdfButton from './DownloadPdfButton'
+import JourneyRoute from './JourneyRoute'
+import PrepChecklist from './PrepChecklist'
+
+const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hello@klaradvisory.de'
 
 type RoadmapStep = {
   month: number
@@ -42,9 +54,8 @@ export type Diagnostic = {
   recommendations: Recommendation[] | null
   completed_steps: number[] | null
   employer_sharing_consent?: boolean
-  student?: {
-    name?: string | null
-  } | null
+  journey?: Journey | null
+  student?: { name?: string | null } | null
   students: {
     name?: string | null
     full_name?: string | null
@@ -53,629 +64,233 @@ export type Diagnostic = {
   } | null
 }
 
-function studentDisplayName(diagnostic: Diagnostic): string {
-  return (
-    diagnostic.students?.name
-    ?? diagnostic.students?.full_name
-    ?? diagnostic.student?.name
-    ?? 'Student'
-  )
-}
-
-function scoreColor(score: number): string {
-  if (score < 40) return '#F87171'
-  if (score < 60) return '#F59E57'
-  if (score < 80) return '#8DB8FF'
-  return '#FFC20E'
-}
-
-function ScoreTierIcon({ score }: { score: number }) {
-  const color = scoreColor(score)
-  if (score < 40) return <Dumbbell size={28} color={color} />
-  if (score < 60) return <TrendingUp size={28} color={color} />
-  if (score < 80) return <Star size={28} color={color} />
-  return <Rocket size={28} color={color} />
-}
-
-function scoreLabel(score: number): { label: string; sub: string } {
-  if (score < 40) return { label: 'Not ready yet', sub: "But don't worry — your roadmap starts here." }
-  if (score < 60) return { label: 'Getting there', sub: "You're closer than you think." }
-  if (score < 80) return { label: 'Ready with preparation', sub: 'You have a strong foundation.' }
-  return { label: 'Strong candidate', sub: 'Germany is within reach.' }
-}
-
-const DIMENSIONS: { key: keyof DimensionScores; label: string }[] = [
-  { key: 'language', label: 'German Language' },
-  { key: 'education', label: 'Education' },
-  { key: 'pathway_fit', label: 'Pathway Fit' },
-  { key: 'timeline', label: 'Timeline' },
-  { key: 'financial', label: 'Finances' },
-  { key: 'documentation', label: 'Documentation' },
+const DIMENSIONS: (keyof DimensionScores)[] = [
+  'language', 'education', 'pathway_fit', 'timeline', 'documentation', 'financial',
 ]
+
+/** Backend without the journey (before this release): position from status and consent only. */
+function fallbackJourney(d: Diagnostic, consent: boolean): Journey {
+  const approved = d.status === 'approved'
+  const current: StopKey = approved ? 'shortlist' : 'review'
+  const currentIndex = STOP_KEYS.indexOf(current)
+  return {
+    current_stop: current,
+    detail: approved ? (consent ? 'matching' : 'needs_consent') : 'in_review',
+    stops: STOP_KEYS.map((key, i) => ({
+      key, state: i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'upcoming',
+    })),
+    preparation: [],
+  }
+}
+
+/** Consent changes on this page move the candidate between "needs consent" and the rest. */
+function withConsent(journey: Journey, consent: boolean, initialConsent: boolean): Journey {
+  if (journey.current_stop !== 'shortlist' || consent === initialConsent) return journey
+  if (!consent) return { ...journey, detail: 'needs_consent' }
+  return journey.detail === 'needs_consent' ? { ...journey, detail: 'matching' } : journey
+}
+
+function headlineKey(journey: Journey): string {
+  if (journey.current_stop === null) return 'finished'
+  const byDetail: Partial<Record<JourneyDetail, string>> = {
+    in_review: 'review', needs_consent: 'needs_consent', needs_preparation: 'needs_preparation',
+    matching: 'matching', with_company: 'with_company', company_interested: 'company_interested',
+    interviewing: 'interviewing',
+  }
+  return (journey.detail && byDetail[journey.detail]) || journey.current_stop
+}
 
 export default function ResultsContent({
   diagnostic,
   id,
   notFound,
+  demo = false,
 }: {
   diagnostic: Diagnostic | null
   id: string
   notFound: boolean
+  demo?: boolean
 }) {
-  const { t } = useLanguage()
-  const r = t.results
+  const { t, lang } = useLanguage()
+  const j = t.journey
+  const initialConsent = diagnostic?.employer_sharing_consent ?? false
+  const [consent, setConsent] = useState(initialConsent)
 
   if (notFound || !diagnostic) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: '#1B2229',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-        textAlign: 'center',
-        padding: '24px'
-      }}>
-        <div style={{ marginBottom: '16px' }}>
-          <Rocket size={48} color="#8E9BA7" />
-        </div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
-          Diagnostic not found
-        </h2>
-        <p style={{
-          color: '#A9B6C1',
-          marginTop: '12px',
-          marginBottom: '8px',
-          maxWidth: '360px',
-          lineHeight: 1.6
-        }}>
-          This diagnostic ID does not exist or has not been submitted yet.
-        </p>
-        <p style={{ color: '#8E9BA7', fontSize: '12px', marginBottom: '32px', fontFamily: 'monospace' }}>
-          ID: {id}
-        </p>
-        <a href="/diagnostic" style={{
-          background: 'var(--accent)',
-          color: '#0D2440',
-          padding: '12px 28px',
-          borderRadius: 4,
-          fontWeight: 600,
-          textDecoration: 'none',
-          fontSize: '15px'
-        }}>
-          Start a new diagnostic →
-        </a>
-      </div>
-    )
-  }
-
-  if (diagnostic.status === 'pending') {
-    return (
-      <div
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#1B2229' }}
-      >
-        <div className="text-center" style={{ maxWidth: '420px' }}>
-          <div
-            className="mx-auto mb-6 flex items-center justify-center"
-            style={{
-              width: '80px',
-              height: '80px',
-              borderRadius: '9999px',
-              background: 'var(--accent-dim)',
-              border: '1px solid rgba(255,194,14,0.3)',
-            }}
-          >
-            <span style={{ color: 'var(--accent)', fontSize: '1.875rem' }}>✓</span>
-          </div>
-
-          <h1
-            className="font-bold"
-            style={{
-              fontSize: '1.875rem',
-              color: '#F4F6F8',
-              letterSpacing: '-0.02em',
-              marginTop: '24px',
-            }}
-          >
-            {r.pendingTitle}
-          </h1>
-
-          <p
-            className="mt-4 leading-relaxed"
-            style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}
-          >
-            {r.pendingBody}
-          </p>
-
-          <div
-            className="inline-block glass rounded-full mt-8"
-            style={{ padding: '8px 16px', fontSize: '0.75rem', color: '#8E9BA7' }}
-          >
-            ID: {id}
-          </div>
-
-          <div className="flex justify-center">
-            <CopyLinkButton id={id} />
-          </div>
-
-          {diagnostic.students?.pathway === 'ausbildung' && (
-            <div className="text-left">
-              <PoolConsentCard diagnosticId={id} initialConsent={diagnostic.employer_sharing_consent ?? false} />
-            </div>
-          )}
-
-          <div className="flex items-center justify-center gap-2 mt-6">
-            <span className="dot-pulse" />
-            <span className="dot-pulse" />
-            <span className="dot-pulse" />
-          </div>
-        </div>
-      </div>
+      <Simple title={j.notFoundTitle} body={j.notFoundBody}>
+        <a className="k-btn k-btn-primary" href="/diagnostic">{j.newCheck}</a>
+      </Simple>
     )
   }
 
   if (diagnostic.status === 'rejected') {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#1B2229' }}
-      >
-        <div className="text-center" style={{ maxWidth: '420px' }}>
-          <div
-            className="mx-auto mb-6 flex items-center justify-center"
-            style={{
-              width: '80px',
-              height: '80px',
-              borderRadius: '9999px',
-              background: 'rgba(245,158,87,0.1)',
-              border: '1px solid rgba(245,158,87,0.3)',
-            }}
-          >
-            <span style={{ color: '#F59E57', fontSize: '1.875rem' }}>!</span>
-          </div>
-
-          <h1
-            className="font-bold"
-            style={{
-              fontSize: '1.875rem',
-              color: '#F4F6F8',
-              letterSpacing: '-0.02em',
-              marginTop: '24px',
-            }}
-          >
-            Results not available
-          </h1>
-
-          <p
-            className="mt-4 leading-relaxed"
-            style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}
-          >
-            This diagnostic was reviewed and cannot be released as a completed report.
-          </p>
-
-          <div
-            className="inline-block glass rounded-full mt-8"
-            style={{ padding: '8px 16px', fontSize: '0.75rem', color: '#8E9BA7' }}
-          >
-            ID: {id}
-          </div>
-        </div>
-      </div>
+      <Simple title={j.rejectedTitle} body={j.rejectedBody}>
+        <a className="k-btn k-btn-primary" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </Simple>
     )
   }
 
-  const score = diagnostic.overall_score ?? 0
+  const approved = diagnostic.status === 'approved'
+  const ausbildung = diagnostic.students?.pathway === 'ausbildung'
+  const journey = withConsent(diagnostic.journey ?? fallbackJourney(diagnostic, initialConsent), consent, initialConsent)
+  const key = headlineKey(journey)
+  const name = diagnostic.students?.name ?? diagnostic.student?.name ?? ''
+  const firstName = name.trim().split(/\s+/)[0]
+  const currentIndex = journey.current_stop ? STOP_KEYS.indexOf(journey.current_stop) : STOP_KEYS.length - 1
+  const stopName = `${j.stopOf.replace('{n}', String(currentIndex + 1))} · ${landingCopy[lang].route.stops[currentIndex]?.name ?? ''}`
+  const score = diagnostic.overall_score
   const dims = diagnostic.dimension_scores
-  const { label, sub } = scoreLabel(score)
-  const color = scoreColor(score)
-  const displayName = studentDisplayName(diagnostic)
-
-  const circumference = 2 * Math.PI * 54
-  const dashOffset = circumference * (1 - score / 100)
+  const cta =
+    journey.detail === 'needs_consent' && ausbildung ? { href: '#introductions', label: j.ctaConsent }
+      : journey.detail === 'needs_preparation' && journey.preparation.length ? { href: '#prepare', label: j.ctaPrepare }
+        : null
 
   return (
-    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
-      <div className="max-w-3xl mx-auto px-4 py-16">
+    <div className="k-light min-h-screen">
+      {demo && (
+        <p className="k-dark m-0 px-4 py-3 text-center text-[16px] md:px-12" role="note">{j.demoBanner}</p>
+      )}
 
-        {/* Section 1 — Hero score */}
-        <div style={{
-          background: 'radial-gradient(circle at 50% 0%, rgba(255,194,14,0.07) 0%, transparent 55%)',
-          padding: '40px 0',
-        }}>
-        <div className="text-center animate-fade-up" style={{ paddingBottom: '64px' }}>
-          <p className="animate-fade-up" style={{ color: '#A9B6C1', fontSize: '1.125rem' }}>
-            {r.greeting} {displayName.split(' ')[0]}.
-          </p>
+      {/* Where you are */}
+      <header className="mx-auto max-w-[1200px] px-4 pb-10 pt-12 md:px-12 md:pt-16">
+        <p className="k-muted m-0 mb-3 font-bold">
+          {firstName && approved ? `${j.hello.replace('{name}', firstName)} ` : ''}{stopName}
+        </p>
+        <h1 className="k-display m-0 max-w-[18ch] text-[44px] md:text-[64px]" style={{ lineHeight: 0.95 }}>
+          {j[`h_${key}` as keyof typeof j]}
+        </h1>
+        <p className="m-0 mt-5 max-w-[40em] text-[19px]">{j[`b_${key}` as keyof typeof j]}</p>
+        {cta && <a className="k-btn k-btn-primary mt-7" href={cta.href}>{cta.label}</a>}
+      </header>
 
-          <div className="flex justify-center mt-8 animate-fade-up delay-1">
-            <svg width="180" height="180" viewBox="0 0 120 120">
-              <defs>
-                <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FFC20E" />
-                  <stop offset="100%" stopColor="#FFC20E" />
-                </linearGradient>
-              </defs>
-              <circle cx="60" cy="60" r="54" fill="none" stroke="#232D36" strokeWidth="8" />
-              <circle
-                cx="60"
-                cy="60"
-                r="54"
-                fill="none"
-                stroke="url(#scoreGradient)"
-                strokeWidth="8"
-                strokeLinecap="round"
-                strokeDasharray={`${circumference}`}
-                strokeDashoffset={`${dashOffset}`}
-                style={{ transform: 'rotate(-90deg)', transformOrigin: '60px 60px' }}
-              />
-              <text
-                x="60"
-                y="56"
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fill="#F4F6F8"
-                fontSize="22"
-                fontWeight="700"
-                fontFamily="system-ui"
-              >
-                {score}
-              </text>
-              <text
-                x="60"
-                y="74"
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fill="#A9B6C1"
-                fontSize="11"
-                fontFamily="system-ui"
-              >
-                /100
-              </text>
-            </svg>
-          </div>
+      <div className="mx-auto max-w-[1200px] px-4 pb-16 md:px-12">
+        <JourneyRoute journey={journey} />
+      </div>
 
-          <div className="mt-4 animate-fade-up delay-2">
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}>
-              <ScoreTierIcon score={score} />
-            </div>
-            <p className="font-bold text-2xl mt-2" style={{ color, letterSpacing: '-0.02em' }}>
-              {label}
-            </p>
-            <p className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
-              {sub}
-            </p>
-          </div>
+      <div className="mx-auto grid max-w-[880px] gap-16 px-4 pb-20 md:px-6">
+        {ausbildung && (
+          <section id="introductions" aria-label={j.introTitle} className="scroll-mt-24">
+            <PoolConsentCard diagnosticId={id} initialConsent={initialConsent} onChange={setConsent} demo={demo} />
+          </section>
+        )}
 
-          {diagnostic.summary && (
-            <p
-              className="mx-auto mt-6 leading-relaxed animate-fade-up delay-3"
-              style={{ color: '#A9B6C1', fontSize: '1.0625rem', maxWidth: '560px' }}
-            >
-              {diagnostic.summary}
-            </p>
-          )}
+        {journey.preparation.length > 0 && (
+          <PrepChecklist diagnosticId={id} tasks={journey.preparation} demo={demo} />
+        )}
 
-          <div
-            className="animate-fade-up delay-3"
-            style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '20px' }}
-          >
-            <a
-              href={`/tracker/${id}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                background: 'var(--accent)',
-                color: '#0D2440',
-                padding: '12px 28px',
-                borderRadius: 4,
-                fontWeight: 600,
-                textDecoration: 'none',
-                fontSize: '14px',
-              }}
-            >
-              <ClipboardList size={18} /> Open my tracker →
-            </a>
-            {diagnostic.students?.pathway === 'ausbildung' && (
-              <a
-                href={`/matches/${id}`}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  background: 'rgba(245,158,87,0.12)',
-                  border: '1px solid rgba(245,158,87,0.35)',
-                  color: '#F59E57',
-                  padding: '12px 28px',
-                  borderRadius: '9999px',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  fontSize: '14px',
-                }}
-              >
-                <Target size={18} /> View matched positions →
-              </a>
-            )}
-          </div>
-
-          {diagnostic.students?.pathway === 'ausbildung' && (
-            <PoolConsentCard
-              diagnosticId={id}
-              initialConsent={diagnostic.employer_sharing_consent ?? false}
-            />
-          )}
-
-          <DocumentFactoryClient diagnosticId={id} />
-        </div>
-        </div>
-
-        {/* Section 2 — Dimension scores */}
-        {dims && (
-          <div style={{ paddingBottom: '64px' }}>
-            <h2
-              className="font-bold mb-8 animate-fade-up delay-2"
-              style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
-            >
-              {r.yourScores}
+        {approved && diagnostic.roadmap && diagnostic.roadmap.length > 0 && (
+          <section id="plan" aria-labelledby="plan-title" className="scroll-mt-24">
+            <h2 id="plan-title" className="k-display m-0 text-[32px] md:text-[40px]" style={{ lineHeight: 1 }}>
+              {j.planTitle}
             </h2>
+            <p className="k-muted m-0 mb-6 mt-2">{j.planSub}</p>
+            {diagnostic.summary && <p className="m-0 mb-8 max-w-[44em] text-[19px]">{diagnostic.summary}</p>}
+            <ol className="m-0 grid list-none gap-0 p-0">
+              {diagnostic.roadmap.map((step, i) => (
+                <li key={`${step.month}-${i}`} className="grid gap-2 py-5 md:grid-cols-[140px_1fr] md:gap-6"
+                  style={{ borderTop: '1px solid var(--k-hairline)' }}>
+                  <p className="k-display m-0 text-[22px]" style={{ lineHeight: 1.1 }}>
+                    {j.month.replace('{n}', String(step.month))}
+                  </p>
+                  <div>
+                    <h3 className="m-0 text-[19px] font-bold">{step.title}</h3>
+                    <p className="m-0 mt-1 max-w-[42em]">{step.description}</p>
+                    {step.action_items?.length > 0 && (
+                      <ul className="m-0 mt-3 grid gap-1 pl-5 text-[16px]">
+                        {step.action_items.map((item, k) => <li key={k}>{item}</li>)}
+                      </ul>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {DIMENSIONS.map(({ key, label: dimLabel }, index) => {
-                const val = dims[key] ?? 0
-                const c = scoreColor(val)
-                const delayClass = `delay-${index + 1}` as
-                  | 'delay-1' | 'delay-2' | 'delay-3' | 'delay-4' | 'delay-5' | 'delay-6'
+        {approved && score !== null && dims && (
+          <section aria-labelledby="readiness-title">
+            <h2 id="readiness-title" className="k-display m-0 text-[32px] md:text-[40px]" style={{ lineHeight: 1 }}>
+              {j.readinessTitle}
+            </h2>
+            <p className="k-muted m-0 mb-6 mt-2">{j.readinessSub.replace('{score}', String(score))}</p>
+            <dl className="m-0 grid gap-4 sm:grid-cols-2">
+              {DIMENSIONS.map((dim) => {
+                const value = dims[dim] ?? 0
                 return (
-                  <div
-                    key={key}
-                    className={`glass animate-fade-up ${delayClass}`}
-                    style={{
-                      padding: '24px',
-                      borderLeft: `3px solid ${c}`,
-                      borderRadius: '0 12px 12px 0',
-                    }}
-                  >
-                    <div
-                      className="font-bold mt-2"
-                      style={{ fontSize: '1.875rem', color: c }}
-                    >
-                      {val}
+                  <div key={dim}>
+                    <div className="flex justify-between gap-3 text-[16px]">
+                      <dt>{j[`dim_${dim}`]}</dt>
+                      <dd className="m-0 font-bold">{value}</dd>
                     </div>
-                    <div className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
-                      {dimLabel}
-                    </div>
-                    <div
-                      className="rounded-full overflow-hidden mt-3"
-                      style={{ height: '6px', background: '#232D36' }}
-                    >
-                      <div
-                        style={
-                          {
-                            height: '100%',
-                            borderRadius: '9999px',
-                            background: c,
-                            '--target-width': `${val}%`,
-                            animation: `fillBar 1s ease forwards`,
-                            animationDelay: `${0.3 + index * 0.1}s`,
-                            width: '0%',
-                          } as React.CSSProperties
-                        }
-                      />
+                    <div aria-hidden="true" className="mt-1.5 h-2 rounded" style={{ background: 'var(--k-hairline)' }}>
+                      <div className="h-2 rounded" style={{ width: `${Math.max(0, Math.min(100, value))}%`, background: 'var(--k-ink)' }} />
                     </div>
                   </div>
                 )
               })}
-            </div>
-          </div>
+            </dl>
+          </section>
         )}
+      </div>
 
-        {/* Section 3 — Roadmap */}
-        {diagnostic.roadmap && diagnostic.roadmap.length > 0 && (
-          <div style={{ paddingBottom: '64px' }}>
-            <h2
-              className="font-bold mb-2 animate-fade-up"
-              style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
-            >
-              {r.yourRoadmap}
+      {approved && !demo && (
+        <section aria-labelledby="docs-title" className="k-dark px-4 py-16 md:px-12">
+          <div className="mx-auto max-w-[880px]">
+            <h2 id="docs-title" className="k-display m-0 text-[32px] md:text-[40px]" style={{ lineHeight: 1 }}>
+              {j.docsTitle}
             </h2>
-            <p className="mb-8 animate-fade-up" style={{ color: '#A9B6C1' }}>
-              {r.roadmapSub}
-            </p>
-
-            <div style={{ position: 'relative' }}>
-              {diagnostic.roadmap.map((step, i) => (
-                <div
-                  key={i}
-                  className={`animate-fade-up delay-${Math.min(i + 1, 8) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`}
-                  style={{ position: 'relative', paddingLeft: '48px', paddingBottom: '32px' }}
-                >
-                  {i < (diagnostic.roadmap?.length ?? 0) - 1 && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        left: '15px',
-                        top: '28px',
-                        bottom: 0,
-                        width: '2px',
-                        background: '#232D36',
-                      }}
-                    />
-                  )}
-
-                  <div
-                    className="flex items-center justify-center font-bold"
-                    style={{
-                      position: 'absolute',
-                      left: '4px',
-                      top: '4px',
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '9999px',
-                      background: 'var(--accent)',
-                      color: '#0D2440',
-                      fontSize: '0.65rem',
-                    }}
-                  >
-                    {step.month}
-                  </div>
-
-                  <div className="glass rounded-xl" style={{ padding: '20px' }}>
-                    <div
-                      className="uppercase tracking-wider"
-                      style={{ fontSize: '0.6875rem', color: '#8E9BA7', marginBottom: '4px' }}
-                    >
-                      Month {step.month}
-                    </div>
-                    <h3
-                      className="font-semibold"
-                      style={{ color: '#F4F6F8', fontSize: '1.0625rem' }}
-                    >
-                      {step.title}
-                    </h3>
-                    <p
-                      className="mt-2 leading-relaxed"
-                      style={{ color: '#A9B6C1', fontSize: '0.9375rem' }}
-                    >
-                      {step.description}
-                    </p>
-                    {step.action_items && step.action_items.length > 0 && (
-                      <ul className="mt-3 space-y-1">
-                        {step.action_items.map((item, j) => (
-                          <li
-                            key={j}
-                            className="flex gap-2 text-sm"
-                            style={{ color: '#A9B6C1' }}
-                          >
-                            <span
-                              style={{
-                                width: '6px',
-                                height: '6px',
-                                borderRadius: '9999px',
-                                background: 'var(--accent)',
-                                marginTop: '6px',
-                                flexShrink: 0,
-                              }}
-                            />
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <DocumentFactoryClient diagnosticId={id} />
+            {ausbildung && (
+              <a className="k-link mt-8 inline-block" href={`/matches/${encodeURIComponent(id)}`}>{j.matchesLink}</a>
+            )}
           </div>
-        )}
+        </section>
+      )}
 
-        {/* Section 4 — Recommendations */}
-        {diagnostic.recommendations && diagnostic.recommendations.length > 0 && (
-          <div style={{ paddingBottom: '64px' }}>
-            <h2
-              className="font-bold mb-8 animate-fade-up"
-              style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
-            >
-              {r.recommended}
-            </h2>
-            <p
-              style={{
-                fontSize: '0.8125rem',
-                color: '#8E9BA7',
-                marginBottom: '20px',
-                lineHeight: 1.6,
-              }}
-            >
-              AI-suggested resources — verify program names and links independently before applying.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="mx-auto grid max-w-[880px] gap-12 px-4 py-16 md:px-6">
+        {approved && diagnostic.recommendations && diagnostic.recommendations.length > 0 && (
+          <details className="rounded-xl p-6" style={{ background: 'var(--k-ground-raised)', border: '1px solid var(--k-hairline)' }}>
+            <summary className="cursor-pointer text-[19px] font-bold">{j.resourcesTitle}</summary>
+            <p className="k-muted m-0 mb-4 mt-3 text-[16px]">{j.resourcesNote}</p>
+            <ul className="m-0 grid list-none gap-4 p-0">
               {diagnostic.recommendations.map((rec, i) => (
-                <div
-                  key={i}
-                  className={`glass rounded-2xl animate-fade-up delay-${Math.min(i + 1, 3) as 1 | 2 | 3}`}
-                  style={{ padding: '24px', display: 'flex', flexDirection: 'column' }}
-                >
-                  <span
-                    className="rounded-full text-xs font-medium inline-block self-start mb-4"
-                    style={{
-                      background: 'var(--accent-dim)',
-                      color: 'var(--accent-light)',
-                      border: '1px solid rgba(255,194,14,0.2)',
-                      padding: '3px 12px',
-                    }}
-                  >
-                    {rec.type}
-                  </span>
-                  <h3 className="font-semibold" style={{ color: '#F4F6F8', fontSize: '1rem' }}>
-                    {rec.name}
-                  </h3>
-                  <p
-                    className="mt-2 leading-relaxed flex-1"
-                    style={{ color: '#A9B6C1', fontSize: '0.875rem' }}
-                  >
-                    {rec.description}
+                <li key={i}>
+                  <p className="m-0 font-bold">
+                    {rec.url
+                      ? <a className="k-link" href={rec.url} target="_blank" rel="noopener noreferrer">{rec.name}</a>
+                      : rec.name}
+                    <span className="k-muted font-normal"> · {rec.type}</span>
                   </p>
-                  {rec.url && (
-                    <a
-                      href={rec.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-4 block text-sm hover:underline"
-                      style={{ color: 'var(--accent-light)' }}
-                    >
-                      Visit →
-                    </a>
-                  )}
-                </div>
+                  <p className="m-0 mt-1 text-[16px]">{rec.description}</p>
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </details>
         )}
 
-        {/* Section 5 — CTA */}
-        <div
-          className="text-center animate-fade-up"
-          style={{ paddingTop: '48px', paddingBottom: '48px' }}
-        >
-          <h2
-            className="font-bold"
-            style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
-          >
-            {r.ctaTitle}
-          </h2>
-          <p className="mt-2 mb-6" style={{ color: '#A9B6C1' }}>
-            {diagnostic.next_step_message ?? r.ctaBody}
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <ShareButton id={id} />
-            <a
-              href="https://cal.com/lucas-barrios-qlrx5k/free-15-min-germany-pathway-consultation"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold rounded transition-all cta-button"
-              style={{
-                background: 'var(--accent)',
-                color: '#0D2440',
-                padding: '12px 24px',
-                textDecoration: 'none',
-              }}
-            >
-              {r.bookBtn}
-            </a>
-            <DownloadPdfButton
-              studentName={displayName}
-              diagnostic={diagnostic}
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-4">
+          {!demo && <CopyLinkButton id={id} />}
+          {approved && !demo && <DownloadPdfButton studentName={name || 'Klar'} diagnostic={diagnostic} />}
         </div>
-
-        <p
-          className="text-xs text-center mt-8 pb-8"
-          style={{ color: '#8E9BA7' }}
-        >
-          {r.disclaimer}
+        <p className="m-0">
+          <strong>{j.helpTitle}</strong> {j.helpBody}{' '}
+          <a className="k-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </p>
+        <p className="k-muted m-0 text-[15px]">{t.results.disclaimer}</p>
+      </div>
+    </div>
+  )
+}
+
+function Simple({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
+  return (
+    <div className="k-light min-h-screen">
+      <div className="mx-auto max-w-[720px] px-4 py-20 md:py-28">
+        <h1 className="k-display m-0 text-[44px] md:text-[60px]" style={{ lineHeight: 0.95 }}>{title}</h1>
+        <p className="m-0 mb-8 mt-5 max-w-[36em] text-[19px]">{body}</p>
+        {children}
       </div>
     </div>
   )

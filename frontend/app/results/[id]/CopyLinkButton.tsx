@@ -1,38 +1,25 @@
 'use client'
 import { useState } from 'react'
 import { useLanguage } from '@/lib/LanguageContext'
-import { Link as LinkIcon } from 'lucide-react'
 
+/** Copies the canonical result link (without any #section). */
 export default function CopyLinkButton({ id }: { id: string }) {
   const [copied, setCopied] = useState(false)
   const { t } = useLanguage()
 
   const handleCopy = async () => {
-    const url = window.location.href
-    await navigator.clipboard.writeText(url)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/results/${encodeURIComponent(id)}`)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      /* clipboard blocked: the address bar still has the link */
+    }
   }
 
   return (
-    <button
-      onClick={handleCopy}
-      style={{
-        marginTop: '16px',
-        background: 'rgba(255,255,255,0.04)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: 4,
-        padding: '8px 20px',
-        fontSize: '13px',
-        color: copied ? '#FFC20E' : '#A9B6C1',
-        cursor: 'pointer',
-        transition: 'all 0.2s',
-      }}
-    >
-      {copied
-        ? `✓ ${t.results.copied}`
-        : <><LinkIcon size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />{t.results.copyLink}</>
-      }
+    <button type="button" className="k-btn k-btn-secondary" onClick={handleCopy} aria-live="polite">
+      {copied ? `✓ ${t.results.copied}` : t.results.copyLink}
     </button>
   )
 }

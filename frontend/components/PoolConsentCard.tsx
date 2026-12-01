@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Building2 } from 'lucide-react'
 import { useLanguage } from '@/lib/LanguageContext'
 import { readProgressToken } from '@/lib/progressToken'
 
@@ -11,13 +10,18 @@ const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hello@klaradviso
 /**
  * Lets an Ausbildung candidate join or leave the employer pool.
  * Withdrawal must be as easy as giving consent (GDPR Art 7(3)).
+ * In demo mode the choice stays on the page and nothing is sent.
  */
 export default function PoolConsentCard({
   diagnosticId,
   initialConsent,
+  onChange,
+  demo = false,
 }: {
   diagnosticId: string
   initialConsent: boolean
+  onChange?: (consent: boolean) => void
+  demo?: boolean
 }) {
   const { t } = useLanguage()
   const p = t.pool
@@ -30,18 +34,24 @@ export default function PoolConsentCard({
     setToken(readProgressToken(diagnosticId))
   }, [diagnosticId])
 
+  const apply = (next: boolean) => {
+    setConsent(next)
+    onChange?.(next)
+  }
+
   const update = async (next: boolean) => {
+    if (demo) return apply(next)
     if (!token) return
     setBusy(true)
     setError(null)
     try {
-      const res = await fetch(`${API_URL}/api/diagnostic/${diagnosticId}/pool-consent`, {
+      const res = await fetch(`${API_URL}/api/diagnostic/${encodeURIComponent(diagnosticId)}/pool-consent`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ employer_sharing_consent: next }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      setConsent(next)
+      apply(next)
     } catch {
       setError(p.error)
     } finally {
@@ -51,49 +61,32 @@ export default function PoolConsentCard({
 
   return (
     <div
+      className="rounded-xl p-6"
       style={{
-        marginTop: 24,
-        background: consent ? 'rgba(255,194,14,0.08)' : 'rgba(255,255,255,0.03)',
-        border: `1px solid ${consent ? 'rgba(255,194,14,0.3)' : 'rgba(255,255,255,0.08)'}`,
-        borderRadius: 16,
-        padding: '20px 22px',
+        background: consent ? '#FFF6D6' : 'var(--k-ground-raised)',
+        border: `2px solid ${consent ? 'var(--k-ink)' : 'var(--k-hairline)'}`,
       }}
     >
-      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <Building2 size={22} color={consent ? 'var(--accent-light)' : '#A9B6C1'} style={{ flexShrink: 0, marginTop: 2 }} />
-        <div style={{ flex: 1 }}>
-          <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 700, color: '#F4F6F8' }}>
-            {consent ? p.inTitle : p.outTitle}
-          </h3>
-          <p style={{ margin: '0 0 14px', fontSize: '0.875rem', color: '#A9B6C1', lineHeight: 1.6 }}>
-            {consent ? p.inBody : p.outBody}
-          </p>
-          {token ? (
-            <button
-              onClick={() => update(!consent)}
-              disabled={busy}
-              style={{
-                background: consent ? 'transparent' : 'var(--accent)',
-                color: consent ? '#A9B6C1' : '#0D2440',
-                border: consent ? '1px solid rgba(255,255,255,0.15)' : 'none',
-                padding: '10px 20px',
-                borderRadius: 4,
-                fontWeight: 600,
-                fontSize: '0.875rem',
-                cursor: busy ? 'wait' : 'pointer',
-              }}
-            >
-              {consent ? p.leave : p.join}
-            </button>
-          ) : (
-            <p style={{ margin: 0, fontSize: '0.8125rem', color: '#8E9BA7' }}>
-              {p.noToken}{' '}
-              <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-light)' }}>{CONTACT_EMAIL}</a>
-            </p>
-          )}
-          {error && <p style={{ margin: '10px 0 0', fontSize: '0.8125rem', color: '#F87171' }}>{error}</p>}
-        </div>
-      </div>
+      <h3 className="m-0 mb-2 text-[22px] font-bold" style={{ lineHeight: 1.25 }}>
+        {consent ? p.inTitle : p.outTitle}
+      </h3>
+      <p className="m-0 mb-5 max-w-[40em]">{consent ? p.inBody : p.outBody}</p>
+      {token || demo ? (
+        <button
+          type="button"
+          className={consent ? 'k-btn k-btn-secondary' : 'k-btn k-btn-primary'}
+          onClick={() => update(!consent)}
+          disabled={busy}
+          aria-busy={busy}
+        >
+          {consent ? p.leave : p.join}
+        </button>
+      ) : (
+        <p className="k-muted m-0 text-[16px]">
+          {p.noToken} <a className="k-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        </p>
+      )}
+      {error && <p className="m-0 mt-3 text-[16px]" role="alert" style={{ color: '#B4471A' }}>{error}</p>}
     </div>
   )
 }

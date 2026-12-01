@@ -1,7 +1,6 @@
 'use client'
 import { useState } from 'react'
 import type { Diagnostic } from './ResultsContent'
-import { FileText } from 'lucide-react'
 
 interface Props {
   studentName: string
@@ -156,25 +155,8 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
   }
 
   return (
-    <button
-      onClick={handleDownload}
-      disabled={generating}
-      style={{
-        background: 'rgba(255,255,255,0.04)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: '9999px',
-        padding: '10px 24px',
-        fontSize: '14px',
-        color: '#F4F6F8',
-        cursor: generating ? 'wait' : 'pointer',
-        opacity: generating ? 0.6 : 1,
-        transition: 'all 0.2s',
-      }}
-    >
-      {generating
-        ? 'Generating...'
-        : <><FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />Download PDF</>
-      }
+    <button type="button" className="k-btn k-btn-secondary" onClick={handleDownload} disabled={generating} aria-busy={generating}>
+      {generating ? 'Generating…' : 'Download PDF'}
     </button>
   )
 }
