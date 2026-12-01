@@ -1,21 +1,21 @@
 # B2B2C Business Model
-## Klar — pre-qualified Latin American Ausbildung candidates for German training companies
+## Klar — reviewed international Ausbildung candidates for German training companies
 ### December 2026 · Supersedes the €39 consumer model in 05 and 07
 
 ---
 
 ## 1. The model in one paragraph
 
-Candidates from Latin America use Klar for free: diagnostic, human review, a month-by-month plan, matched public listings, a German CV and cover letter, and, if they opt in, introductions to German training companies. Training companies pay Klar a staged fee per trainee: at contract signing, at start, and after probation. Klar's revenue therefore depends on outcomes for both sides.
+Candidates from any country use Klar for free: diagnostic, human review, a month-by-month plan, matched public listings, a German CV and cover letter, and, if they opt in, introductions to German training companies. Training companies pay Klar a staged fee per trainee: at contract signing, at start, and after probation. Klar's revenue therefore depends on outcomes for both sides.
 
 ## 2. Why B2B2C, not B2C
 
 | | B2C (old: €39 kit) | B2B2C (now) |
 | --- | --- | --- |
 | Legal fit | § 296a SGB III: fees for Ausbildung placement, including career advice tied to it, may only be charged to employers | Compliant by design: candidates are never charged |
-| Willingness to pay | Low in EUR for LatAm candidates; free official tools exist (Make it in Germany checks) | High: the public Triple Win programme puts employer all-in cost at €8–10k per hire |
+| Willingness to pay | Low in EUR for candidates from lower-income countries; free official tools exist (Make it in Germany checks) | High: the public Triple Win programme puts employer all-in cost at €8–10k per hire |
 | Revenue scale | Year 1 projection €18,720 | Illustrative: 40 starts × €4,500 = €180,000 |
-| Differentiation | A score others give away | A vetted, Spanish-speaking candidate pool with human review |
+| Differentiation | A score others give away | A vetted international candidate pool (English and Spanish today) with human review |
 
 ## 3. Who is who
 

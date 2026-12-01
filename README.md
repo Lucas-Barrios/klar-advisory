@@ -1,18 +1,28 @@
-# Klar — Reviewed international Ausbildung candidates for German training companies
+# Klar — reviewed international Ausbildung candidates for German training companies
 
-> Clear answers. Real pathways.
+> From anywhere to a training contract in Germany.
 
-**Portfolio case study:** [Read the case study](https://lucasbarrios.co/work/klar-advisory) · **Live product:** [Try Klar](https://klaradvisory.de)
+**Live product:** [klaradvisory.de](https://klaradvisory.de) · **For training companies:** [klaradvisory.de/employers](https://klaradvisory.de/employers) · **Case study:** [lucasbarrios.co/work/klar-advisory](https://lucasbarrios.co/work/klar-advisory) · **Contact:** hello@klaradvisory.de
 
 ---
 
 ## What it is
 
-Klar is a B2B2C platform. Candidates from any country use it **for free** (the check runs in English and Spanish today): an AI-assisted, human-reviewed Germany-readiness diagnostic, a month-by-month plan, matched public listings and a German CV and cover letter. Candidates who opt in can be introduced to German training companies. **Training companies pay** a staged fee per trainee: at contract signing, at start and after probation. Brand and logo rules: [docs/brand/README.md](docs/brand/README.md). See [docs/11_b2b2c_business_model.md](docs/11_b2b2c_business_model.md) and the decision record [docs/adr/0001](docs/adr/0001-redesign-in-place-for-b2b2c.md).
+Klar connects people from any country who want a German **Ausbildung** (paid vocational training) with German training companies that cannot fill their places.
 
-A student completes an 11-question intake form. Claude scores six weighted dimensions and drafts a readiness score, roadmap, and recommendations. **No result reaches a student automatically** — the diagnostic stays `pending` in the database until a human consultant approves it, and the approval gate is enforced in the API rather than left to process. Approved Ausbildung candidates who consented enter an employer pool. Deterministic rules decide eligibility and rank candidates per training place; a consultant proposes and shares each introduction; employers respond in their portal; fees accrue in a ledger at each milestone.
+- **Candidates use Klar for free.** A short check tells them straight away whether they meet the basic rules, then an AI-drafted, human-reviewed readiness report, a month-by-month plan, matched public listings, and a German CV and cover letter. The check runs in English and Spanish.
+- **Training companies pay**, and only when a placement moves forward: a staged fee at contract signing, at start, and after probation. Candidates are never charged (§ 296a SGB III).
+- **Candidates are shared only with separate consent**, pseudonymised, and only after two human steps: a consultant approves the report and proposes each introduction.
 
-The engineering problems this repo is actually about: keeping a non-deterministic model inside a validated output contract, making the human-oversight gate structural instead of advisory, keeping personal data out of third-party traces, handling provider failures without leaking internals, and sharing candidate data with employers only with separate consent, pseudonymised, behind two human steps.
+Why the model changed from a paid consumer kit to B2B2C, and what was kept: [docs/11](docs/11_b2b2c_business_model.md), the decision record [docs/adr/0001](docs/adr/0001-redesign-in-place-for-b2b2c.md), and the compliance amendment [docs/12](docs/12_b2b2c_compliance_amendment.md). Brand and logo rules: [docs/brand](docs/brand/README.md).
+
+The engineering problems this repo is actually about: keeping a non-deterministic model inside a validated output contract, making the human-oversight gate structural instead of advisory, keeping AI out of the decisions that rules can make (eligibility, shortlisting, fees), keeping personal data out of third-party traces, and sharing candidate data with employers only with consent, pseudonymised, behind two human steps.
+
+---
+
+## Status
+
+Live and pre-revenue (December 2026). The candidate check, review dashboard, employer portal and pipeline console are deployed; Klar is looking for its first pilot training companies. No placements, revenue or user numbers are claimed — see [What is measured, and what is not](#what-is-measured-and-what-is-not).
 
 ---
 
@@ -21,39 +31,45 @@ The engineering problems this repo is actually about: keeping a non-deterministi
 | Concern | Implementation |
 | --- | --- |
 | API | FastAPI (Python 3.12/3.13) |
-| Frontend | Next.js 16 App Router and React 19 |
+| Frontend | Next.js 16 App Router and React 19, Tailwind v4, own design system (departure-board theme) |
 | AI provider | Anthropic SDK (raw SDK, not LangChain), model configurable via `ANTHROPIC_MODEL` |
 | Structured output | Pydantic schemas validating every AI response, with defensive JSON parsing that raises typed errors instead of `KeyError` |
-| Human oversight | Diagnostic remains `pending` until consultant approval; enforced in the API layer |
-| Data | Supabase / PostgreSQL (EU-Frankfurt) |
+| Human oversight | Report stays `pending` until a consultant approves it; enforced in the API layer |
+| Rules, not AI | Eligibility precheck, pool rules, match scoring with reason codes and the fee schedule are deterministic code |
+| Data | Supabase / PostgreSQL (EU, Dublin `eu-west-1`), row-level security, service-role-only access |
 | Employer side | Hashed invite tokens, employer-scoped data access, pipeline state machine, fee ledger |
-| Matching | Deterministic eligibility and match scoring with reason codes (no LLM in shortlisting) |
+| Email | Resend from `hello@klaradvisory.de` (SPF, DKIM, DMARC on the domain); replies go to the same inbox |
 | Observability | LangSmith tracing (EU endpoint) with PII redaction, plus `ai_usage_events` cost/token telemetry |
 | Reliability | Rate limiting, request IDs, per-call timeouts, bounded input length |
-| Testing | 270 passing, 6 skipped (backend, offline); 72% coverage; ruff lint clean; frontend production build (incl. type-check) clean — see [Testing](#testing) |
+| Testing | 290 passing, 6 skipped (backend, offline); 74% coverage; ruff lint clean; frontend production build (incl. type-check) clean — see [Testing](#testing) |
 | Evaluation evidence | Methodology and measured/not-measured boundaries documented in [docs/evaluation.md](docs/evaluation.md) |
 
 ---
 
 ## Live surfaces
 
-- **Product:** https://klaradvisory.de (apex redirects to `www`)
-- **Backend API:** https://klar-backend-ko6m.onrender.com — hosted on a free tier, so the first request after idle can cold-start slowly
+- **Candidates:** https://klaradvisory.de and the check at `/diagnostic` (apex redirects to `www`)
+- **Training companies:** `/employers`, a 30-minute intro call via Cal.com, and the invite-only portal at `/portal`
+- **Backend API:** https://klar-backend-ko6m.onrender.com — free tier, so the first request after idle can cold-start slowly
 
 ---
 
 ## How it works
 
-1. Student completes an 11-question conversational intake form (language level, education, pathway goal, timeline, finances)
-2. Claude Sonnet (`claude-sonnet-4-6`) scores six weighted dimensions — Language (25%), Education (20%), Pathway Fit (20%), Timeline (15%), Financial (10%), Documentation (10%) — and generates an overall readiness score (0–100), dimension breakdown, month-by-month roadmap, and three specific recommendations
-3. Result stored as `pending` in Supabase; n8n webhook fires a "new diagnostic pending review" notification to Cleo
-4. Cleo reviews the diagnostic in the admin dashboard and approves or returns for revision — no result reaches a student without human sign-off (see [Compliance posture](#compliance-posture))
-5. On approval: Resend (via REST API) delivers a personalised result email to the student; the results page shows the full score and roadmap
-6. Free for every candidate: matched Bundesagentur für Arbeit listings and a bilingual (German + English/Spanish) CV and cover letter with editable placeholders
-7. Ausbildung candidates can opt in to the employer pool (separate consent, withdrawable in one click). Eligibility is checked by rules in `services/eligibility.py`
-8. A consultant onboards a training company in `/admin/pipeline`, adds its places, ranks eligible candidates per place (`services/matching.py`), proposes and shares introductions, and sends the employer an invite link
-9. The employer sees pseudonymised candidate cards in `/portal` and records interest, interviews and a signed training contract; the consultant confirms visa, start and probation
-10. Each paid milestone creates an employer fee event (`services/pipeline.py`); candidates are never charged (§ 296a SGB III)
+**Candidate side (free)**
+
+1. The check starts with one question: Ausbildung or not. University and work-visa applicants are pointed to Make it in Germany and can join a waitlist.
+2. Stage 1 asks no name or email: age, country, school-leaving certificate, German level (and whether it is certified), target occupation, start date. It ends with an instant rule-based answer (`POST /api/intake/precheck`, `services/eligibility.py`). Under-18s stop here and nothing is stored.
+3. Stage 2 covers the details that matter to a training company (German course, driving licence where the trade needs it, region flexibility, passport, how the first months are funded, education, experience), then contact details and processing consent.
+4. Claude (`claude-sonnet-4-6`) scores six weighted dimensions and drafts a readiness score (0–100), a month-by-month roadmap and three recommendations. The result is stored as `pending`; nothing reaches the candidate yet.
+5. A consultant reviews it in `/admin` and approves or returns it. On approval, Resend emails the candidate and the results page opens, with matched Bundesagentur für Arbeit listings and a bilingual CV and cover letter.
+6. Separately from the processing consent, Ausbildung candidates can opt in to employer introductions, withdrawable in one click.
+
+**Employer side (paid)**
+
+7. A consultant onboards a training company in `/admin/pipeline`, adds its places, ranks eligible candidates per place (`services/matching.py`), proposes and shares introductions, and sends the company an invite link.
+8. The company sees pseudonymised candidate cards in `/portal` and records interest, interviews and a signed training contract; the consultant confirms visa, start and probation.
+9. Each paid milestone creates a fee event in the ledger (`services/pipeline.py`).
 
 ---
 
@@ -62,7 +78,7 @@ The engineering problems this repo is actually about: keeping a non-deterministi
 **Backend (Python)**
 - FastAPI 0.137.0
 - Anthropic SDK 0.109.1 — raw SDK, not LangChain; wrapped with LangSmith 0.8.16 for tracing via EU endpoint (`eu.api.smith.langchain.com`)
-- Supabase Python SDK 2.31.0 (PostgreSQL, EU-Frankfurt region)
+- Supabase Python SDK 2.31.0 (PostgreSQL, EU, Dublin `eu-west-1`)
 - slowapi 0.1.9 (rate limiting)
 - httpx 0.28.1 (Resend transactional email via REST API)
 - uvicorn 0.49.0
@@ -78,8 +94,10 @@ The engineering problems this repo is actually about: keeping a non-deterministi
 **Infrastructure**
 - Vercel (frontend hosting)
 - Render (backend hosting)
-- Supabase (PostgreSQL, EU-Frankfurt)
-- n8n (internal consultant notification only — "new diagnostic pending review" alert to Cleo; student-facing emails go through Resend directly, not n8n)
+- Supabase (PostgreSQL, EU, Dublin `eu-west-1`)
+- n8n (internal consultant notification only — "new report pending review"; candidate emails go through Resend directly, not n8n)
+- Resend (transactional email from `hello@klaradvisory.de`)
+- Cal.com (intro calls for training companies)
 - LangSmith (AI tracing, EU endpoint)
 
 ---
@@ -96,21 +114,23 @@ klar-advisory/
 │   │   ├── ausbildung_matcher.py
 │   │   └── document_factory.py
 │   ├── routers/                    # API route handlers
-│   │   ├── diagnostic.py
-│   │   ├── admin.py
+│   │   ├── intake.py               # occupation list + instant eligibility precheck
+│   │   ├── diagnostic.py           # full check -> AI draft -> pending review
+│   │   ├── admin.py                # review dashboard API
+│   │   ├── regulatory.py           # regulatory-change monitoring (admin)
 │   │   ├── pipeline_admin.py       # employers, places, pool, introductions, fees
 │   │   └── employer.py             # employer portal API (invite-token auth)
 │   ├── services/                   # Business logic
 │   ├── models/                     # Pydantic schemas
-│   ├── tests/                      # pytest suite (270 passing, 6 skipped)
+│   ├── tests/                      # pytest suite (290 passing, 6 skipped)
 │   ├── pyproject.toml              # ruff + coverage configuration
 │   ├── requirements.txt            # runtime dependencies
 │   └── requirements-dev.txt        # lint + coverage tooling
 ├── frontend/                       # Next.js App Router
 │   └── app/
 │       ├── page.tsx                # Landing page
-│       ├── diagnostic/             # Conversational intake form
-│       ├── results/[id]/           # Results, documents, employer-pool consent
+│       ├── diagnostic/             # Candidate check (Ausbildung-only, eligibility first)
+│       ├── results/[id]/           # Report, listings, CV + cover letter, introductions consent
 │       ├── employers/              # Landing page for training companies
 │       ├── portal/                 # Employer portal (invite link)
 │       └── admin/                  # Review dashboard + /admin/pipeline console
@@ -118,8 +138,11 @@ klar-advisory/
 │   └── migrations/                 # SQL migration files
 ├── scripts/
 │   └── scan_secrets.sh             # CI secret scan (reports category, never values)
-└── docs/                           # Compliance, ROI, strategic, and evaluation docs
-    └── evaluation.md               # Evaluation methodology + evidence boundaries
+└── docs/                           # Business model, compliance, evaluation, brand
+    ├── 11_b2b2c_business_model.md  # current model (01–10 are the original consumer-era docs)
+    ├── 12_b2b2c_compliance_amendment.md
+    ├── evaluation.md               # Evaluation methodology + evidence boundaries
+    └── brand/                      # Wordmark, colours, type
 ```
 
 ---
@@ -159,7 +182,7 @@ npm run dev
 
 Klar is designed around an architecturally enforced human-oversight gate aligned with the principles of EU AI Act Article 14. This repository documents the technical control; it does not claim to constitute legal advice, a formal conformity assessment, or a complete legal compliance determination.
 
-Concretely, that control is: a diagnostic is written with `status = "pending"` and the API refuses to serve student-facing results until a consultant approves it. That is a property of the code, verified by tests — not a policy asking a human to remember to check.
+Concretely, that control is: a diagnostic is written with `status = "pending"` and the API refuses to serve candidate-facing results until a consultant approves it. That is a property of the code, verified by tests — not a policy asking a human to remember to check.
 
 The repository treats UC-01 (Germany Readiness Diagnostic) as High Risk under EU AI Act Annex III for design purposes — and, since the B2B2C redesign, the employer shortlist as recruitment and selection under Annex III point 4(a) ([docs/12](docs/12_b2b2c_compliance_amendment.md)), and a GDPR Data Protection Impact Assessment has been drafted. The supporting analysis in [docs/](docs/) documents the technical control, data flows, and self-assessment boundaries described above — conformity assessment, technical documentation outline, DPIA, data flows. It reflects design intent and self-assessment; it has not been reviewed or certified by a regulator, notified body, or lawyer.
 
@@ -169,14 +192,14 @@ Being explicit about evidence, since a repository can easily imply more than it 
 
 | Claim | Status |
 | --- | --- |
-| Backend test suite passes offline | **Measured** — 270 passed, 6 skipped, this repo, December 2026 (Python 3.13) |
+| Backend test suite passes offline | **Measured** — 290 passed, 6 skipped, this repo, 2 December 2026 (Python 3.13) |
 | Frontend type-checks and builds | **Measured** — clean `next build` + `tsc --noEmit` |
 | Human-review gate is enforced in code | **Measured** — covered by the test suite |
 | PII redaction before third-party tracing | **Measured** — covered by `tests/test_trace_redaction.py` |
 | Prompt stability across changes | **Measured** — `scripts/check_prompt_drift.py` in CI, 4/4 prompts unchanged |
 | Backend lint | **Measured** — `ruff check .` clean (rules `E`, `F`, `W`) |
-| Backend test coverage | **Measured** — 72% line+branch (Python 3.13), December 2026; CI floor 60% |
-| Backend code formatting | **Not enforced** — `ruff format --check` would reformat 45 of 58 files; deliberately not a gate |
+| Backend test coverage | **Measured** — 74% line+branch (Python 3.13), 2 December 2026; CI floor 60% |
+| Backend code formatting | **Not enforced** — `ruff format --check` would reformat 52 of 69 files; deliberately not a gate |
 | Token, cost, and latency telemetry | **Implemented** — written per AI call; no aggregate measured or published |
 | URL hallucination rate | **Partially measured** — one offline sample run, see [docs/url_hallucination_report.json](docs/url_hallucination_report.json); not a continuous production metric |
 | Live model output quality | **Not measured** in production; evaluation scaffolding exists in `services/evaluation.py` and `scripts/run_evaluation.py` |
@@ -198,17 +221,17 @@ Every check below runs offline. None requires provider credentials, and none cal
 ```bash
 cd backend
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pytest tests/ -v          # 270 passed, 6 skipped
+python -m pytest tests/ -v          # 290 passed, 6 skipped
 python scripts/check_prompt_drift.py # 4/4 prompts unchanged
 ruff check .                         # clean
-python -m coverage run -m pytest tests/ && python -m coverage report   # 72%
+python -m coverage run -m pytest tests/ && python -m coverage report   # 74%
 ```
 
-Results above verified September 2026 on Python 3.13.9. The 6 skipped tests are live-API adversarial checks gated behind `KLAR_LIVE_API_TEST=1`; they are skipped by default and in CI so the suite never calls a provider. Note that the gate checks for the variable's *presence*, so CI leaves it unset rather than setting it to `0`.
+Results above verified 2 December 2026 on Python 3.13. The 6 skipped tests are live-API adversarial checks gated behind `KLAR_LIVE_API_TEST=1`; they are skipped by default and in CI so the suite never calls a provider. Note that the gate checks for the variable's *presence*, so CI leaves it unset rather than setting it to `0`.
 
-Coverage is **72%** line-and-branch on Python 3.13 (December 2026, command above; September 2026 was 69% on 3.13.9 and 68% on the 3.12 CI runner — expect a similar small gap on CI). CI enforces a floor of 60%, set below both measurements to leave headroom rather than to assert a target. Coverage measures which lines the suite executes, not how well it asserts.
+Coverage is **74%** line-and-branch on Python 3.13 (2 December 2026, command above; September 2026 was 69% on 3.13.9 and 68% on the 3.12 CI runner — expect a similar small gap on CI). CI enforces a floor of 60%, set below both measurements to leave headroom rather than to assert a target. Coverage measures which lines the suite executes, not how well it asserts.
 
-Lint uses ruff with rules `E`, `F`, `W` at line length 140 ([backend/pyproject.toml](backend/pyproject.toml)). `ruff format --check` is **not** a gate and does not currently pass — it would reformat 45 of 58 backend files, which is unrelated churn rather than a correctness fix. Import sorting (`I`) is off for the same reason.
+Lint uses ruff with rules `E`, `F`, `W` at line length 140 ([backend/pyproject.toml](backend/pyproject.toml)). `ruff format --check` is **not** a gate and does not currently pass — it would reformat 52 of 69 backend files, which is unrelated churn rather than a correctness fix. Import sorting (`I`) is off for the same reason.
 
 **Frontend:**
 

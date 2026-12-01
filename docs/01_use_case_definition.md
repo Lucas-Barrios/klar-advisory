@@ -1,4 +1,7 @@
 # Use Case Definition
+
+> **Historical (June 2026).** This document describes the original consumer-era build (Latin American students, three pathways, paid kit). The current model is B2B2C and Ausbildung-only: see [11_b2b2c_business_model.md](11_b2b2c_business_model.md) and, for compliance, [12_b2b2c_compliance_amendment.md](12_b2b2c_compliance_amendment.md).
+
 ## Klar — Germany Readiness Diagnostic Agent
 ### AI Adoption Opportunity Project · June 2026
 **Student:** Lucas Barrios

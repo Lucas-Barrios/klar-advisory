@@ -867,7 +867,7 @@ function NarrowAdminLayout({
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '32px 16px 48px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px' }}>
           <div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F4F6F8', letterSpacing: '-0.02em' }}>{greeting}, Cleo 👋</h1>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F4F6F8', letterSpacing: '-0.02em' }}>{greeting}</h1>
             <p style={{ fontSize: '0.875rem', color: '#8E9BA7', marginTop: '4px' }}>{dateStr}</p>
           </div>
           <button onClick={clearAdminSession} className="glass" style={{ borderRadius: 4, padding: '8px 16px', fontSize: '0.875rem', color: '#8E9BA7', cursor: 'pointer', minHeight: '44px', border: 'none' }}>
@@ -1161,7 +1161,7 @@ export default function AdminPage() {
         flexWrap: 'wrap',
       }}>
         <div style={{ marginRight: 'auto' }}>
-          <span style={{ fontSize: '1rem', fontWeight: 700, color: '#F4F6F8' }}>{greeting}, Cleo 👋</span>
+          <span style={{ fontSize: '1rem', fontWeight: 700, color: '#F4F6F8' }}>{greeting}</span>
           <span style={{ fontSize: '0.8125rem', color: '#8E9BA7', marginLeft: '12px' }}>{dateStr}</span>
         </div>
         {/* Inline stats */}

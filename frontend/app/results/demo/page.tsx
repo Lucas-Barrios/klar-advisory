@@ -157,7 +157,7 @@ const demoRoadmap: RoadmapStep[] = [
     action_items: [
       'Research accommodation in your target city',
       'Open a German bank account (N26 or Deutsche Bank) online',
-      'Join Facebook groups and communities for Latin Americans in Germany',
+      'Join online communities of international trainees in Germany',
     ],
   },
 ]

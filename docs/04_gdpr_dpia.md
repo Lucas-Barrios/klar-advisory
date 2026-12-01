@@ -1,4 +1,7 @@
 # GDPR — Data Protection Impact Assessment (DPIA)
+
+> **Amended (December 2026).** Still the baseline for UC-01. The B2B2C redesign adds the employer shortlist (Annex III point 4(a)) and a separate introductions consent; read together with [12_b2b2c_compliance_amendment.md](12_b2b2c_compliance_amendment.md).
+
 ## Klar · Germany Readiness Diagnostic Agent (UC-01)
 ### Regulation (EU) 2016/679, Article 35 · June 2026
 
