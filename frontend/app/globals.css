@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0A0E1A;
-  --bg2: #0F141F;
-  --bg3: #1A2030;
-  --accent: #0D9488;
-  --accent-light: #14B8A6;
-  --accent-dim: rgba(13, 148, 136, 0.12);
-  --text: #F4F4F2;
-  --text2: #9C9B95;
-  --text3: #6B6A65;
+  /* App screens sit on the board (see Klar brand block below). */
+  --bg: #1B2229;
+  --bg2: #232D36;
+  --bg3: #2A343E;
+  --accent: #FFC20E;
+  --accent-light: #FFD34D;
+  --accent-dim: rgba(255, 194, 14, 0.12);
+  --text: #F4F6F8;
+  --text2: #A9B6C1;
+  --text3: #8E9BA7;
   --border: rgba(255, 255, 255, 0.08);
-  --red: #DC2626;
-  --amber: #D97706;
+  --red: #F87171;
+  --amber: #F59E57;
 }
 
 * {
@@ -20,14 +21,26 @@
 }
 
 body {
-  background: #0A0E1A;
-  color: #F9FAFB;
+  background: #1B2229;
+  color: #F4F6F8;
   font-family: var(--font-text), "Atkinson Hyperlegible", system-ui, sans-serif;
 }
 
 ::selection {
   background: var(--accent);
-  color: white;
+  color: #0D2440;
+}
+
+/* Headings everywhere use the display face; inline sizes still apply. */
+h1, h2 {
+  font-family: var(--font-display), "Arial Narrow", sans-serif;
+  font-variation-settings: "opsz" 72;
+  letter-spacing: 0 !important;
+}
+
+/* App-wide focus ring on the board. */
+@layer base {
+  :focus-visible { outline: 3px solid #8DB8FF; outline-offset: 2px; }
 }
 
 .gradient-text {
@@ -138,7 +151,7 @@ body {
   transition: color 0.15s ease;
 }
 .nav-admin:hover {
-  color: #F9FAFB;
+  color: #F4F6F8;
 }
 
 .cta-button {
@@ -229,7 +242,7 @@ body {
   .k-light { background: var(--k-ground); color: var(--k-ink); font-size: 17px; line-height: 1.6; }
   .k-dark { background: var(--k-board); color: var(--k-flap-ink); }
   .k-light a { color: inherit; }
-  .k-light :focus-visible { outline: 3px solid var(--k-focus); outline-offset: 2px; }
+  .k-light :focus-visible, .k-light:focus-visible { outline: 3px solid var(--k-focus); outline-offset: 2px; }
   .k-dark :focus-visible, .k-light .k-dark :focus-visible { outline: 3px solid var(--k-focus-dark); outline-offset: 2px; }
 
   .k-display {

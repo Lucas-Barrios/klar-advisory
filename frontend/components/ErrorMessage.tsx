@@ -16,15 +16,15 @@ export default function ErrorMessage({ message, onDismiss, onRetry }: ErrorMessa
         display: 'flex',
         alignItems: 'flex-start',
         gap: '10px',
-        background: 'rgba(245,158,11,0.1)',
-        border: '1px solid rgba(245,158,11,0.3)',
+        background: 'rgba(245,158,87,0.1)',
+        border: '1px solid rgba(245,158,87,0.3)',
         borderRadius: '12px',
         padding: '12px 14px',
         fontSize: '13px',
-        color: '#FCD34D',
+        color: '#F59E57',
       }}
     >
-      <AlertTriangle size={15} color="#F59E0B" style={{ flexShrink: 0, marginTop: '1px' }} />
+      <AlertTriangle size={15} color="#F59E57" style={{ flexShrink: 0, marginTop: '1px' }} />
       <span style={{ flex: 1, lineHeight: 1.5 }}>{message}</span>
       {(onRetry || onDismiss) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
@@ -32,10 +32,10 @@ export default function ErrorMessage({ message, onDismiss, onRetry }: ErrorMessa
             <button
               onClick={onRetry}
               style={{
-                background: 'rgba(245,158,11,0.15)',
-                border: '1px solid rgba(245,158,11,0.35)',
+                background: 'rgba(245,158,87,0.15)',
+                border: '1px solid rgba(245,158,87,0.35)',
                 borderRadius: '6px',
-                color: '#F59E0B',
+                color: '#F59E57',
                 cursor: 'pointer',
                 fontSize: '12px',
                 fontWeight: 600,
@@ -53,7 +53,7 @@ export default function ErrorMessage({ message, onDismiss, onRetry }: ErrorMessa
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#9CA3AF',
+                color: '#A9B6C1',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',

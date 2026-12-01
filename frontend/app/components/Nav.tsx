@@ -17,8 +17,10 @@ export default function Nav() {
   const [open, setOpen] = useState(false)
   const light = LIGHT_ROUTES.has(pathname)
   const onHome = pathname === '/'
+  // Company portal and admin are tools, not marketing: logo and language only.
+  const toolRoute = pathname.startsWith('/portal') || pathname.startsWith('/admin')
   // No 'start your check' button while you're already doing it.
-  const showCta = !pathname.startsWith('/diagnostic')
+  const showCta = !toolRoute && !pathname.startsWith('/diagnostic')
 
   useEffect(() => setOpen(false), [pathname])
 
@@ -44,41 +46,49 @@ export default function Nav() {
           <KlarLogo size="lg" />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
-          {links.map((l) => (
-            <Link key={l.label} href={l.href} className="font-bold no-underline hover:underline">
-              {l.label}
-            </Link>
-          ))}
+        {toolRoute ? (
           <LanguageToggle />
-          {showCta && (
-            <Link href="/diagnostic" className="k-btn k-btn-primary">
-              {c.cta}
-            </Link>
-          )}
-        </nav>
+        ) : (
+          <>
+            <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
+              {links.map((l) => (
+                <Link key={l.label} href={l.href} className="font-bold no-underline hover:underline">
+                  {l.label}
+                </Link>
+              ))}
+              <LanguageToggle />
+              {showCta && (
+                <Link href="/diagnostic" className="k-btn k-btn-primary">
+                  {c.cta}
+                </Link>
+              )}
+            </nav>
 
-        <div className="flex items-center gap-2 lg:hidden">
-          <LanguageToggle />
-          <button
-            type="button"
-            className="k-btn k-btn-secondary"
-            style={{ minHeight: 44, padding: '0 14px' }}
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            onClick={() => setOpen((o) => !o)}
-          >
-            {open ? c.close : c.menu}
-          </button>
-        </div>
+            <div className="flex items-center gap-2 lg:hidden">
+              <LanguageToggle />
+              <button
+                type="button"
+                className="k-btn k-btn-secondary"
+                style={{ minHeight: 44, padding: '0 14px' }}
+                aria-expanded={open}
+                aria-controls="mobile-menu"
+                onClick={() => setOpen((o) => !o)}
+              >
+                {open ? c.close : c.menu}
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
-      {open && (
+      {open && !toolRoute && (
         <nav
           id="mobile-menu"
           aria-label="Mobile"
           className="flex flex-col gap-1 px-4 pb-5 lg:hidden"
-          style={{ borderTop: `1px solid ${light ? 'var(--k-hairline)' : 'var(--k-board-line)'}` }}
+          style={{
+            borderTop: `1px solid ${light ? 'var(--k-hairline)' : 'var(--k-board-line)'}`,
+          }}
         >
           {links.map((l) => (
             <Link

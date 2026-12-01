@@ -17,7 +17,7 @@ export default function Error({
   return (
     <div style={{
       minHeight: '100vh',
-      background: '#0A0E1A',
+      background: '#1B2229',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -25,17 +25,17 @@ export default function Error({
       textAlign: 'center',
       padding: '24px'
     }}>
-      <div style={{ marginBottom: '16px' }}><Zap size={64} color="#D97706" /></div>
+      <div style={{ marginBottom: '16px' }}><Zap size={64} color="#F59E57" /></div>
       <h1 style={{
         fontSize: '32px',
         fontWeight: 700,
-        color: '#F9FAFB',
+        color: '#F4F6F8',
         letterSpacing: '-0.02em',
         margin: 0
       }}>Something went wrong</h1>
       <p style={{
         fontSize: '16px',
-        color: '#9CA3AF',
+        color: '#A9B6C1',
         marginTop: '12px',
         marginBottom: '32px',
         maxWidth: '400px'
@@ -49,9 +49,9 @@ export default function Error({
           style={{
             background: 'rgba(255,255,255,0.04)',
             border: '1px solid rgba(255,255,255,0.08)',
-            color: '#F9FAFB',
+            color: '#F4F6F8',
             padding: '10px 24px',
-            borderRadius: '9999px',
+            borderRadius: 4,
             cursor: 'pointer',
             fontSize: '14px'
           }}
@@ -60,9 +60,9 @@ export default function Error({
         </button>
         <Link href="/" style={{
           background: 'var(--accent)',
-          color: 'white',
+          color: '#0D2440',
           padding: '10px 24px',
-          borderRadius: '9999px',
+          borderRadius: 4,
           fontWeight: 600,
           textDecoration: 'none',
           fontSize: '14px'

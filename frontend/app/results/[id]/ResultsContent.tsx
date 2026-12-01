@@ -63,10 +63,10 @@ function studentDisplayName(diagnostic: Diagnostic): string {
 }
 
 function scoreColor(score: number): string {
-  if (score < 40) return '#EF4444'
-  if (score < 60) return '#F59E0B'
-  if (score < 80) return '#3B82F6'
-  return '#0D9488'
+  if (score < 40) return '#F87171'
+  if (score < 60) return '#F59E57'
+  if (score < 80) return '#8DB8FF'
+  return '#FFC20E'
 }
 
 function ScoreTierIcon({ score }: { score: number }) {
@@ -109,7 +109,7 @@ export default function ResultsContent({
     return (
       <div style={{
         minHeight: '100vh',
-        background: '#0A0E1A',
+        background: '#1B2229',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -118,13 +118,13 @@ export default function ResultsContent({
         padding: '24px'
       }}>
         <div style={{ marginBottom: '16px' }}>
-          <Rocket size={48} color="#6B7280" />
+          <Rocket size={48} color="#8E9BA7" />
         </div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F9FAFB', margin: 0 }}>
+        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
           Diagnostic not found
         </h2>
         <p style={{
-          color: '#9CA3AF',
+          color: '#A9B6C1',
           marginTop: '12px',
           marginBottom: '8px',
           maxWidth: '360px',
@@ -132,14 +132,14 @@ export default function ResultsContent({
         }}>
           This diagnostic ID does not exist or has not been submitted yet.
         </p>
-        <p style={{ color: '#6B7280', fontSize: '12px', marginBottom: '32px', fontFamily: 'monospace' }}>
+        <p style={{ color: '#8E9BA7', fontSize: '12px', marginBottom: '32px', fontFamily: 'monospace' }}>
           ID: {id}
         </p>
         <a href="/diagnostic" style={{
           background: 'var(--accent)',
-          color: 'white',
+          color: '#0D2440',
           padding: '12px 28px',
-          borderRadius: '9999px',
+          borderRadius: 4,
           fontWeight: 600,
           textDecoration: 'none',
           fontSize: '15px'
@@ -154,7 +154,7 @@ export default function ResultsContent({
     return (
       <div
         className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#0A0E1A' }}
+        style={{ background: '#1B2229' }}
       >
         <div className="text-center" style={{ maxWidth: '420px' }}>
           <div
@@ -164,7 +164,7 @@ export default function ResultsContent({
               height: '80px',
               borderRadius: '9999px',
               background: 'var(--accent-dim)',
-              border: '1px solid rgba(13,148,136,0.3)',
+              border: '1px solid rgba(255,194,14,0.3)',
             }}
           >
             <span style={{ color: 'var(--accent)', fontSize: '1.875rem' }}>✓</span>
@@ -174,7 +174,7 @@ export default function ResultsContent({
             className="font-bold"
             style={{
               fontSize: '1.875rem',
-              color: '#F9FAFB',
+              color: '#F4F6F8',
               letterSpacing: '-0.02em',
               marginTop: '24px',
             }}
@@ -184,10 +184,10 @@ export default function ResultsContent({
 
           <p
             className="mt-4 leading-relaxed"
-            style={{ color: '#9CA3AF', fontSize: '0.9375rem', maxWidth: '420px' }}
+            style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}
           >
             {r.pendingBody}{' '}
-            <span style={{ color: '#F9FAFB', fontWeight: 500 }}>
+            <span style={{ color: '#F4F6F8', fontWeight: 500 }}>
               {diagnostic.students?.email}
             </span>{' '}
             {r.pendingBody2}
@@ -195,7 +195,7 @@ export default function ResultsContent({
 
           <div
             className="inline-block glass rounded-full mt-8"
-            style={{ padding: '8px 16px', fontSize: '0.75rem', color: '#6B7280' }}
+            style={{ padding: '8px 16px', fontSize: '0.75rem', color: '#8E9BA7' }}
           >
             ID: {id}
           </div>
@@ -218,7 +218,7 @@ export default function ResultsContent({
     return (
       <div
         className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#0A0E1A' }}
+        style={{ background: '#1B2229' }}
       >
         <div className="text-center" style={{ maxWidth: '420px' }}>
           <div
@@ -227,18 +227,18 @@ export default function ResultsContent({
               width: '80px',
               height: '80px',
               borderRadius: '9999px',
-              background: 'rgba(217,119,6,0.1)',
-              border: '1px solid rgba(217,119,6,0.3)',
+              background: 'rgba(245,158,87,0.1)',
+              border: '1px solid rgba(245,158,87,0.3)',
             }}
           >
-            <span style={{ color: '#D97706', fontSize: '1.875rem' }}>!</span>
+            <span style={{ color: '#F59E57', fontSize: '1.875rem' }}>!</span>
           </div>
 
           <h1
             className="font-bold"
             style={{
               fontSize: '1.875rem',
-              color: '#F9FAFB',
+              color: '#F4F6F8',
               letterSpacing: '-0.02em',
               marginTop: '24px',
             }}
@@ -248,14 +248,14 @@ export default function ResultsContent({
 
           <p
             className="mt-4 leading-relaxed"
-            style={{ color: '#9CA3AF', fontSize: '0.9375rem', maxWidth: '420px' }}
+            style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}
           >
             This diagnostic was reviewed and cannot be released as a completed report.
           </p>
 
           <div
             className="inline-block glass rounded-full mt-8"
-            style={{ padding: '8px 16px', fontSize: '0.75rem', color: '#6B7280' }}
+            style={{ padding: '8px 16px', fontSize: '0.75rem', color: '#8E9BA7' }}
           >
             ID: {id}
           </div>
@@ -274,16 +274,16 @@ export default function ResultsContent({
   const dashOffset = circumference * (1 - score / 100)
 
   return (
-    <div style={{ background: '#0A0E1A', minHeight: '100vh' }}>
+    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
       <div className="max-w-3xl mx-auto px-4 py-16">
 
         {/* Section 1 — Hero score */}
         <div style={{
-          background: 'radial-gradient(circle at 50% 0%, rgba(13,148,136,0.07) 0%, transparent 55%)',
+          background: 'radial-gradient(circle at 50% 0%, rgba(255,194,14,0.07) 0%, transparent 55%)',
           padding: '40px 0',
         }}>
         <div className="text-center animate-fade-up" style={{ paddingBottom: '64px' }}>
-          <p className="animate-fade-up" style={{ color: '#9CA3AF', fontSize: '1.125rem' }}>
+          <p className="animate-fade-up" style={{ color: '#A9B6C1', fontSize: '1.125rem' }}>
             {r.greeting} {displayName.split(' ')[0]}.
           </p>
 
@@ -291,11 +291,11 @@ export default function ResultsContent({
             <svg width="180" height="180" viewBox="0 0 120 120">
               <defs>
                 <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#14B8A6" />
-                  <stop offset="100%" stopColor="#0D9488" />
+                  <stop offset="0%" stopColor="#FFC20E" />
+                  <stop offset="100%" stopColor="#FFC20E" />
                 </linearGradient>
               </defs>
-              <circle cx="60" cy="60" r="54" fill="none" stroke="#1A2030" strokeWidth="8" />
+              <circle cx="60" cy="60" r="54" fill="none" stroke="#232D36" strokeWidth="8" />
               <circle
                 cx="60"
                 cy="60"
@@ -313,7 +313,7 @@ export default function ResultsContent({
                 y="56"
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fill="#F9FAFB"
+                fill="#F4F6F8"
                 fontSize="22"
                 fontWeight="700"
                 fontFamily="system-ui"
@@ -325,7 +325,7 @@ export default function ResultsContent({
                 y="74"
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fill="#9CA3AF"
+                fill="#A9B6C1"
                 fontSize="11"
                 fontFamily="system-ui"
               >
@@ -341,7 +341,7 @@ export default function ResultsContent({
             <p className="font-bold text-2xl mt-2" style={{ color, letterSpacing: '-0.02em' }}>
               {label}
             </p>
-            <p className="text-sm mt-1" style={{ color: '#9CA3AF' }}>
+            <p className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
               {sub}
             </p>
           </div>
@@ -349,7 +349,7 @@ export default function ResultsContent({
           {diagnostic.summary && (
             <p
               className="mx-auto mt-6 leading-relaxed animate-fade-up delay-3"
-              style={{ color: '#9CA3AF', fontSize: '1.0625rem', maxWidth: '560px' }}
+              style={{ color: '#A9B6C1', fontSize: '1.0625rem', maxWidth: '560px' }}
             >
               {diagnostic.summary}
             </p>
@@ -366,9 +366,9 @@ export default function ResultsContent({
                 alignItems: 'center',
                 gap: '8px',
                 background: 'var(--accent)',
-                color: 'white',
+                color: '#0D2440',
                 padding: '12px 28px',
-                borderRadius: '9999px',
+                borderRadius: 4,
                 fontWeight: 600,
                 textDecoration: 'none',
                 fontSize: '14px',
@@ -383,9 +383,9 @@ export default function ResultsContent({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  background: 'rgba(217,119,6,0.12)',
-                  border: '1px solid rgba(217,119,6,0.35)',
-                  color: '#D97706',
+                  background: 'rgba(245,158,87,0.12)',
+                  border: '1px solid rgba(245,158,87,0.35)',
+                  color: '#F59E57',
                   padding: '12px 28px',
                   borderRadius: '9999px',
                   fontWeight: 600,
@@ -414,7 +414,7 @@ export default function ResultsContent({
           <div style={{ paddingBottom: '64px' }}>
             <h2
               className="font-bold mb-8 animate-fade-up delay-2"
-              style={{ fontSize: '1.5rem', color: '#F9FAFB', letterSpacing: '-0.02em' }}
+              style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
             >
               {r.yourScores}
             </h2>
@@ -441,12 +441,12 @@ export default function ResultsContent({
                     >
                       {val}
                     </div>
-                    <div className="text-sm mt-1" style={{ color: '#9CA3AF' }}>
+                    <div className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
                       {dimLabel}
                     </div>
                     <div
                       className="rounded-full overflow-hidden mt-3"
-                      style={{ height: '6px', background: '#1A2030' }}
+                      style={{ height: '6px', background: '#232D36' }}
                     >
                       <div
                         style={
@@ -474,11 +474,11 @@ export default function ResultsContent({
           <div style={{ paddingBottom: '64px' }}>
             <h2
               className="font-bold mb-2 animate-fade-up"
-              style={{ fontSize: '1.5rem', color: '#F9FAFB', letterSpacing: '-0.02em' }}
+              style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
             >
               {r.yourRoadmap}
             </h2>
-            <p className="mb-8 animate-fade-up" style={{ color: '#9CA3AF' }}>
+            <p className="mb-8 animate-fade-up" style={{ color: '#A9B6C1' }}>
               {r.roadmapSub}
             </p>
 
@@ -497,7 +497,7 @@ export default function ResultsContent({
                         top: '28px',
                         bottom: 0,
                         width: '2px',
-                        background: '#1A2030',
+                        background: '#232D36',
                       }}
                     />
                   )}
@@ -512,7 +512,7 @@ export default function ResultsContent({
                       height: '24px',
                       borderRadius: '9999px',
                       background: 'var(--accent)',
-                      color: 'white',
+                      color: '#0D2440',
                       fontSize: '0.65rem',
                     }}
                   >
@@ -522,19 +522,19 @@ export default function ResultsContent({
                   <div className="glass rounded-xl" style={{ padding: '20px' }}>
                     <div
                       className="uppercase tracking-wider"
-                      style={{ fontSize: '0.6875rem', color: '#6B7280', marginBottom: '4px' }}
+                      style={{ fontSize: '0.6875rem', color: '#8E9BA7', marginBottom: '4px' }}
                     >
                       Month {step.month}
                     </div>
                     <h3
                       className="font-semibold"
-                      style={{ color: '#F9FAFB', fontSize: '1.0625rem' }}
+                      style={{ color: '#F4F6F8', fontSize: '1.0625rem' }}
                     >
                       {step.title}
                     </h3>
                     <p
                       className="mt-2 leading-relaxed"
-                      style={{ color: '#9CA3AF', fontSize: '0.9375rem' }}
+                      style={{ color: '#A9B6C1', fontSize: '0.9375rem' }}
                     >
                       {step.description}
                     </p>
@@ -544,7 +544,7 @@ export default function ResultsContent({
                           <li
                             key={j}
                             className="flex gap-2 text-sm"
-                            style={{ color: '#9CA3AF' }}
+                            style={{ color: '#A9B6C1' }}
                           >
                             <span
                               style={{
@@ -573,14 +573,14 @@ export default function ResultsContent({
           <div style={{ paddingBottom: '64px' }}>
             <h2
               className="font-bold mb-8 animate-fade-up"
-              style={{ fontSize: '1.5rem', color: '#F9FAFB', letterSpacing: '-0.02em' }}
+              style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
             >
               {r.recommended}
             </h2>
             <p
               style={{
                 fontSize: '0.8125rem',
-                color: '#6B7280',
+                color: '#8E9BA7',
                 marginBottom: '20px',
                 lineHeight: 1.6,
               }}
@@ -599,18 +599,18 @@ export default function ResultsContent({
                     style={{
                       background: 'var(--accent-dim)',
                       color: 'var(--accent-light)',
-                      border: '1px solid rgba(13,148,136,0.2)',
+                      border: '1px solid rgba(255,194,14,0.2)',
                       padding: '3px 12px',
                     }}
                   >
                     {rec.type}
                   </span>
-                  <h3 className="font-semibold" style={{ color: '#F9FAFB', fontSize: '1rem' }}>
+                  <h3 className="font-semibold" style={{ color: '#F4F6F8', fontSize: '1rem' }}>
                     {rec.name}
                   </h3>
                   <p
                     className="mt-2 leading-relaxed flex-1"
-                    style={{ color: '#9CA3AF', fontSize: '0.875rem' }}
+                    style={{ color: '#A9B6C1', fontSize: '0.875rem' }}
                   >
                     {rec.description}
                   </p>
@@ -638,11 +638,11 @@ export default function ResultsContent({
         >
           <h2
             className="font-bold"
-            style={{ fontSize: '1.5rem', color: '#F9FAFB', letterSpacing: '-0.02em' }}
+            style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
           >
             {r.ctaTitle}
           </h2>
-          <p className="mt-2 mb-6" style={{ color: '#9CA3AF' }}>
+          <p className="mt-2 mb-6" style={{ color: '#A9B6C1' }}>
             {diagnostic.next_step_message ?? r.ctaBody}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -651,10 +651,10 @@ export default function ResultsContent({
               href="https://cal.com/lucas-barrios-qlrx5k/free-15-min-germany-pathway-consultation"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold rounded-full transition-all cta-button"
+              className="font-semibold rounded transition-all cta-button"
               style={{
                 background: 'var(--accent)',
-                color: 'white',
+                color: '#0D2440',
                 padding: '12px 24px',
                 textDecoration: 'none',
               }}
@@ -670,7 +670,7 @@ export default function ResultsContent({
 
         <p
           className="text-xs text-center mt-8 pb-8"
-          style={{ color: '#6B7280' }}
+          style={{ color: '#8E9BA7' }}
         >
           {r.disclaimer}
         </p>

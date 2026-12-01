@@ -1,19 +1,22 @@
 'use client'
 
 // Small shared primitives for the employer portal and pipeline console, in the
-// same dark visual language as the rest of Klar.
+// board (dark) side of the Klar brand system.
 
 import type { CSSProperties, ReactNode } from 'react'
 
 export const colors = {
-  bg: '#0A0E1A',
-  text: '#F9FAFB',
-  muted: '#9CA3AF',
-  faint: '#6B7280',
+  bg: '#1B2229',
+  text: '#F4F6F8',
+  muted: '#A9B6C1',
+  faint: '#8E9BA7',
   border: 'rgba(255,255,255,0.08)',
-  blue: '#2563EB',
-  blueLight: '#60A5FA',
+  blue: '#8DB8FF',
+  blueLight: '#8DB8FF',
   teal: 'var(--accent)',
+  signal: '#FFC20E',
+  ink: '#0D2440',
+  line: '#2E3842',
   danger: '#F87171',
 }
 
@@ -31,7 +34,7 @@ export function Card({ children, style }: { children: ReactNode; style?: CSSProp
       style={{
         background: 'rgba(255,255,255,0.03)',
         border: `1px solid ${colors.border}`,
-        borderRadius: 16,
+        borderRadius: 12,
         padding: 20,
         ...style,
       }}
@@ -42,15 +45,15 @@ export function Card({ children, style }: { children: ReactNode; style?: CSSProp
 }
 
 export function H1({ children }: { children: ReactNode }) {
-  return <h1 style={{ fontSize: '1.875rem', fontWeight: 700, color: colors.text, margin: '0 0 6px', letterSpacing: '-0.02em' }}>{children}</h1>
+  return <h1 style={{ fontSize: '2.75rem', fontWeight: 800, lineHeight: 1, color: colors.text, margin: '0 0 8px' }}>{children}</h1>
 }
 
 export function H2({ children }: { children: ReactNode }) {
-  return <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: colors.text, margin: '0 0 12px' }}>{children}</h2>
+  return <h2 style={{ fontSize: '1.625rem', fontWeight: 800, lineHeight: 1.05, color: colors.text, margin: '0 0 12px' }}>{children}</h2>
 }
 
 export function Muted({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return <p style={{ color: colors.muted, fontSize: '0.875rem', lineHeight: 1.6, margin: 0, ...style }}>{children}</p>
+  return <p style={{ color: colors.muted, fontSize: '1rem', lineHeight: 1.6, margin: 0, ...style }}>{children}</p>
 }
 
 export function Button({
@@ -67,9 +70,9 @@ export function Button({
   type?: 'button' | 'submit'
 }) {
   const styles: Record<string, CSSProperties> = {
-    primary: { background: colors.blue, color: '#fff', border: 'none' },
-    ghost: { background: 'transparent', color: colors.muted, border: `1px solid rgba(255,255,255,0.15)` },
-    danger: { background: 'transparent', color: colors.danger, border: '1px solid rgba(248,113,113,0.35)' },
+    primary: { background: colors.signal, color: colors.ink, border: '2px solid transparent' },
+    ghost: { background: 'transparent', color: colors.text, border: `2px solid ${colors.line}` },
+    danger: { background: 'transparent', color: colors.danger, border: '2px solid rgba(248,113,113,0.45)' },
   }
   return (
     <button
@@ -78,12 +81,13 @@ export function Button({
       disabled={disabled}
       style={{
         ...styles[variant],
-        padding: '8px 16px',
-        borderRadius: 9999,
-        fontWeight: 600,
-        fontSize: '0.8125rem',
+        ...(disabled ? { background: '#2E3842', color: '#8E9BA7', borderColor: 'transparent' } : {}),
+        minHeight: 40,
+        padding: '0 16px',
+        borderRadius: 4,
+        fontWeight: 700,
+        fontSize: '0.9375rem',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
         whiteSpace: 'nowrap',
       }}
     >
@@ -93,18 +97,19 @@ export function Button({
 }
 
 export const inputStyle: CSSProperties = {
-  background: 'rgba(255,255,255,0.05)',
-  border: `1px solid rgba(255,255,255,0.12)`,
-  borderRadius: 10,
+  background: '#232D36',
+  border: '1px solid #2E3842',
+  borderRadius: 4,
   color: colors.text,
-  padding: '9px 12px',
-  fontSize: '0.875rem',
+  minHeight: 44,
+  padding: '0 12px',
+  fontSize: '1rem',
   width: '100%',
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label style={{ display: 'grid', gap: 6, fontSize: '0.75rem', color: colors.muted, fontWeight: 600 }}>
+    <label style={{ display: 'grid', gap: 6, fontSize: '0.9375rem', color: colors.muted, fontWeight: 700 }}>
       {label}
       {children}
     </label>
@@ -112,28 +117,28 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  proposed: '#9CA3AF',
-  shared: '#60A5FA',
-  interested: '#A78BFA',
-  interviewing: '#F59E0B',
-  contract_signed: '#34D399',
-  visa_granted: '#34D399',
-  started: '#10B981',
-  probation_passed: '#059669',
+  proposed: '#A9B6C1',
+  shared: '#8DB8FF',
+  interested: '#8DB8FF',
+  interviewing: '#F59E57',
+  contract_signed: '#4CC38A',
+  visa_granted: '#4CC38A',
+  started: '#4CC38A',
+  probation_passed: '#FFC20E',
   declined: '#F87171',
-  closed: '#6B7280',
-  due: '#F59E0B',
-  invoiced: '#60A5FA',
-  paid: '#10B981',
-  waived: '#6B7280',
+  closed: '#8E9BA7',
+  due: '#F59E57',
+  invoiced: '#8DB8FF',
+  paid: '#4CC38A',
+  waived: '#8E9BA7',
 }
 
 export function StatusPill({ status }: { status: string }) {
-  const c = STATUS_COLORS[status] ?? '#9CA3AF'
+  const c = STATUS_COLORS[status] ?? '#A9B6C1'
   return (
     <span
       style={{
-        fontSize: '0.6875rem',
+        fontSize: '0.75rem',
         fontWeight: 700,
         color: c,
         border: `1px solid ${c}55`,

@@ -43,7 +43,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${display.variable} ${text.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col" style={{ background: '#0A0E1A', color: '#F9FAFB' }}>
+      <body className="min-h-full flex flex-col" style={{ background: '#1B2229', color: '#F4F6F8' }}>
         <LanguageProvider>
           <Nav />
           <main className="flex-1">{children}</main>

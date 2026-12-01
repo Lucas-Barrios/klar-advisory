@@ -418,7 +418,7 @@ export default function DiagnosticPage() {
     return (
       <div
         className="min-h-screen flex flex-col items-center justify-center px-4"
-        style={{ background: '#0A0E1A' }}
+        style={{ background: '#1B2229' }}
       >
         <div className="pulsing-logo font-bold text-3xl mb-8" style={{ letterSpacing: '-0.03em', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <KlarLogo size="xl" />
@@ -453,7 +453,7 @@ export default function DiagnosticPage() {
   return (
     <div
       className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: '#0A0E1A' }}
+      style={{ background: '#1B2229' }}
     >
       {/* Progress bar */}
       <div
@@ -501,11 +501,11 @@ export default function DiagnosticPage() {
             }}
             style={{
               background: 'var(--accent-dim)',
-              border: '1px solid rgba(13,148,136,0.4)',
+              border: '1px solid rgba(255,194,14,0.4)',
               color: 'var(--accent-light)',
               fontSize: '12px',
               padding: '6px 14px',
-              borderRadius: '9999px',
+              borderRadius: 4,
               cursor: 'pointer',
               fontFamily: 'inherit',
             }}
@@ -532,11 +532,11 @@ export default function DiagnosticPage() {
             }}
             style={{
               background: 'var(--accent-dim)',
-              border: '1px solid rgba(13,148,136,0.4)',
+              border: '1px solid rgba(255,194,14,0.4)',
               color: 'var(--accent-light)',
               fontSize: '12px',
               padding: '6px 14px',
-              borderRadius: '9999px',
+              borderRadius: 4,
               cursor: 'pointer',
               fontFamily: 'inherit',
             }}
@@ -553,13 +553,13 @@ export default function DiagnosticPage() {
         >
           {/* AI disclosure — shown on first question only */}
           {currentQ === 0 && (
-            <p className="text-xs mb-6" style={{ color: '#6B7280', maxWidth: '560px', lineHeight: 1.5 }}>
+            <p className="text-xs mb-6" style={{ color: '#8E9BA7', maxWidth: '560px', lineHeight: 1.5 }}>
               {f.aiDisclosure}
             </p>
           )}
 
           {/* Counter */}
-          <p className="text-sm mb-4" style={{ color: '#6B7280' }}>
+          <p className="text-sm mb-4" style={{ color: '#8E9BA7' }}>
             {currentQ + 1} / {questions.length}
           </p>
 
@@ -569,7 +569,7 @@ export default function DiagnosticPage() {
             style={{
               fontSize: 'clamp(1.75rem, 5vw, 2.75rem)',
               letterSpacing: '-0.02em',
-              color: '#F9FAFB',
+              color: '#F4F6F8',
               lineHeight: 1.15,
             }}
           >
@@ -578,7 +578,7 @@ export default function DiagnosticPage() {
 
           {/* Hint */}
           {question.hint && (
-            <p className="mb-6 text-sm" style={{ color: '#6B7280' }}>
+            <p className="mb-6 text-sm" style={{ color: '#8E9BA7' }}>
               {question.hint}
             </p>
           )}
@@ -596,8 +596,8 @@ export default function DiagnosticPage() {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  borderBottom: '2px solid #1A2030',
-                  color: '#F9FAFB',
+                  borderBottom: '2px solid #232D36',
+                  color: '#F4F6F8',
                   fontSize: '1.5rem',
                   padding: '12px 0',
                   width: '100%',
@@ -607,18 +607,18 @@ export default function DiagnosticPage() {
                   display: 'block',
                 }}
                 onFocus={(e) => (e.target.style.borderBottomColor = 'var(--accent)')}
-                onBlur={(e) => (e.target.style.borderBottomColor = '#1A2030')}
+                onBlur={(e) => (e.target.style.borderBottomColor = '#232D36')}
               />
-              <style>{`input::placeholder { color: #4B5563; }`}</style>
+              <style>{`input::placeholder { color: #6E7C88; }`}</style>
               {question.id === 'email' && textInput.includes('@') && textInput.includes('.') && (
                 <div style={{
                   marginTop: '12px',
                   padding: '10px 16px',
                   background: 'var(--accent-dim)',
-                  border: '1px solid rgba(13,148,136,0.25)',
+                  border: '1px solid rgba(255,194,14,0.25)',
                   borderRadius: '8px',
                   fontSize: '13px',
-                  color: '#5EEAD4',
+                  color: '#FFD34D',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
@@ -628,7 +628,7 @@ export default function DiagnosticPage() {
                   <span>We&apos;ll send your results to <strong>{textInput}</strong></span>
                 </div>
               )}
-              <p className="mt-3 text-xs" style={{ color: '#6B7280' }}>
+              <p className="mt-3 text-xs" style={{ color: '#8E9BA7' }}>
                 {f.pressEnter}
               </p>
             </div>
@@ -668,7 +668,7 @@ export default function DiagnosticPage() {
                     onMouseEnter={(e) => {
                       if (!isSelected) {
                         const el = e.currentTarget as HTMLButtonElement
-                        el.style.borderColor = 'rgba(13,148,136,0.5)'
+                        el.style.borderColor = 'rgba(255,194,14,0.5)'
                         el.style.background = 'var(--bg3)'
                       }
                     }}
@@ -684,11 +684,11 @@ export default function DiagnosticPage() {
                       <OptionIcon questionId={question.id} value={opt.value} />
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div className="font-semibold" style={{ color: '#F9FAFB' }}>
+                      <div className="font-semibold" style={{ color: '#F4F6F8' }}>
                         {opt.label}
                       </div>
                       {opt.description && (
-                        <div className="text-sm mt-0.5" style={{ color: '#9CA3AF' }}>
+                        <div className="text-sm mt-0.5" style={{ color: '#A9B6C1' }}>
                           {opt.description}
                         </div>
                       )}
@@ -713,14 +713,14 @@ export default function DiagnosticPage() {
               border: '1px solid var(--border)',
               borderRadius: '8px',
               fontSize: '13px',
-              color: '#9CA3AF',
+              color: '#A9B6C1',
               maxWidth: '560px',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
             }}>
-              <Mail size={14} color="#9CA3AF" />
-              <span>Results will be sent to <strong style={{ color: '#F9FAFB' }}>{answers.email}</strong> once reviewed by our consultant.</span>
+              <Mail size={14} color="#A9B6C1" />
+              <span>Results will be sent to <strong style={{ color: '#F4F6F8' }}>{answers.email}</strong> once reviewed by our consultant.</span>
             </div>
           )}
 
@@ -751,7 +751,7 @@ export default function DiagnosticPage() {
                     cursor: 'pointer',
                   }}
                 />
-                <span style={{ fontSize: '12px', color: '#6B7280', lineHeight: 1.5 }}>
+                <span style={{ fontSize: '12px', color: '#8E9BA7', lineHeight: 1.5 }}>
                   {f.consentPre}
                   <a href="/terms" style={{ color: 'var(--accent-light)', textDecoration: 'underline' }}>
                     {f.consentTermsLink}
@@ -766,7 +766,7 @@ export default function DiagnosticPage() {
               <p
                 aria-live="polite"
                 style={{
-                  color: '#F59E0B',
+                  color: '#F59E57',
                   fontSize: '13px',
                   marginTop: '6px',
                   paddingLeft: '26px',
@@ -787,9 +787,9 @@ export default function DiagnosticPage() {
               <button
                 onClick={goBack}
                 className="text-sm transition-colors"
-                style={{ color: '#9CA3AF' }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#F9FAFB')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#9CA3AF')}
+                style={{ color: '#A9B6C1' }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = '#F4F6F8')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = '#A9B6C1')}
               >
                 {f.backBtn}
               </button>
@@ -807,10 +807,10 @@ export default function DiagnosticPage() {
                     <button
                       onClick={() => advance()}
                       disabled={(question.required && !textInput) || !consentChecked}
-                      className="w-full font-semibold rounded-full transition-all"
+                      className="w-full font-semibold rounded transition-all"
                       style={{
                         background: 'var(--accent)',
-                        color: 'white',
+                        color: '#0D2440',
                         padding: '16px',
                         fontSize: '1.125rem',
                         border: 'none',
@@ -828,10 +828,10 @@ export default function DiagnosticPage() {
                   <button
                     onClick={() => advance()}
                     disabled={question.required && !textInput}
-                    className="glass rounded-full text-sm font-semibold transition-all"
+                    className="glass rounded text-sm font-semibold transition-all"
                     style={{
                       padding: '10px 20px',
-                      border: '1px solid rgba(13,148,136,0.4)',
+                      border: '1px solid rgba(255,194,14,0.4)',
                       color: 'var(--accent-light)',
                       opacity: question.required && !textInput ? 0.4 : 1,
                       cursor: question.required && !textInput ? 'not-allowed' : 'pointer',
@@ -848,10 +848,10 @@ export default function DiagnosticPage() {
                 <button
                   onClick={() => advance(selectedValue)}
                   disabled={!selectedValue || !consentChecked}
-                  className="font-semibold rounded-full transition-all"
+                  className="font-semibold rounded transition-all"
                   style={{
                     background: 'var(--accent)',
-                    color: 'white',
+                    color: '#0D2440',
                     padding: '14px 28px',
                     fontSize: '1rem',
                     border: 'none',

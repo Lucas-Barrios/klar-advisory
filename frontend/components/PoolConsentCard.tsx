@@ -53,19 +53,19 @@ export default function PoolConsentCard({
     <div
       style={{
         marginTop: 24,
-        background: consent ? 'rgba(13,148,136,0.08)' : 'rgba(255,255,255,0.03)',
-        border: `1px solid ${consent ? 'rgba(13,148,136,0.3)' : 'rgba(255,255,255,0.08)'}`,
+        background: consent ? 'rgba(255,194,14,0.08)' : 'rgba(255,255,255,0.03)',
+        border: `1px solid ${consent ? 'rgba(255,194,14,0.3)' : 'rgba(255,255,255,0.08)'}`,
         borderRadius: 16,
         padding: '20px 22px',
       }}
     >
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <Building2 size={22} color={consent ? 'var(--accent-light)' : '#9CA3AF'} style={{ flexShrink: 0, marginTop: 2 }} />
+        <Building2 size={22} color={consent ? 'var(--accent-light)' : '#A9B6C1'} style={{ flexShrink: 0, marginTop: 2 }} />
         <div style={{ flex: 1 }}>
-          <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 700, color: '#F9FAFB' }}>
+          <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 700, color: '#F4F6F8' }}>
             {consent ? p.inTitle : p.outTitle}
           </h3>
-          <p style={{ margin: '0 0 14px', fontSize: '0.875rem', color: '#9CA3AF', lineHeight: 1.6 }}>
+          <p style={{ margin: '0 0 14px', fontSize: '0.875rem', color: '#A9B6C1', lineHeight: 1.6 }}>
             {consent ? p.inBody : p.outBody}
           </p>
           {token ? (
@@ -74,10 +74,10 @@ export default function PoolConsentCard({
               disabled={busy}
               style={{
                 background: consent ? 'transparent' : 'var(--accent)',
-                color: consent ? '#9CA3AF' : 'white',
+                color: consent ? '#A9B6C1' : '#0D2440',
                 border: consent ? '1px solid rgba(255,255,255,0.15)' : 'none',
                 padding: '10px 20px',
-                borderRadius: 9999,
+                borderRadius: 4,
                 fontWeight: 600,
                 fontSize: '0.875rem',
                 cursor: busy ? 'wait' : 'pointer',
@@ -86,7 +86,7 @@ export default function PoolConsentCard({
               {consent ? p.leave : p.join}
             </button>
           ) : (
-            <p style={{ margin: 0, fontSize: '0.8125rem', color: '#6B7280' }}>
+            <p style={{ margin: 0, fontSize: '0.8125rem', color: '#8E9BA7' }}>
               {p.noToken}{' '}
               <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-light)' }}>{CONTACT_EMAIL}</a>
             </p>

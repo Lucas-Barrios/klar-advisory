@@ -242,7 +242,7 @@ export default function EmployerPortal() {
               ].map(([k, v]) => (
                 <div key={k}>
                   <div style={{ color: colors.faint, fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase' }}>{k}</div>
-                  <div style={{ color: '#E5E7EB', fontSize: '0.875rem' }}>{v}</div>
+                  <div style={{ color: '#F4F6F8', fontSize: '0.875rem' }}>{v}</div>
                 </div>
               ))}
             </div>

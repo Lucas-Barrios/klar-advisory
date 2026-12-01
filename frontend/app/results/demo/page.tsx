@@ -26,10 +26,10 @@ type DimensionScores = {
 }
 
 function scoreColor(score: number): string {
-  if (score < 40) return '#EF4444'
-  if (score < 60) return '#F59E0B'
-  if (score < 80) return '#3B82F6'
-  return '#0D9488'
+  if (score < 40) return '#F87171'
+  if (score < 60) return '#F59E57'
+  if (score < 80) return '#8DB8FF'
+  return '#FFC20E'
 }
 
 function scoreLabel(score: number): { label: string; sub: string } {
@@ -195,21 +195,21 @@ const dashOffset = circumference * (1 - score / 100)
 
 export default function DemoResultsPage() {
   return (
-    <div style={{ background: '#0A0E1A', minHeight: '100vh' }}>
+    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
       {/* Demo banner */}
       <div style={{
-        background: 'rgba(217,119,6,0.1)',
-        borderBottom: '1px solid rgba(217,119,6,0.2)',
+        background: 'rgba(245,158,87,0.1)',
+        borderBottom: '1px solid rgba(245,158,87,0.2)',
         paddingTop: '8px',
         paddingBottom: '8px',
         paddingLeft: '16px',
         paddingRight: '16px',
         textAlign: 'center',
         fontSize: '14px',
-        color: '#D97706',
+        color: '#F59E57',
       }}>
         This is a sample result.{' '}
-        <Link href="/diagnostic" style={{ color: '#D97706', textDecoration: 'underline' }}>
+        <Link href="/diagnostic" style={{ color: '#F59E57', textDecoration: 'underline' }}>
           Start your free diagnostic
         </Link>
         {' '}to get your personalised score →
@@ -219,7 +219,7 @@ export default function DemoResultsPage() {
 
         {/* Section 1 — Hero score */}
         <div className="text-center animate-fade-up" style={{ paddingBottom: '64px' }}>
-          <p className="animate-fade-up" style={{ color: '#9CA3AF', fontSize: '1.125rem' }}>
+          <p className="animate-fade-up" style={{ color: '#A9B6C1', fontSize: '1.125rem' }}>
             Here are your results, {demoStudent.name.split(' ')[0]}.
           </p>
 
@@ -227,11 +227,11 @@ export default function DemoResultsPage() {
             <svg width="180" height="180" viewBox="0 0 120 120">
               <defs>
                 <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#14B8A6" />
-                  <stop offset="100%" stopColor="#0D9488" />
+                  <stop offset="0%" stopColor="#FFC20E" />
+                  <stop offset="100%" stopColor="#FFC20E" />
                 </linearGradient>
               </defs>
-              <circle cx="60" cy="60" r="54" fill="none" stroke="#1A2030" strokeWidth="8" />
+              <circle cx="60" cy="60" r="54" fill="none" stroke="#232D36" strokeWidth="8" />
               <circle
                 cx="60"
                 cy="60"
@@ -249,7 +249,7 @@ export default function DemoResultsPage() {
                 y="56"
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fill="#F9FAFB"
+                fill="#F4F6F8"
                 fontSize="22"
                 fontWeight="700"
                 fontFamily="system-ui"
@@ -261,7 +261,7 @@ export default function DemoResultsPage() {
                 y="74"
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fill="#9CA3AF"
+                fill="#A9B6C1"
                 fontSize="11"
                 fontFamily="system-ui"
               >
@@ -277,14 +277,14 @@ export default function DemoResultsPage() {
             <p className="font-bold text-2xl mt-2" style={{ color, letterSpacing: '-0.02em' }}>
               {label}
             </p>
-            <p className="text-sm mt-1" style={{ color: '#9CA3AF' }}>
+            <p className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
               {sub}
             </p>
           </div>
 
           <p
             className="mx-auto mt-6 leading-relaxed animate-fade-up delay-3"
-            style={{ color: '#9CA3AF', fontSize: '1.0625rem', maxWidth: '560px' }}
+            style={{ color: '#A9B6C1', fontSize: '1.0625rem', maxWidth: '560px' }}
           >
             Carlos has a strong educational background and a good fit for the Ausbildung pathway,
             particularly in healthcare and engineering sectors. His main focus for the next 3 months
@@ -297,7 +297,7 @@ export default function DemoResultsPage() {
         <div style={{ paddingBottom: '64px' }}>
           <h2
             className="font-bold mb-8 animate-fade-up delay-2"
-            style={{ fontSize: '1.5rem', color: '#F9FAFB', letterSpacing: '-0.02em' }}
+            style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
           >
             Your scores
           </h2>
@@ -317,12 +317,12 @@ export default function DemoResultsPage() {
                   <div className="font-bold mt-2" style={{ fontSize: '1.875rem', color: c }}>
                     {val}
                   </div>
-                  <div className="text-sm mt-1" style={{ color: '#9CA3AF' }}>
+                  <div className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
                     {dimLabel}
                   </div>
                   <div
                     className="rounded-full overflow-hidden mt-3"
-                    style={{ height: '6px', background: '#1A2030' }}
+                    style={{ height: '6px', background: '#232D36' }}
                   >
                     <div
                       style={
@@ -348,11 +348,11 @@ export default function DemoResultsPage() {
         <div style={{ paddingBottom: '64px' }}>
           <h2
             className="font-bold mb-2 animate-fade-up"
-            style={{ fontSize: '1.5rem', color: '#F9FAFB', letterSpacing: '-0.02em' }}
+            style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
           >
             Your roadmap
           </h2>
-          <p className="mb-8 animate-fade-up" style={{ color: '#9CA3AF' }}>
+          <p className="mb-8 animate-fade-up" style={{ color: '#A9B6C1' }}>
             Month by month, step by step.
           </p>
 
@@ -371,7 +371,7 @@ export default function DemoResultsPage() {
                       top: '28px',
                       bottom: 0,
                       width: '2px',
-                      background: '#1A2030',
+                      background: '#232D36',
                     }}
                   />
                 )}
@@ -386,7 +386,7 @@ export default function DemoResultsPage() {
                     height: '24px',
                     borderRadius: '9999px',
                     background: 'var(--accent)',
-                    color: 'white',
+                    color: '#0D2440',
                     fontSize: '0.65rem',
                   }}
                 >
@@ -396,20 +396,20 @@ export default function DemoResultsPage() {
                 <div className="glass rounded-xl" style={{ padding: '20px' }}>
                   <div
                     className="uppercase tracking-wider"
-                    style={{ fontSize: '0.6875rem', color: '#6B7280', marginBottom: '4px' }}
+                    style={{ fontSize: '0.6875rem', color: '#8E9BA7', marginBottom: '4px' }}
                   >
                     Month {step.month}
                   </div>
-                  <h3 className="font-semibold" style={{ color: '#F9FAFB', fontSize: '1.0625rem' }}>
+                  <h3 className="font-semibold" style={{ color: '#F4F6F8', fontSize: '1.0625rem' }}>
                     {step.title}
                   </h3>
-                  <p className="mt-2 leading-relaxed" style={{ color: '#9CA3AF', fontSize: '0.9375rem' }}>
+                  <p className="mt-2 leading-relaxed" style={{ color: '#A9B6C1', fontSize: '0.9375rem' }}>
                     {step.description}
                   </p>
                   {step.action_items.length > 0 && (
                     <ul className="mt-3 space-y-1">
                       {step.action_items.map((item, j) => (
-                        <li key={j} className="flex gap-2 text-sm" style={{ color: '#9CA3AF' }}>
+                        <li key={j} className="flex gap-2 text-sm" style={{ color: '#A9B6C1' }}>
                           <span
                             style={{
                               width: '6px',
@@ -435,7 +435,7 @@ export default function DemoResultsPage() {
         <div style={{ paddingBottom: '64px' }}>
           <h2
             className="font-bold mb-8 animate-fade-up"
-            style={{ fontSize: '1.5rem', color: '#F9FAFB', letterSpacing: '-0.02em' }}
+            style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
           >
             Recommended for you
           </h2>
@@ -451,16 +451,16 @@ export default function DemoResultsPage() {
                   style={{
                     background: 'var(--accent-dim)',
                     color: 'var(--accent-light)',
-                    border: '1px solid rgba(13,148,136,0.2)',
+                    border: '1px solid rgba(255,194,14,0.2)',
                     padding: '3px 12px',
                   }}
                 >
                   {rec.type}
                 </span>
-                <h3 className="font-semibold" style={{ color: '#F9FAFB', fontSize: '1rem' }}>
+                <h3 className="font-semibold" style={{ color: '#F4F6F8', fontSize: '1rem' }}>
                   {rec.name}
                 </h3>
-                <p className="mt-2 leading-relaxed flex-1" style={{ color: '#9CA3AF', fontSize: '0.875rem' }}>
+                <p className="mt-2 leading-relaxed flex-1" style={{ color: '#A9B6C1', fontSize: '0.875rem' }}>
                   {rec.description}
                 </p>
                 {rec.url && (
@@ -486,21 +486,21 @@ export default function DemoResultsPage() {
         >
           <h2
             className="font-bold"
-            style={{ fontSize: '1.5rem', color: '#F9FAFB', letterSpacing: '-0.02em' }}
+            style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
           >
             Ready to take the next step?
           </h2>
-          <p className="mt-2 mb-6" style={{ color: '#9CA3AF' }}>
+          <p className="mt-2 mb-6" style={{ color: '#A9B6C1' }}>
             Klar is in early access. Get your own personalised diagnostic in 3 minutes.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <ShareButton id="demo" />
             <a
               href="/diagnostic"
-              className="font-semibold rounded-full cta-button"
+              className="font-semibold rounded cta-button"
               style={{
                 background: 'var(--accent)',
-                color: 'white',
+                color: '#0D2440',
                 padding: '12px 24px',
                 textDecoration: 'none',
                 display: 'inline-block',
@@ -511,7 +511,7 @@ export default function DemoResultsPage() {
           </div>
         </div>
 
-        <p className="text-xs text-center mt-8 pb-8" style={{ color: '#6B7280' }}>
+        <p className="text-xs text-center mt-8 pb-8" style={{ color: '#8E9BA7' }}>
           Results are reviewed by a human consultant and are for guidance only. Not legal or
           immigration advice.
         </p>

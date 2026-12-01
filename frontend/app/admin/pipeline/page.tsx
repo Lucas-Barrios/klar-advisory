@@ -207,8 +207,8 @@ export default function PipelineConsole() {
                 key={e.id}
                 onClick={() => { setSelectedEmployer(e.id); setSuggestions(null); setInviteLink(null) }}
                 style={{
-                  textAlign: 'left', background: selectedEmployer === e.id ? 'rgba(37,99,235,0.12)' : 'transparent',
-                  border: `1px solid ${selectedEmployer === e.id ? 'rgba(37,99,235,0.4)' : colors.border}`,
+                  textAlign: 'left', background: selectedEmployer === e.id ? 'rgba(141,184,255,0.12)' : 'transparent',
+                  border: `1px solid ${selectedEmployer === e.id ? 'rgba(141,184,255,0.4)' : colors.border}`,
                   borderRadius: 10, padding: '8px 10px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: 8,
                 }}
               >
@@ -252,9 +252,9 @@ export default function PipelineConsole() {
                 </div>
               </div>
               {inviteLink && (
-                <Card style={{ marginBottom: 14, borderColor: 'rgba(52,211,153,0.4)' }}>
+                <Card style={{ marginBottom: 14, borderColor: 'rgba(76,195,138,0.4)' }}>
                   <Muted>Shown once — copy it now and send it to the employer contact:</Muted>
-                  <code style={{ display: 'block', color: '#34D399', fontSize: '0.75rem', wordBreak: 'break-all', marginTop: 6 }}>{inviteLink}</code>
+                  <code style={{ display: 'block', color: '#4CC38A', fontSize: '0.75rem', wordBreak: 'break-all', marginTop: 6 }}>{inviteLink}</code>
                   <div style={{ marginTop: 8 }}><Button variant="ghost" onClick={() => navigator.clipboard.writeText(inviteLink)}>Copy</Button></div>
                 </Card>
               )}
@@ -368,9 +368,9 @@ export default function PipelineConsole() {
               <span style={{ color: colors.muted, fontSize: '0.8125rem' }}>{p.student.country}</span>
               <span style={{ color: colors.text, fontSize: '0.8125rem' }}>{p.student.german_level}</span>
               <span style={{ color: colors.text, fontSize: '0.8125rem' }}>{p.diagnostic?.overall_score ?? '–'}</span>
-              <span style={{ fontSize: '0.75rem', color: p.eligibility.eligible ? '#34D399' : colors.danger }}>
+              <span style={{ fontSize: '0.75rem', color: p.eligibility.eligible ? '#4CC38A' : colors.danger }}>
                 {p.eligibility.eligible ? 'eligible' : p.eligibility.failed.join(', ')}
-                {p.eligibility.flags.length > 0 && <span style={{ color: '#F59E0B' }}> · {p.eligibility.flags.join(', ')}</span>}
+                {p.eligibility.flags.length > 0 && <span style={{ color: '#F59E57' }}> · {p.eligibility.flags.join(', ')}</span>}
               </span>
             </div>
           ))}
