@@ -1,4 +1,4 @@
-# Klar — Pre-qualified Latin American Ausbildung candidates for German training companies
+# Klar — Reviewed international Ausbildung candidates for German training companies
 
 > Clear answers. Real pathways.
 
@@ -8,7 +8,7 @@
 
 ## What it is
 
-Klar is a B2B2C platform. Latin American candidates use it **for free**: an AI-assisted, human-reviewed Germany-readiness diagnostic, a month-by-month plan, matched public listings and a German CV and cover letter. Candidates who opt in can be introduced to German training companies. **Training companies pay** a staged fee per trainee: at contract signing, at start and after probation. See [docs/11_b2b2c_business_model.md](docs/11_b2b2c_business_model.md) and the decision record [docs/adr/0001](docs/adr/0001-redesign-in-place-for-b2b2c.md).
+Klar is a B2B2C platform. Candidates from any country use it **for free** (the check runs in English and Spanish today): an AI-assisted, human-reviewed Germany-readiness diagnostic, a month-by-month plan, matched public listings and a German CV and cover letter. Candidates who opt in can be introduced to German training companies. **Training companies pay** a staged fee per trainee: at contract signing, at start and after probation. Brand and logo rules: [docs/brand/README.md](docs/brand/README.md). See [docs/11_b2b2c_business_model.md](docs/11_b2b2c_business_model.md) and the decision record [docs/adr/0001](docs/adr/0001-redesign-in-place-for-b2b2c.md).
 
 A student completes an 11-question intake form. Claude scores six weighted dimensions and drafts a readiness score, roadmap, and recommendations. **No result reaches a student automatically** — the diagnostic stays `pending` in the database until a human consultant approves it, and the approval gate is enforced in the API rather than left to process. Approved Ausbildung candidates who consented enter an employer pool. Deterministic rules decide eligibility and rank candidates per training place; a consultant proposes and shares each introduction; employers respond in their portal; fees accrue in a ledger at each milestone.
 

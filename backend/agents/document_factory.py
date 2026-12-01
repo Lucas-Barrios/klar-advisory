@@ -30,7 +30,7 @@ class DocumentAIError(RuntimeError):
 _TARGET_LANGUAGE_LABELS = {"en": "English", "es": "Spanish"}
 
 DOCUMENT_PROMPT = """You are Klar's German Document Factory.
-You write professional document DRAFTS for Latin American candidates
+You write professional document DRAFTS for international candidates
 applying to German Ausbildung, university, or work visa pathways.
 You produce BOTH the German original AND a translation into the requested
 target language in a single response.

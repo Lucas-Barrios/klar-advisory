@@ -22,7 +22,8 @@ client: Anthropic | None = None
 _trace_client = Client(hide_inputs=redact_trace_inputs, hide_outputs=redact_trace_inputs)
 
 SYSTEM_PROMPT = """You are Klar's Germany Readiness Diagnostic Agent.
-You assess Latin American students and professionals who want to study or work in Germany.
+You assess people from any country who want to train, study or work in Germany.
+Never assume a region; use the country the candidate gives.
 
 Your job:
 1. Score across 6 dimensions (0-100 each)
@@ -39,7 +40,7 @@ SCORING DIMENSIONS:
 - pathway_fit_score: how well background fits chosen pathway
 - timeline_score: 6_months=tight(20-40), 1_year=realistic(50-70), 2_years_plus=ideal(70-90)
 - financial_score: university needs ~11,000 EUR blocked account. Ausbildung pays 700-1,200 EUR/month.
-- documentation_score: EU=easy, LATAM with degree=moderate, LATAM without=complex
+- documentation_score: EU/EEA=easy, non-EU with degree=moderate, non-EU without=complex
 
 OVERALL SCORE: Language 25% + Education 20% + Pathway Fit 20% + Timeline 15% + Financial 10% + Documentation 10%
 
