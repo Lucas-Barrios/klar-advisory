@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useLanguage } from '@/lib/LanguageContext'
-import { landingCopy } from '@/lib/landingCopy'
+import { landingCopy, PILOT_CALL_URL } from '@/lib/landingCopy'
 import ArrivalsBoard from '@/components/landing/ArrivalsBoard'
 import RouteStops from '@/components/landing/RouteStops'
 import Faq from '@/components/landing/Faq'
@@ -61,7 +61,7 @@ export default function Home() {
               {c.tickets.compItems.map((item) => <li key={item}>{item}</li>)}
             </ol>
             <p className="m-0" style={{ color: '#C9D2DA' }}>{c.tickets.compNote}</p>
-            <a href="#pilot" className="k-btn k-btn-secondary mt-auto self-start">{c.tickets.compCta}</a>
+            <a href={PILOT_CALL_URL} target="_blank" rel="noopener noreferrer" className="k-btn k-btn-secondary mt-auto self-start">{c.tickets.compCta}</a>
           </article>
         </div>
       </section>

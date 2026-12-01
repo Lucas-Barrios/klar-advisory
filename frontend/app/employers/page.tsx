@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { landingCopy } from '@/lib/landingCopy'
+import { landingCopy, PILOT_CALL_URL } from '@/lib/landingCopy'
 import PilotForm from '@/components/landing/PilotForm'
 import SiteFooter from '@/components/landing/SiteFooter'
 
@@ -54,8 +54,11 @@ export default function EmployersPage() {
           signs, starts and stays.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href="#pilot" className="k-btn k-btn-primary">Book a pilot call</a>
-          <Link href="/portal" className="k-btn k-btn-secondary">Open your company portal</Link>
+          <a href={PILOT_CALL_URL} target="_blank" rel="noopener noreferrer" className="k-btn k-btn-primary">
+            Book a 30-minute video call
+          </a>
+          <a href="#pilot" className="k-btn k-btn-secondary">Send us your places</a>
+          <Link href="/portal" className="k-link self-center">Open your company portal</Link>
         </div>
       </section>
 

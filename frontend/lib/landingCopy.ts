@@ -2,6 +2,9 @@
 // Candidates read English or Spanish today; companies read English.
 import type { Lang } from './translations'
 
+/** 30-minute Cal Video call for training companies. */
+export const PILOT_CALL_URL = process.env.NEXT_PUBLIC_PILOT_CALL_URL ?? 'https://cal.com/lucas-barrios/klar-pilot-call'
+
 type Stop = { name: string; who: string; pays: string; text: string; fee?: boolean }
 type Faq = { q: string; a: string }
 
@@ -126,13 +129,16 @@ const en = {
       ['2-5', '2 to 5'],
       ['6+', '6 or more'],
     ],
-    submit: 'Book a pilot call',
+    submit: 'Send my places',
+    callLead: 'Rather talk it through?',
+    callCta: 'Book a 30-minute video call',
     errCompany: 'Enter your company name.',
     errName: 'Enter your name so we know who to reply to.',
     errEmail: 'Enter an email address with an @, like name@company.de',
     successTitle: 'Email ready to send.',
     successBody: 'Your email app opened with your request to {to}. Send it and we’ll reply to {email} about the pilot for {company}.',
     successFallback: 'Nothing opened? Write to {to} directly.',
+    successCall: 'Want to talk sooner? Book a 30-minute video call.',
   },
   footer: {
     note: 'Klar is not a law firm and does not give legal advice. Visa decisions are made by German missions abroad and the immigration authorities.',

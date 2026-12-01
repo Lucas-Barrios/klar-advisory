@@ -1,6 +1,6 @@
 'use client'
 import { FormEvent, useState } from 'react'
-import type { LandingCopy } from '@/lib/landingCopy'
+import { PILOT_CALL_URL, type LandingCopy } from '@/lib/landingCopy'
 
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hello@klaradvisory.de'
 
@@ -61,6 +61,9 @@ export default function PilotForm({ copy }: { copy: LandingCopy['pilot'] }) {
           <a className="k-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           {fill(copy.successFallback).split(CONTACT_EMAIL)[1]}
         </p>
+        <a className="k-btn k-btn-secondary mt-5" href={PILOT_CALL_URL} target="_blank" rel="noopener noreferrer">
+          {copy.callCta}
+        </a>
       </div>
     )
   }
@@ -102,7 +105,15 @@ export default function PilotForm({ copy }: { copy: LandingCopy['pilot'] }) {
           </select>
         </div>
       </div>
-      <button type="submit" className="k-btn k-btn-primary justify-self-start">{copy.submit}</button>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button type="submit" className="k-btn k-btn-primary">{copy.submit}</button>
+        <span className="k-muted">
+          {copy.callLead}{' '}
+          <a className="k-link" href={PILOT_CALL_URL} target="_blank" rel="noopener noreferrer">
+            {copy.callCta}
+          </a>
+        </span>
+      </div>
     </form>
   )
 }

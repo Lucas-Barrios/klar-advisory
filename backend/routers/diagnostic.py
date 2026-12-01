@@ -738,6 +738,7 @@ async def notify_student_approved(
                 },
                 json={
                     "from": f"Klar <{from_addr}>",
+                    "reply_to": os.getenv("RESEND_REPLY_TO", "hello@klaradvisory.de"),
                     "to": [email],
                     "subject": "Your Klar results are ready ✓",
                     "html": html,

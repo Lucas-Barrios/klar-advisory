@@ -218,10 +218,10 @@ function LegalContent() {
         <p>
           To exercise any of these rights, contact us at{' '}
           <a
-            href="mailto:hello@kairosconsulting.co"
+            href="mailto:hello@klaradvisory.de"
             style={{ color: '#8DB8FF', textDecoration: 'underline' }}
           >
-            hello@kairosconsulting.co
+            hello@klaradvisory.de
           </a>
           . We will respond within the timeframe required by GDPR.
         </p>
@@ -245,10 +245,10 @@ function LegalContent() {
         <p>
           Questions about this Privacy Policy or your data:{' '}
           <a
-            href="mailto:hello@kairosconsulting.co"
+            href="mailto:hello@klaradvisory.de"
             style={{ color: '#8DB8FF', textDecoration: 'underline' }}
           >
-            hello@kairosconsulting.co
+            hello@klaradvisory.de
           </a>
         </p>
       </Section>

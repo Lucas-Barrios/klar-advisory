@@ -118,6 +118,7 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
                 },
                 json={
                     "from": f"Klar <{from_addr}>",
+                    "reply_to": os.getenv("RESEND_REPLY_TO", "hello@klaradvisory.de"),
                     "to": [email],
                     "subject": "Important update for your Germany pathway",
                     "html": f"<p>{summary}</p>",

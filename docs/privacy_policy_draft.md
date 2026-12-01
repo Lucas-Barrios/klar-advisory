@@ -95,7 +95,7 @@ You have the right to:
 - **Receive a copy** of your data in a portable format
 - **Object** to certain processing
 
-To exercise any of these rights, contact us at hello@kairosconsulting.co. 
+To exercise any of these rights, contact us at hello@klaradvisory.de. 
 We will respond within the timeframe required by GDPR.
 
 ---
@@ -117,4 +117,4 @@ will update the "Last updated" date above.
 
 ## 9. Contact
 
-Questions about this Privacy Policy or your data: hello@kairosconsulting.co
+Questions about this Privacy Policy or your data: hello@klaradvisory.de
