@@ -1,4 +1,4 @@
-# Klar — Germany Readiness Diagnostic & Application Platform
+# Klar — Pre-qualified Latin American Ausbildung candidates for German training companies
 
 > Clear answers. Real pathways.
 
@@ -8,11 +8,11 @@
 
 ## What it is
 
-Klar is an AI-assisted Germany-readiness diagnostic for Latin American students and professionals pursuing university, Ausbildung, or work-visa pathways. It combines a structured intake, Claude-based scoring across six weighted dimensions, a human-review gate, and an optional application-document workflow.
+Klar is a B2B2C platform. Latin American candidates use it **for free**: an AI-assisted, human-reviewed Germany-readiness diagnostic, a month-by-month plan, matched public listings and a German CV and cover letter. Candidates who opt in can be introduced to German training companies. **Training companies pay** a staged fee per trainee: at contract signing, at start and after probation. See [docs/11_b2b2c_business_model.md](docs/11_b2b2c_business_model.md) and the decision record [docs/adr/0001](docs/adr/0001-redesign-in-place-for-b2b2c.md).
 
-A student completes an 11-question intake form. Claude scores six weighted dimensions and drafts a readiness score, roadmap, and recommendations. **No result reaches a student automatically** — the diagnostic stays `pending` in the database until a human consultant approves it, and the approval gate is enforced in the API rather than left to process. Students who want to act on their results can buy a self-serve €39 Germany Application Kit that unlocks Bundesagentur für Arbeit matched positions plus a bilingual CV and cover letter.
+A student completes an 11-question intake form. Claude scores six weighted dimensions and drafts a readiness score, roadmap, and recommendations. **No result reaches a student automatically** — the diagnostic stays `pending` in the database until a human consultant approves it, and the approval gate is enforced in the API rather than left to process. Approved Ausbildung candidates who consented enter an employer pool. Deterministic rules decide eligibility and rank candidates per training place; a consultant proposes and shares each introduction; employers respond in their portal; fees accrue in a ledger at each milestone.
 
-The engineering problems this repo is actually about: keeping a non-deterministic model inside a validated output contract, making the human-oversight gate structural instead of advisory, keeping personal data out of third-party traces, and handling payment and provider failures without leaking internals.
+The engineering problems this repo is actually about: keeping a non-deterministic model inside a validated output contract, making the human-oversight gate structural instead of advisory, keeping personal data out of third-party traces, handling provider failures without leaking internals, and sharing candidate data with employers only with separate consent, pseudonymised, behind two human steps.
 
 ---
 
@@ -26,10 +26,11 @@ The engineering problems this repo is actually about: keeping a non-deterministi
 | Structured output | Pydantic schemas validating every AI response, with defensive JSON parsing that raises typed errors instead of `KeyError` |
 | Human oversight | Diagnostic remains `pending` until consultant approval; enforced in the API layer |
 | Data | Supabase / PostgreSQL (EU-Frankfurt) |
-| Payments | Stripe Checkout with webhook signature verification |
+| Employer side | Hashed invite tokens, employer-scoped data access, pipeline state machine, fee ledger |
+| Matching | Deterministic eligibility and match scoring with reason codes (no LLM in shortlisting) |
 | Observability | LangSmith tracing (EU endpoint) with PII redaction, plus `ai_usage_events` cost/token telemetry |
 | Reliability | Rate limiting, request IDs, per-call timeouts, bounded input length |
-| Testing | 241 passing, 6 skipped (backend, offline); 68–69% coverage; ruff lint clean; frontend type-check and production build both clean — see [Testing](#testing) |
+| Testing | 270 passing, 6 skipped (backend, offline); 72% coverage; ruff lint clean; frontend production build (incl. type-check) clean — see [Testing](#testing) |
 | Evaluation evidence | Methodology and measured/not-measured boundaries documented in [docs/evaluation.md](docs/evaluation.md) |
 
 ---
@@ -48,8 +49,11 @@ The engineering problems this repo is actually about: keeping a non-deterministi
 3. Result stored as `pending` in Supabase; n8n webhook fires a "new diagnostic pending review" notification to Cleo
 4. Cleo reviews the diagnostic in the admin dashboard and approves or returns for revision — no result reaches a student without human sign-off (see [Compliance posture](#compliance-posture))
 5. On approval: Resend (via REST API) delivers a personalised result email to the student; the results page shows the full score and roadmap
-6. Student can optionally purchase the **€39 Germany Application Kit** via Stripe Checkout — unlocks real Bundesagentur für Arbeit matched Ausbildung and job positions, plus bilingual (German + English/Spanish) AI-generated CV and cover letter with editable placeholders
-7. A free 15-minute consultation (Cal.com) is available as an optional trust-building touchpoint
+6. Free for every candidate: matched Bundesagentur für Arbeit listings and a bilingual (German + English/Spanish) CV and cover letter with editable placeholders
+7. Ausbildung candidates can opt in to the employer pool (separate consent, withdrawable in one click). Eligibility is checked by rules in `services/eligibility.py`
+8. A consultant onboards a training company in `/admin/pipeline`, adds its places, ranks eligible candidates per place (`services/matching.py`), proposes and shares introductions, and sends the employer an invite link
+9. The employer sees pseudonymised candidate cards in `/portal` and records interest, interviews and a signed training contract; the consultant confirms visa, start and probation
+10. Each paid milestone creates an employer fee event (`services/pipeline.py`); candidates are never charged (§ 296a SGB III)
 
 ---
 
@@ -59,7 +63,6 @@ The engineering problems this repo is actually about: keeping a non-deterministi
 - FastAPI 0.137.0
 - Anthropic SDK 0.109.1 — raw SDK, not LangChain; wrapped with LangSmith 0.8.16 for tracing via EU endpoint (`eu.api.smith.langchain.com`)
 - Supabase Python SDK 2.31.0 (PostgreSQL, EU-Frankfurt region)
-- Stripe 15.2.1 (Checkout session creation + webhook signature verification)
 - slowapi 0.1.9 (rate limiting)
 - httpx 0.28.1 (Resend transactional email via REST API)
 - uvicorn 0.49.0
@@ -95,10 +98,11 @@ klar-advisory/
 │   ├── routers/                    # API route handlers
 │   │   ├── diagnostic.py
 │   │   ├── admin.py
-│   │   └── payments.py
+│   │   ├── pipeline_admin.py       # employers, places, pool, introductions, fees
+│   │   └── employer.py             # employer portal API (invite-token auth)
 │   ├── services/                   # Business logic
 │   ├── models/                     # Pydantic schemas
-│   ├── tests/                      # pytest suite (241 passing, 6 skipped)
+│   ├── tests/                      # pytest suite (270 passing, 6 skipped)
 │   ├── pyproject.toml              # ruff + coverage configuration
 │   ├── requirements.txt            # runtime dependencies
 │   └── requirements-dev.txt        # lint + coverage tooling
@@ -106,8 +110,10 @@ klar-advisory/
 │   └── app/
 │       ├── page.tsx                # Landing page
 │       ├── diagnostic/             # Conversational intake form
-│       ├── results/[id]/           # Results page + Application Kit unlock
-│       └── admin/                  # Consultant review dashboard
+│       ├── results/[id]/           # Results, documents, employer-pool consent
+│       ├── employers/              # Landing page for training companies
+│       ├── portal/                 # Employer portal (invite link)
+│       └── admin/                  # Review dashboard + /admin/pipeline console
 ├── supabase/
 │   └── migrations/                 # SQL migration files
 ├── scripts/
@@ -134,7 +140,7 @@ uvicorn main:app --reload
 ```
 
 Required environment variables (see [backend/.env.example](backend/.env.example)):
-`ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ADMIN_API_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `LANGSMITH_API_KEY`
+`ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ADMIN_API_TOKEN`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `LANGSMITH_API_KEY`
 
 **Frontend**
 
@@ -142,6 +148,7 @@ Required environment variables (see [backend/.env.example](backend/.env.example)
 cd frontend
 npm install
 # Create .env.local with NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_API_URL
+# Optional: NEXT_PUBLIC_CONTACT_EMAIL (shown on /employers and the consent card)
 npm run dev
 # Runs on http://localhost:3000
 ```
@@ -154,7 +161,7 @@ Klar is designed around an architecturally enforced human-oversight gate aligned
 
 Concretely, that control is: a diagnostic is written with `status = "pending"` and the API refuses to serve student-facing results until a consultant approves it. That is a property of the code, verified by tests — not a policy asking a human to remember to check.
 
-The repository treats UC-01 (Germany Readiness Diagnostic) as High Risk under EU AI Act Annex III for design purposes, and a GDPR Data Protection Impact Assessment has been drafted. The supporting analysis in [docs/](docs/) documents the technical control, data flows, and self-assessment boundaries described above — conformity assessment, technical documentation outline, DPIA, data flows. It reflects design intent and self-assessment; it has not been reviewed or certified by a regulator, notified body, or lawyer.
+The repository treats UC-01 (Germany Readiness Diagnostic) as High Risk under EU AI Act Annex III for design purposes — and, since the B2B2C redesign, the employer shortlist as recruitment and selection under Annex III point 4(a) ([docs/12](docs/12_b2b2c_compliance_amendment.md)), and a GDPR Data Protection Impact Assessment has been drafted. The supporting analysis in [docs/](docs/) documents the technical control, data flows, and self-assessment boundaries described above — conformity assessment, technical documentation outline, DPIA, data flows. It reflects design intent and self-assessment; it has not been reviewed or certified by a regulator, notified body, or lawyer.
 
 ### What is measured, and what is not
 
@@ -162,13 +169,13 @@ Being explicit about evidence, since a repository can easily imply more than it 
 
 | Claim | Status |
 | --- | --- |
-| Backend test suite passes offline | **Measured** — 241 passed, 6 skipped, this repo, September 2026 |
+| Backend test suite passes offline | **Measured** — 270 passed, 6 skipped, this repo, December 2026 (Python 3.13) |
 | Frontend type-checks and builds | **Measured** — clean `next build` + `tsc --noEmit` |
 | Human-review gate is enforced in code | **Measured** — covered by the test suite |
 | PII redaction before third-party tracing | **Measured** — covered by `tests/test_trace_redaction.py` |
 | Prompt stability across changes | **Measured** — `scripts/check_prompt_drift.py` in CI, 4/4 prompts unchanged |
 | Backend lint | **Measured** — `ruff check .` clean (rules `E`, `F`, `W`) |
-| Backend test coverage | **Measured** — 69% line+branch (Python 3.13.9), 68% on the Python 3.12 CI runner, September 2026; CI floor 60% |
+| Backend test coverage | **Measured** — 72% line+branch (Python 3.13), December 2026; CI floor 60% |
 | Backend code formatting | **Not enforced** — `ruff format --check` would reformat 45 of 58 files; deliberately not a gate |
 | Token, cost, and latency telemetry | **Implemented** — written per AI call; no aggregate measured or published |
 | URL hallucination rate | **Partially measured** — one offline sample run, see [docs/url_hallucination_report.json](docs/url_hallucination_report.json); not a continuous production metric |
@@ -191,15 +198,15 @@ Every check below runs offline. None requires provider credentials, and none cal
 ```bash
 cd backend
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pytest tests/ -v          # 241 passed, 6 skipped
+python -m pytest tests/ -v          # 270 passed, 6 skipped
 python scripts/check_prompt_drift.py # 4/4 prompts unchanged
 ruff check .                         # clean
-python -m coverage run -m pytest tests/ && python -m coverage report   # 69%
+python -m coverage run -m pytest tests/ && python -m coverage report   # 72%
 ```
 
 Results above verified September 2026 on Python 3.13.9. The 6 skipped tests are live-API adversarial checks gated behind `KLAR_LIVE_API_TEST=1`; they are skipped by default and in CI so the suite never calls a provider. Note that the gate checks for the variable's *presence*, so CI leaves it unset rather than setting it to `0`.
 
-Coverage is **69%** line-and-branch on Python 3.13.9 and **68%** on the Python 3.12 CI runner (September 2026, command above) — the small gap is version-dependent branch execution, not a change in the tests. CI enforces a floor of 60%, set below both measurements to leave headroom rather than to assert a target. Coverage measures which lines the suite executes, not how well it asserts.
+Coverage is **72%** line-and-branch on Python 3.13 (December 2026, command above; September 2026 was 69% on 3.13.9 and 68% on the 3.12 CI runner — expect a similar small gap on CI). CI enforces a floor of 60%, set below both measurements to leave headroom rather than to assert a target. Coverage measures which lines the suite executes, not how well it asserts.
 
 Lint uses ruff with rules `E`, `F`, `W` at line length 140 ([backend/pyproject.toml](backend/pyproject.toml)). `ruff format --check` is **not** a gate and does not currently pass — it would reformat 45 of 58 backend files, which is unrelated churn rather than a correctness fix. Import sorting (`I`) is off for the same reason.
 
@@ -232,7 +239,7 @@ For what each check proves and what it does **not** prove, see [docs/evaluation.
 
 Original source code in this repository is released under the [MIT License](LICENSE). Third-party dependencies, provider services, trademarks, branding, personal data, and external content remain subject to their respective terms.
 
-Concretely, the MIT grant covers the code written for Klar. It does **not** grant any right to Anthropic, Stripe, Supabase, Resend, LangSmith, n8n, or Cal.com services; to third-party dependencies, which keep their own licences; to Bundesagentur für Arbeit listings or other external content; to the Klar name, logo, or branding; to the Next.js and Vercel marks in `frontend/public/`; or to any personal or user-submitted data.
+Concretely, the MIT grant covers the code written for Klar. It does **not** grant any right to Anthropic, Supabase, Resend, LangSmith, n8n, or Cal.com services; to third-party dependencies, which keep their own licences; to Bundesagentur für Arbeit listings or other external content; to the Klar name, logo, or branding; to the Next.js and Vercel marks in `frontend/public/`; or to any personal or user-submitted data.
 
 ---
 

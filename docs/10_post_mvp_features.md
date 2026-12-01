@@ -1,4 +1,7 @@
 # Post-MVP Features
+
+> **Superseded (December 2026).** Klar moved from the €39 consumer kit to a B2B2C model: candidates are free and training companies pay staged placement fees. See [11_b2b2c_business_model.md](11_b2b2c_business_model.md) and [12_b2b2c_compliance_amendment.md](12_b2b2c_compliance_amendment.md). This document is kept as the June 2026 record.
+
 ## Klar — Germany Readiness Diagnostic Platform
 ### June 2026
 
