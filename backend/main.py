@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from slowapi.errors import RateLimitExceeded
-from routers import diagnostic, admin, regulatory, early_access, employer, pipeline_admin
+from routers import diagnostic, admin, regulatory, early_access, employer, pipeline_admin, intake
 from services.db_safety import SupabaseOperationError
 from services.rate_limiter import limiter
 from services.request_id import RequestIdFilter, set_request_id
@@ -100,6 +100,7 @@ app.include_router(regulatory.router, prefix="/api/admin", tags=["admin"])
 app.include_router(pipeline_admin.router, prefix="/api/admin", tags=["pipeline"])
 app.include_router(employer.router, prefix="/api/employer", tags=["employer"])
 app.include_router(early_access.router, prefix="/api", tags=["early-access"])
+app.include_router(intake.router, prefix="/api/intake", tags=["intake"])
 
 @app.get("/health")
 def health():

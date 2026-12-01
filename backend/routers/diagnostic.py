@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, BackgroundTasks, Header, Request, 
 from models.schemas import (
     DiagnosticResponse,
     DocumentFactoryRequest,
+    INTAKE_V2_FIELDS,
     PoolConsentUpdate,
     StudentProfileInput,
 )
@@ -30,6 +31,7 @@ from services.progress_auth import (
     verify_progress_token,
 )
 from services.db_safety import supabase_guard
+from services.trades import active_trades, find_trade
 from services.rate_limiter import limiter
 from services.redaction import mask_email_for_log
 from services.request_id import get_request_id, set_request_id
@@ -60,6 +62,32 @@ def record_ai_usage(
     return persist_usage_event(supabase, event)
 
 
+def apply_intake_v2(student_data: dict, supabase) -> dict | None:
+    """Normalise intake-v2 fields in place before the students insert.
+
+    - Unset v2 fields are removed, so v1 submissions never reference columns
+      that may not exist yet.
+    - The chosen occupation must be an active trade; its cluster becomes the
+      candidate's trade interest (deterministic, used by matching).
+
+    Returns the matched trade (or None) so the caller can give the agent its
+    German occupation name without storing it on the student row.
+    """
+    for key in INTAKE_V2_FIELDS:
+        if student_data.get(key) is None:
+            student_data.pop(key, None)
+
+    slug = student_data.get("target_occupation")
+    if not slug:
+        return None
+    trade = find_trade(slug, active_trades(supabase))
+    if trade is None:
+        student_data.pop("target_occupation", None)
+        return None
+    student_data["trade_interests"] = [trade["trade_cluster"]]
+    return trade
+
+
 @router.post("/", response_model=DiagnosticResponse)
 @limiter.limit("5/hour")
 def create_diagnostic(request: Request, student: StudentProfileInput, background_tasks: BackgroundTasks):
@@ -81,13 +109,15 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
             student_data["consent_timestamp"] = datetime.now(_tz.utc).isoformat()
         if student_data.get("employer_sharing_consent"):
             student_data["employer_sharing_consent_at"] = datetime.now(_tz.utc).isoformat()
+        trade = apply_intake_v2(student_data, supabase)
 
         # Save student
         s = supabase.table("students").insert(student_data).execute()
         student_id = s.data[0]["id"]
 
         # Run agent
-        output = run_diagnostic(student_data)
+        agent_input = {**student_data, "target_occupation_beruf": trade["beruf"]} if trade else student_data
+        output = run_diagnostic(agent_input)
         ai_usage_event = output.get("_ai_usage")
 
         # Save diagnostic
@@ -205,10 +235,14 @@ def public_diagnostic_result(record: dict) -> dict:
             "message": "This diagnostic result is not available.",
         }
     if status == "pending":
+        # Pathway and consent let the pending page offer employer introductions
+        # right after submission. Neither is contact data.
         return {
             "diagnostic_id": diagnostic_id,
             "status": "pending",
             "message": "Your diagnostic is still under review.",
+            "employer_sharing_consent": bool(student.get("employer_sharing_consent")),
+            "students": {"pathway": student.get("pathway")},
         }
     return {
         "diagnostic_id": diagnostic_id,

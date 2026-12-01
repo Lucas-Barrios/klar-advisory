@@ -1,882 +1,652 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+// Candidate check, intake v2: Ausbildung only, eligibility first.
+// Stage 1 asks no name or email and ends with an instant, rule-based answer
+// (/api/intake/precheck). Stage 2 collects what the plan and the employer card
+// need, then contact details. Employer introductions are offered later, on the
+// results page, as a separate choice (docs/12: not bundled with this consent).
+
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLanguage } from '@/lib/LanguageContext'
-import {
-  GraduationCap, Wrench, Briefcase, BookOpen, Hammer, Award,
-  FlaskConical, Languages, Clock, Wallet, Mail,
-  LucideIcon,
-} from 'lucide-react'
-import KlarLogo from '@/components/KlarLogo'
-import LevelIndicator from '@/components/LevelIndicator'
-import ErrorMessage from '@/components/ErrorMessage'
 import StagedProgress from '@/components/StagedProgress'
+import ErrorMessage from '@/components/ErrorMessage'
 import { getErrorMessage } from '@/lib/errors'
 import { storeProgressToken } from '@/lib/progressToken'
-
-type QuestionType = 'text' | 'email' | 'choice'
-
-type ChoiceOption = {
-  value: string
-  label: string
-  description?: string
-}
-
-type Question = {
-  id: string
-  type: QuestionType
-  question: string
-  placeholder?: string
-  required: boolean
-  hint?: string | null
-  options?: ChoiceOption[]
-}
-
-type Answers = Record<string, string>
+import { countryList } from '@/lib/countries'
+import {
+  fetchPrecheck, fetchTrades, germanIndex, joinWaitlist,
+  type GermanLevel, type Precheck, type Trade, type TradeCluster,
+} from '@/lib/intake'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 
-// Distinct icon per option for pathway
-const PATHWAY_ICONS: Record<string, LucideIcon> = {
-  university: GraduationCap,
-  ausbildung: Wrench,
-  work_visa: Briefcase,
+type Goal = 'ausbildung' | 'university' | 'work_visa' | 'unsure'
+type Timeline = '6_months' | '1_year' | '2_years_plus'
+type Region = 'anywhere' | 'prefer_region' | 'fixed_city'
+type Money = 'savings' | 'some' | 'none'
+
+type Answers = {
+  goal?: Goal
+  age?: string
+  countryCode?: string
+  cert?: boolean
+  german?: GermanLevel
+  certified?: boolean
+  trade?: string // trade slug, "cluster:<cluster>" (fallback list) or "unsure"
+  start?: Timeline
+  course?: boolean
+  licence?: boolean
+  region?: Region
+  passport?: boolean
+  money?: Money
+  education?: string
+  experience?: string
+  name?: string
+  email?: string
 }
 
-// Distinct icon per option for education
-const EDUCATION_ICONS: Record<string, LucideIcon> = {
-  high_school: BookOpen,
-  vocational: Hammer,
-  bachelor: GraduationCap,
-  master: Award,
-  phd: FlaskConical,
-}
+type StepId =
+  | 'goal' | 'about' | 'cert' | 'german' | 'certified' | 'trade' | 'start' | 'verdict'
+  | 'course' | 'licence' | 'region' | 'passport' | 'money' | 'education' | 'experience' | 'contact'
 
-// LevelIndicator config: filled segments out of total
-const GERMAN_LEVEL_FILLS: Record<string, number> = {
-  none: 1, A1: 2, A2: 3, B1: 4, B2: 5, C1: 6, C2: 7,
-}
+type View = 'steps' | 'unsure' | 'exit' | 'too_young' | 'submitting'
 
-const WORK_EXP_FILLS: Record<string, number> = {
-  '0': 1, '1': 2, '3': 3, '5': 4,
+const STAGE_1: StepId[] = ['goal', 'about', 'cert', 'german', 'certified', 'trade', 'start', 'verdict']
+const FALLBACK_CLUSTERS = ['hospitality', 'skilled_trades', 'logistics'] as const
+// What the AI agent reads; kept in English regardless of the UI language.
+const MONEY_TEXT: Record<Money, string> = {
+  savings: 'Has savings to cover several months',
+  some: 'Has a little saved',
+  none: 'Would rely on Ausbildung training pay only',
 }
-
-const TIMELINE_FILLS: Record<string, number> = {
-  '6_months': 3, '1_year': 2, '2_years_plus': 1,
-}
-
-const FINANCIAL_FILLS: Record<string, number> = {
-  'I have savings to cover initial costs (10,000+ EUR)': 3,
-  'I have some savings but need funded options': 2,
-  'I need fully funded or paid pathways': 1,
-}
-
-const ENGLISH_FILLS: Record<string, number> = {
-  Basic: 1, Intermediate: 2, Advanced: 3, Fluent: 4,
-}
-
-function buildQuestions(f: ReturnType<typeof useLanguage>['t']['form'], pathway?: string): Question[] {
-  // Ausbildung candidates get four extra questions that decide employer-pool fit.
-  const ausbildungQuestions: Question[] = pathway === 'ausbildung' ? [
-    {
-      id: 'trade_interest',
-      type: 'choice',
-      question: f.tradeQ,
-      required: true,
-      hint: f.tradeHint,
-      options: [
-        { value: 'hospitality', label: f.tradeHospitality, description: f.tradeHospitalityDesc },
-        { value: 'skilled_trades', label: f.tradeSkilled, description: f.tradeSkilledDesc },
-        { value: 'logistics', label: f.tradeLogistics, description: f.tradeLogisticsDesc },
-        { value: 'care', label: f.tradeCare, description: f.tradeCareDesc },
-        { value: 'unsure', label: f.tradeOther, description: f.tradeOtherDesc },
-      ],
-    },
-    {
-      id: 'school_certificate',
-      type: 'choice',
-      question: f.certQ,
-      required: true,
-      hint: f.certHint,
-      options: [
-        { value: 'yes', label: f.yes },
-        { value: 'no', label: f.notYet },
-      ],
-    },
-    {
-      id: 'german_course',
-      type: 'choice',
-      question: f.courseQ,
-      required: true,
-      options: [
-        { value: 'yes', label: f.yes },
-        { value: 'no', label: f.no },
-      ],
-    },
-    {
-      id: 'employer_sharing',
-      type: 'choice',
-      question: f.shareQ,
-      required: true,
-      hint: f.shareHint,
-      options: [
-        { value: 'yes', label: f.shareYes, description: f.shareYesDesc },
-        { value: 'no', label: f.shareNo, description: f.shareNoDesc },
-      ],
-    },
-  ] : []
-
-  return [
-    {
-      id: 'name',
-      type: 'text',
-      question: f.step1Q,
-      placeholder: 'Your full name',
-      required: true,
-      hint: f.step1Hint,
-    },
-    {
-      id: 'email',
-      type: 'email',
-      question: f.step2Q,
-      placeholder: 'your@email.com',
-      required: true,
-      hint: f.step2Hint,
-    },
-    {
-      id: 'country',
-      type: 'text',
-      question: f.step3Q,
-      placeholder: 'e.g. Philippines, Colombia, Kenya...',
-      required: true,
-      hint: null,
-    },
-    {
-      id: 'pathway',
-      type: 'choice',
-      question: f.pathwayQ,
-      required: true,
-      options: [
-        { value: 'university', label: 'Study at university', description: "Bachelor's, Master's, or PhD programs" },
-        { value: 'ausbildung', label: 'Ausbildung', description: 'Vocational training · €700–1,200/month salary' },
-        { value: 'work_visa', label: 'Work in Germany', description: 'Skilled worker visa or Blue Card' },
-      ],
-    },
-    {
-      id: 'german_level',
-      type: 'choice',
-      question: f.germanQ,
-      required: true,
-      hint: f.germanHint,
-      options: [
-        { value: 'none', label: 'None', description: "I don't speak German yet" },
-        { value: 'A1', label: 'A1', description: 'Just started' },
-        { value: 'A2', label: 'A2', description: 'Basic conversations' },
-        { value: 'B1', label: 'B1', description: 'Intermediate' },
-        { value: 'B2', label: 'B2', description: 'Upper intermediate' },
-        { value: 'C1', label: 'C1', description: 'Advanced' },
-        { value: 'C2', label: 'C2', description: 'Mastery' },
-      ],
-    },
-    {
-      id: 'education_level',
-      type: 'choice',
-      question: f.educationQ,
-      required: true,
-      options: [
-        { value: 'high_school', label: 'High School' },
-        { value: 'vocational', label: 'Vocational Training' },
-        { value: 'bachelor', label: "Bachelor's Degree" },
-        { value: 'master', label: "Master's Degree" },
-        { value: 'phd', label: 'PhD' },
-      ],
-    },
-    {
-      id: 'field_of_study',
-      type: 'text',
-      question: f.fieldQ,
-      placeholder: 'e.g. Nursing, Software Engineering, Business...',
-      required: false,
-      hint: f.fieldHint,
-    },
-    {
-      id: 'work_experience_years',
-      type: 'choice',
-      question: f.experienceQ,
-      required: true,
-      options: [
-        { value: '0', label: 'None yet' },
-        { value: '1', label: '1–2 years' },
-        { value: '3', label: '3–5 years' },
-        { value: '5', label: '5+ years' },
-      ],
-    },
-    {
-      id: 'timeline',
-      type: 'choice',
-      question: f.timelineQ,
-      required: true,
-      options: [
-        { value: '6_months', label: 'Within 6 months', description: 'I am ready to move fast' },
-        { value: '1_year', label: 'Within 1 year', description: 'I have time to prepare properly' },
-        { value: '2_years_plus', label: 'In 2+ years', description: 'I am planning ahead' },
-      ],
-    },
-    ...ausbildungQuestions,
-    {
-      id: 'financial_situation',
-      type: 'choice',
-      question: f.financialQ,
-      required: true,
-      hint: f.financialHint,
-      options: [
-        { value: 'I have savings to cover initial costs (10,000+ EUR)', label: 'I have savings', description: '10,000+ EUR available' },
-        { value: 'I have some savings but need funded options', label: 'Some savings', description: 'Looking for scholarships or funding' },
-        { value: 'I need fully funded or paid pathways', label: 'Need full funding', description: 'Ausbildung salary or scholarships only' },
-      ],
-    },
-    {
-      id: 'english_level',
-      type: 'choice',
-      question: f.englishQ,
-      required: false,
-      options: [
-        { value: 'Basic', label: 'Basic' },
-        { value: 'Intermediate', label: 'Intermediate' },
-        { value: 'Advanced', label: 'Advanced' },
-        { value: 'Fluent', label: 'Fluent' },
-      ],
-    },
-  ]
-}
-
-function OptionIcon({ questionId, value }: { questionId: string; value: string }) {
-  if (questionId === 'pathway') {
-    const Icon = PATHWAY_ICONS[value]
-    return Icon ? <Icon size={24} color="var(--text2)" /> : null
-  }
-  if (questionId === 'education_level') {
-    const Icon = EDUCATION_ICONS[value]
-    return Icon ? <Icon size={24} color="var(--text2)" /> : null
-  }
-  if (questionId === 'german_level') {
-    const filled = GERMAN_LEVEL_FILLS[value] ?? 1
-    return <LevelIndicator icon={Languages} filled={filled} total={7} />
-  }
-  if (questionId === 'work_experience_years') {
-    const filled = WORK_EXP_FILLS[value] ?? 1
-    return <LevelIndicator icon={Briefcase} filled={filled} total={4} />
-  }
-  if (questionId === 'timeline') {
-    const filled = TIMELINE_FILLS[value] ?? 1
-    return <LevelIndicator icon={Clock} filled={filled} total={3} />
-  }
-  if (questionId === 'financial_situation') {
-    const filled = FINANCIAL_FILLS[value] ?? 1
-    return <LevelIndicator icon={Wallet} filled={filled} total={3} />
-  }
-  if (questionId === 'english_level') {
-    const filled = ENGLISH_FILLS[value] ?? 1
-    return <LevelIndicator icon={Languages} filled={filled} total={4} />
-  }
-  return null
-}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function DiagnosticPage() {
   const router = useRouter()
-  const { t } = useLanguage()
-  const f = t.form
+  const { t, lang } = useLanguage()
+  const c = t.intake
 
-  const [answersForQuestions, setAnswersForQuestions] = useState<string | undefined>(undefined)
-  const questions = buildQuestions(f, answersForQuestions)
-
-  const [currentQ, setCurrentQ] = useState(0)
   const [answers, setAnswers] = useState<Answers>({})
-  const [textInput, setTextInput] = useState('')
-  const [direction, setDirection] = useState<'forward' | 'backward'>('forward')
-  const [isLoading, setIsLoading] = useState(false)
+  const [index, setIndex] = useState(0)
+  const [view, setView] = useState<View>('steps')
+  const [trades, setTrades] = useState<Trade[] | null>(null)
+  const [precheck, setPrecheck] = useState<Precheck | null>(null)
+  const [precheckUnavailable, setPrecheckUnavailable] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const [consent, setConsent] = useState(false)
+  const [touched, setTouched] = useState(false)
   const [error, setError] = useState('')
-  const [consentChecked, setConsentChecked] = useState(false)
-  const [consentHintVisible, setConsentHintVisible] = useState(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    if (!consentHintVisible) return
-    const t = setTimeout(() => setConsentHintVisible(false), 3000)
-    return () => clearTimeout(t)
-  }, [consentHintVisible])
+    fetchTrades().then(setTrades)
+  }, [])
 
+  const countries = useMemo(() => countryList(lang), [lang])
+  const selectedTrade = trades?.find((tr) => tr.slug === answers.trade) ?? null
+
+  const steps = useMemo<StepId[]>(() => {
+    const stage1 = STAGE_1.filter((s) => {
+      if (s === 'certified') return answers.german !== undefined && answers.german !== 'none'
+      if (s === 'verdict') return !precheckUnavailable
+      return true
+    })
+    const stage2: StepId[] = []
+    if (germanIndex(answers.german) < germanIndex('B1')) stage2.push('course')
+    if (selectedTrade?.needs_driving_licence) stage2.push('licence')
+    stage2.push('region', 'passport', 'money', 'education', 'experience', 'contact')
+    return [...stage1, ...stage2]
+  }, [answers.german, precheckUnavailable, selectedTrade])
+
+  const step = steps[Math.min(index, steps.length - 1)]
+  const stage = steps.indexOf(step) <= steps.indexOf('start') || step === 'verdict' ? 0 : step === 'contact' ? 2 : 1
+
+  // Move focus to the new question so screen readers announce it.
   useEffect(() => {
-    setAnswersForQuestions(answers.pathway)
-  }, [answers.pathway])
+    if (view === 'steps') headingRef.current?.focus()
+  }, [step, view])
 
-  const question = questions[Math.min(currentQ, questions.length - 1)]
-  const progressPct = (currentQ / questions.length) * 100
+  const set = <K extends keyof Answers>(key: K, value: Answers[K]) =>
+    setAnswers((prev) => ({ ...prev, [key]: value }))
 
-  useEffect(() => {
-    if (question.type === 'text' || question.type === 'email') {
-      setTextInput(answers[question.id] ?? '')
-    }
-  }, [currentQ, question.id, question.type, answers])
-
-  const loadingStages = useMemo(() => [
-    { label: f.stage1, durationMs: 4000 },
-    { label: f.stage2, durationMs: 8000 },
-    { label: f.stage3, durationMs: 0 }, // holds until the API responds
-  ], [f])
-
-  const advance = useCallback(
-    (value?: string) => {
-      const id = question.id
-      const val = value ?? textInput
-
-      if (question.required && !val) return
-
-      setAnswers((prev) => ({ ...prev, [id]: val }))
-      setDirection('forward')
-
-      if (currentQ < questions.length - 1) {
-        setCurrentQ((q) => q + 1)
-      } else {
-        submit({ ...answers, [id]: val })
-      }
-    },
-    [currentQ, question, textInput, answers] // eslint-disable-line react-hooks/exhaustive-deps
-  )
-
-  const goBack = () => {
-    if (currentQ === 0) return
-    setDirection('backward')
-    setCurrentQ((q) => q - 1)
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') advance()
-  }
-
-  const handleChoiceSelect = (value: string) => {
-    setTimeout(() => advance(value), 400)
-    setAnswers((prev) => ({ ...prev, [question.id]: value }))
-  }
-
-  async function submit(finalAnswers: Answers) {
-    setIsLoading(true)
+  const next = useCallback(() => {
+    setTouched(false)
     setError('')
+    setIndex((i) => Math.min(i + 1, steps.length - 1))
+  }, [steps.length])
 
+  const back = () => {
+    setTouched(false)
+    setError('')
+    if (index === 0) return
+    setIndex((i) => i - 1)
+  }
+
+  async function runPrecheck(current: Answers) {
+    setChecking(true)
+    const trade = trades?.find((tr) => tr.slug === current.trade)
+    const result = await fetchPrecheck({
+      age: current.age ? Number(current.age) : null,
+      has_school_leaving_certificate: current.cert ?? null,
+      german_level: current.german ?? 'none',
+      german_certified: current.german === 'none' ? null : current.certified ?? null,
+      target_occupation: trade?.slug ?? null,
+    })
+    setChecking(false)
+    if (result?.verdict === 'too_young') {
+      setAnswers({}) // nothing was sent beyond the anonymous precheck; drop it all
+      setIndex(0)
+      setView('too_young')
+      return
+    }
+    setPrecheck(result)
+    setPrecheckUnavailable(result === null)
+    next()
+  }
+
+  // Choice steps advance on selection; a short delay lets people see the tick.
+  const choose = <K extends keyof Answers>(key: K, value: Answers[K]) => {
+    const updated = { ...answers, [key]: value }
+    setAnswers(updated)
+    if (key === 'goal') {
+      if (value === 'unsure') return setView('unsure')
+      if (value === 'university' || value === 'work_visa') return setView('exit')
+    }
+    window.setTimeout(() => {
+      if (key === 'start') runPrecheck(updated)
+      else next()
+    }, 220)
+  }
+
+  async function submit() {
+    setTouched(true)
+    if (!answers.name?.trim() || !EMAIL_RE.test(answers.email ?? '') || !consent) return
+    setView('submitting')
+    setError('')
+    const country = countries.find((co) => co.code === answers.countryCode)
+    const cluster: TradeCluster | null = selectedTrade?.trade_cluster
+      ?? (answers.trade?.startsWith('cluster:') ? (answers.trade.slice(8) as TradeCluster) : null)
     const payload = {
-      name: finalAnswers.name,
-      email: finalAnswers.email,
-      country: finalAnswers.country,
-      pathway: finalAnswers.pathway,
-      german_level: finalAnswers.german_level,
-      english_level: finalAnswers.english_level || 'Intermediate',
-      education_level: finalAnswers.education_level,
-      field_of_study: finalAnswers.field_of_study || '',
-      work_experience_years: parseInt(finalAnswers.work_experience_years || '0'),
-      timeline: finalAnswers.timeline,
-      financial_situation: finalAnswers.financial_situation,
+      name: answers.name.trim(),
+      email: answers.email!.trim(),
+      country: country?.englishName ?? answers.countryCode ?? '',
+      age: answers.age ? Number(answers.age) : null,
+      pathway: 'ausbildung',
+      german_level: answers.german ?? 'none',
+      education_level: answers.education ?? 'high_school',
+      field_of_study: '',
+      work_experience_years: Number(answers.experience ?? '0'),
+      timeline: answers.start ?? '1_year',
+      financial_situation: answers.money ? MONEY_TEXT[answers.money] : null,
       current_location: '',
       additional_info: '',
-      consent_given: consentChecked,
+      consent_given: true,
       consent_timestamp: new Date().toISOString(),
-      ...(finalAnswers.pathway === 'ausbildung'
-        ? {
-            employer_sharing_consent: finalAnswers.employer_sharing === 'yes',
-            trade_interests:
-              finalAnswers.trade_interest && finalAnswers.trade_interest !== 'unsure'
-                ? [finalAnswers.trade_interest]
-                : [],
-            has_school_leaving_certificate: finalAnswers.school_certificate === 'yes',
-            german_course_enrolled: finalAnswers.german_course === 'yes',
-          }
-        : {}),
+      employer_sharing_consent: false,
+      trade_interests: cluster ? [cluster] : [],
+      has_school_leaving_certificate: answers.cert ?? null,
+      german_course_enrolled: answers.course ?? null,
+      intake_version: 'v2',
+      target_occupation: selectedTrade?.slug ?? null,
+      german_certified: answers.german === 'none' ? null : answers.certified ?? null,
+      region_flexibility: answers.region ?? null,
+      driving_licence: selectedTrade?.needs_driving_licence ? answers.licence ?? null : null,
+      passport_valid: answers.passport ?? null,
     }
-
     try {
       const res = await fetch(`${API_URL}/api/diagnostic/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      if (!res.ok) {
-        const errBody = await res.text()
-        throw new Error(`HTTP ${res.status}: ${errBody}`)
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`)
       const data = await res.json()
-      if (data.progress_token) {
-        storeProgressToken(data.diagnostic_id, data.progress_token)
-      }
-      router.push(`/results/${data.diagnostic_id}`)
+      const id = String(data.diagnostic_id)
+      if (data.progress_token) storeProgressToken(id, data.progress_token)
+      router.push(`/results/${encodeURIComponent(id)}`)
     } catch (err) {
       console.error('Submission error:', err)
       setError(getErrorMessage(err, 'diagnostic'))
-      setIsLoading(false)
+      setView('steps')
     }
   }
 
-  if (isLoading) {
+  // ---------------------------------------------------------------- views
+  if (view === 'submitting') {
     return (
-      <div
-        className="min-h-screen flex flex-col items-center justify-center px-4"
-        style={{ background: '#1B2229' }}
-      >
-        <div className="pulsing-logo font-bold text-3xl mb-8" style={{ letterSpacing: '-0.03em', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <KlarLogo size="xl" />
+      <Shell stage={2} labels={[c.stageCheck, c.stageDetails, c.stageSend]}>
+        <div className="k-dark rounded-xl p-8" aria-live="polite">
+          <StagedProgress stages={[
+            { label: c.loading1, durationMs: 3000 },
+            { label: c.loading2, durationMs: 9000 },
+            { label: c.loading3, durationMs: 0 },
+          ]} />
         </div>
-
-        <div style={{ maxWidth: '400px', margin: '0 auto', width: '100%' }}>
-          <StagedProgress stages={loadingStages} />
-        </div>
-
-        {error && (
-          <div className="mt-6" style={{ maxWidth: '400px', width: '100%' }}>
-            <ErrorMessage
-              message={error}
-              onRetry={() => setIsLoading(false)}
-            />
-          </div>
-        )}
-      </div>
+      </Shell>
     )
   }
 
-  const isLastQuestion = currentQ === questions.length - 1
-  const selectedValue = answers[question.id]
+  if (view === 'too_young') {
+    return (
+      <Shell stage={0} labels={[c.stageCheck, c.stageDetails, c.stageSend]}>
+        <Heading>{c.verdict_too_young}</Heading>
+        <p className="m-0 mb-8 max-w-[36em] text-[19px]">{c.verdict_too_youngBody}</p>
+        <a className="k-btn k-btn-secondary" href="/">{c.homeLink}</a>
+      </Shell>
+    )
+  }
 
-  const getQuestionText = () => {
-    if (currentQ === 4 && answers.name) {
-      return f.germanQPersonal.replace('{name}', answers.name.split(' ')[0])
+  if (view === 'exit') {
+    return (
+      <Shell stage={0} labels={[c.stageCheck, c.stageDetails, c.stageSend]}>
+        <ExitScreen
+          c={c}
+          lang={lang}
+          pathway={answers.goal ?? 'other'}
+          countryCode={answers.countryCode}
+          onBack={() => { set('goal', undefined); setView('steps') }}
+        />
+      </Shell>
+    )
+  }
+
+  if (view === 'unsure') {
+    return (
+      <Shell stage={0} labels={[c.stageCheck, c.stageDetails, c.stageSend]}>
+        <Heading>{c.unsureTitle}</Heading>
+        <ul className="m-0 mb-8 grid max-w-[36em] gap-2 pl-5 text-[19px]">
+          <li>{c.unsure1}</li><li>{c.unsure2}</li><li>{c.unsure3}</li><li>{c.unsure4}</li>
+        </ul>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="k-btn k-btn-primary"
+            onClick={() => { set('goal', 'ausbildung'); setView('steps'); next() }}>
+            {c.unsureYes}
+          </button>
+          <button type="button" className="k-btn k-btn-secondary"
+            onClick={() => { set('goal', 'unsure'); setView('exit') }}>
+            {c.unsureNo}
+          </button>
+        </div>
+      </Shell>
+    )
+  }
+
+  // ---------------------------------------------------------------- steps
+  const position = steps.indexOf(step) + 1
+  const level = (l: GermanLevel) => c[`level_${l}` as const]
+  const yesNo = (key: 'cert' | 'certified' | 'course' | 'licence' | 'passport', yesLabel = c.yes, noLabel = c.notYet) => (
+    <Options
+      labelledBy="q-title"
+      value={answers[key] === undefined ? undefined : String(answers[key])}
+      onSelect={(v) => choose(key, v === 'true')}
+      options={[{ value: 'true', label: yesLabel }, { value: 'false', label: noLabel }]}
+    />
+  )
+
+  let title: string = ''
+  let hint: string | null = null
+  let body: ReactNode = null
+  let canContinue = true
+  let onContinue: (() => void) | null = null
+
+  switch (step) {
+    case 'goal':
+      title = c.goalQ; hint = c.goalHint
+      body = (
+        <Options labelledBy="q-title" value={answers.goal} onSelect={(v) => choose('goal', v as Goal)} options={[
+          { value: 'ausbildung', label: c.goalYes, description: c.goalYesDesc },
+          { value: 'university', label: c.goalUni },
+          { value: 'work_visa', label: c.goalWork },
+          { value: 'unsure', label: c.goalUnsure, description: c.goalUnsureDesc },
+        ]} />
+      )
+      canContinue = answers.goal === 'ausbildung'
+      break
+    case 'about': {
+      title = c.aboutQ
+      const ageNum = Number(answers.age)
+      const ageOk = Boolean(answers.age) && Number.isInteger(ageNum) && ageNum >= 10 && ageNum <= 80
+      const countryOk = Boolean(answers.countryCode)
+      canContinue = ageOk && countryOk
+      onContinue = () => { setTouched(true); if (ageOk && countryOk) next() }
+      body = (
+        <div className="grid max-w-[480px] gap-6">
+          <div className="k-field">
+            <label htmlFor="age">{c.ageLabel}</label>
+            <input id="age" type="number" inputMode="numeric" min={10} max={80} value={answers.age ?? ''}
+              aria-invalid={touched && !ageOk} aria-describedby={touched && !ageOk ? 'age-err' : undefined}
+              onChange={(e) => set('age', e.target.value)} style={{ maxWidth: 140 }} />
+            {touched && !ageOk && <p id="age-err" className="k-error">{c.ageError}</p>}
+          </div>
+          <div className="k-field">
+            <label htmlFor="country">{c.countryLabel}</label>
+            <select id="country" value={answers.countryCode ?? ''} aria-invalid={touched && !countryOk}
+              aria-describedby={touched && !countryOk ? 'country-err' : undefined}
+              onChange={(e) => set('countryCode', e.target.value || undefined)}>
+              <option value="">{c.countryPlaceholder}</option>
+              {countries.map((co) => <option key={co.code} value={co.code}>{co.name}</option>)}
+            </select>
+            {touched && !countryOk && <p id="country-err" className="k-error">{c.countryError}</p>}
+          </div>
+        </div>
+      )
+      break
     }
-    return question.question
+    case 'cert':
+      title = c.certQ; hint = c.certHint
+      body = yesNo('cert', c.certYes)
+      canContinue = answers.cert !== undefined
+      break
+    case 'german':
+      title = c.germanQ; hint = c.germanHint
+      body = (
+        <Options labelledBy="q-title" value={answers.german} onSelect={(v) => choose('german', v as GermanLevel)}
+          options={(['none', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as GermanLevel[]).map((l) => ({
+            value: l, label: l === 'none' ? level(l) : l, description: l === 'none' ? undefined : level(l),
+          }))} />
+      )
+      canContinue = answers.german !== undefined
+      break
+    case 'certified':
+      title = c.certifiedQ; hint = c.certifiedHint
+      body = yesNo('certified')
+      canContinue = answers.certified !== undefined
+      break
+    case 'trade': {
+      title = c.tradeQ; hint = c.tradeHint
+      const options = trades
+        ? trades.map((tr) => ({
+            value: tr.slug,
+            label: lang === 'es' ? tr.label_es : tr.label_en,
+            description: tr.beruf,
+            lang: 'de' as const,
+            meta: c.tradeGerman.replace('{level}', tr.min_german_level),
+          }))
+        : FALLBACK_CLUSTERS.map((cl) => ({
+            value: `cluster:${cl}`,
+            label: c[`cluster_${cl}` as const],
+            description: c[`cluster_${cl}Desc` as const],
+          }))
+      body = (
+        <Options labelledBy="q-title" value={answers.trade} onSelect={(v) => choose('trade', v)}
+          options={[...options, { value: 'unsure', label: c.tradeUnsure, description: c.tradeUnsureDesc }]} />
+      )
+      canContinue = answers.trade !== undefined
+      break
+    }
+    case 'start':
+      title = c.startQ; hint = c.startHint
+      body = (
+        <Options labelledBy="q-title" value={answers.start} onSelect={(v) => choose('start', v as Timeline)} options={[
+          { value: '6_months', label: c.start6 },
+          { value: '1_year', label: c.start1y },
+          { value: '2_years_plus', label: c.start2y },
+        ]} />
+      )
+      canContinue = answers.start !== undefined
+      onContinue = answers.start ? () => runPrecheck(answers) : null
+      break
+    case 'verdict': {
+      const verdict = precheck?.verdict ?? 'on_track'
+      title = c[`verdict_${verdict}` as const] as string
+      hint = c[`verdict_${verdict}Body` as const] as string
+      const target = precheck?.target_german_level ?? 'B1'
+      body = (
+        <ul className="m-0 grid max-w-[560px] list-none gap-0 p-0" aria-label={c.stageCheck}>
+          {precheck?.items.map((item) => (
+            <li key={item.code} className="flex items-center justify-between gap-4 py-3"
+              style={{ borderTop: '1px solid var(--k-hairline)' }}>
+              <span className="font-bold">{c[`item_${item.code}` as const].replace('{level}', target)}</span>
+              <span className={`k-tag ${TAG_CLASS[item.status]}`}>{c[`status_${item.status}` as const]}</span>
+            </li>
+          ))}
+        </ul>
+      )
+      onContinue = next
+      break
+    }
+    case 'course':
+      title = c.courseQ
+      body = yesNo('course', c.yes, c.notYet)
+      canContinue = answers.course !== undefined
+      break
+    case 'licence':
+      title = c.licenceQ; hint = c.licenceHint
+      body = yesNo('licence', c.yes, c.notYet)
+      canContinue = answers.licence !== undefined
+      break
+    case 'region':
+      title = c.regionQ
+      body = (
+        <Options labelledBy="q-title" value={answers.region} onSelect={(v) => choose('region', v as Region)} options={[
+          { value: 'anywhere', label: c.regionAnywhere, description: c.regionAnywhereDesc },
+          { value: 'prefer_region', label: c.regionPrefer },
+          { value: 'fixed_city', label: c.regionFixed, description: c.regionFixedDesc },
+        ]} />
+      )
+      canContinue = answers.region !== undefined
+      break
+    case 'passport':
+      title = c.passportQ; hint = c.passportHint
+      body = yesNo('passport', c.yes, c.passportNo)
+      canContinue = answers.passport !== undefined
+      break
+    case 'money':
+      title = c.moneyQ; hint = c.moneyHint
+      body = (
+        <Options labelledBy="q-title" value={answers.money} onSelect={(v) => choose('money', v as Money)} options={[
+          { value: 'savings', label: c.moneySavings },
+          { value: 'some', label: c.moneySome },
+          { value: 'none', label: c.moneyNone },
+        ]} />
+      )
+      canContinue = answers.money !== undefined
+      break
+    case 'education':
+      title = c.educationQ
+      body = (
+        <Options labelledBy="q-title" value={answers.education} onSelect={(v) => choose('education', v)}
+          options={(['high_school', 'vocational', 'bachelor', 'master'] as const).map((e) => ({
+            value: e, label: c[`edu_${e}` as const],
+          }))} />
+      )
+      canContinue = answers.education !== undefined
+      break
+    case 'experience':
+      title = c.experienceQ
+      body = (
+        <Options labelledBy="q-title" value={answers.experience} onSelect={(v) => choose('experience', v)}
+          options={(['0', '1', '3', '5'] as const).map((e) => ({ value: e, label: c[`exp_${e}` as const] }))} />
+      )
+      canContinue = answers.experience !== undefined
+      break
+    case 'contact': {
+      title = c.contactQ; hint = c.contactHint
+      const nameOk = Boolean(answers.name?.trim())
+      const emailOk = EMAIL_RE.test(answers.email ?? '')
+      onContinue = submit
+      body = (
+        <div className="grid max-w-[480px] gap-6">
+          <div className="k-field">
+            <label htmlFor="name">{c.nameLabel}</label>
+            <input id="name" type="text" autoComplete="name" value={answers.name ?? ''}
+              aria-invalid={touched && !nameOk} aria-describedby="name-hint"
+              onChange={(e) => set('name', e.target.value)} />
+            <p id="name-hint" className="k-muted m-0 mt-1.5 text-[16px]">{c.nameHint}</p>
+            {touched && !nameOk && <p className="k-error">{c.nameError}</p>}
+          </div>
+          <div className="k-field">
+            <label htmlFor="email">{c.emailLabel}</label>
+            <input id="email" type="email" autoComplete="email" value={answers.email ?? ''}
+              aria-invalid={touched && !emailOk} onChange={(e) => set('email', e.target.value)} />
+            {touched && !emailOk && <p className="k-error">{c.emailError}</p>}
+          </div>
+          <label className="flex items-start gap-3 text-[16px]">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}
+              className="mt-1 h-5 w-5 shrink-0" style={{ accentColor: 'var(--k-ink)' }} />
+            <span>
+              {c.consentPre}<a className="k-link" href="/terms" target="_blank">{c.consentTerms}</a>
+              {c.consentMid}<a className="k-link" href="/privacy" target="_blank">{c.consentPrivacy}</a>{c.consentPost}
+            </span>
+          </label>
+          {touched && !consent && <p className="k-error m-0" role="alert" style={{ color: '#B4471A' }}>{c.consentError}</p>}
+        </div>
+      )
+      break
+    }
   }
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: '#1B2229' }}
-    >
-      {/* Progress bar */}
-      <div
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          height: '3px',
-          width: `${progressPct}%`,
-          background: 'var(--accent)',
-          transition: 'width 0.4s ease',
-          zIndex: 100,
-        }}
-      />
+    <Shell stage={stage} labels={[c.stageCheck, c.stageDetails, c.stageSend]} progress={position / steps.length}>
+      {step === 'goal' && <p className="k-muted m-0 mb-6 max-w-[40em] text-[16px]">{c.aiDisclosure}</p>}
+      <Heading ref={headingRef} id="q-title">{title}</Heading>
+      {hint && <p className="k-muted m-0 mb-6 max-w-[38em] text-[18px]">{hint}</p>}
+      {!hint && <div className="mb-6" />}
+      {body}
+      {checking && <p className="k-muted mt-4" aria-live="polite">{c.checking}</p>}
+      {error && <div className="mt-6 max-w-[560px]"><ErrorMessage message={error} onDismiss={() => setError('')} /></div>}
+      <div className="mt-10 flex max-w-[560px] items-center justify-between gap-4">
+        {index > 0
+          ? <button type="button" className="k-btn k-btn-secondary" onClick={back}>{c.back}</button>
+          : <span />}
+        {(onContinue || canContinue) && step !== 'goal' && (
+          <button type="button" className="k-btn k-btn-primary" disabled={checking}
+            onClick={() => {
+              if (onContinue) return onContinue()
+              if (canContinue) next()
+            }}>
+            {step === 'contact' ? c.submit : step === 'verdict' ? c.verdictCta : c.continue}
+          </button>
+        )}
+      </div>
+    </Shell>
+  )
+}
 
-      {process.env.NODE_ENV === 'development' && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '16px',
-            right: '16px',
-            zIndex: 100,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-          }}
-        >
-          <button
-            onClick={() => {
-              const demoAnswers = {
-                name: 'Sofia Ramirez',
-                email: 'sofia.demo@klar.app',
-                country: 'Brazil',
-                pathway: 'ausbildung',
-                german_level: 'B1',
-                education_level: 'bachelor',
-                field_of_study: 'Mechanical Engineering',
-                work_experience_years: '3',
-                timeline: '1_year',
-                financial_situation: 'I have some savings but need funded options',
-                english_level: 'Advanced',
-              }
-              setAnswers(demoAnswers)
-              setCurrentQ(questions.length - 1)
-            }}
-            style={{
-              background: 'var(--accent-dim)',
-              border: '1px solid rgba(255,194,14,0.4)',
-              color: 'var(--accent-light)',
-              fontSize: '12px',
-              padding: '6px 14px',
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-            }}
-          >
-            Demo Fill
-          </button>
-          <button
-            onClick={() => {
-              const demoAnswers = {
-                name: 'Sofia Ramirez',
-                email: 'sofia.demo@klar.app',
-                country: 'Brazil',
-                pathway: 'ausbildung',
-                german_level: 'B1',
-                education_level: 'bachelor',
-                field_of_study: 'Mechanical Engineering',
-                work_experience_years: '3',
-                timeline: '1_year',
-                financial_situation: 'I have some savings but need funded options',
-                english_level: 'Advanced',
-              }
-              setAnswers(demoAnswers)
-              submit(demoAnswers)
-            }}
-            style={{
-              background: 'var(--accent-dim)',
-              border: '1px solid rgba(255,194,14,0.4)',
-              color: 'var(--accent-light)',
-              fontSize: '12px',
-              padding: '6px 14px',
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-            }}
-          >
-            Demo Fill + Submit
-          </button>
+const TAG_CLASS = {
+  met: 'k-tag-met',
+  in_progress: 'k-tag-progress',
+  missing: 'k-tag-missing',
+  unconfirmed: 'k-tag-unconfirmed',
+} as const
+
+// ---------------------------------------------------------------- pieces
+
+function Shell({ stage, labels, children, progress }: {
+  stage: number; labels: string[]; children: ReactNode; progress?: number
+}) {
+  return (
+    <div className="k-light min-h-screen">
+      <div className="k-dark px-4 py-4 md:px-12">
+        <ol className="mx-auto m-0 flex max-w-[680px] list-none gap-6 px-0 md:px-4" aria-label="Progress">
+          {labels.map((label, i) => (
+            <li key={label} className="flex items-center gap-2" aria-current={i === stage ? 'step' : undefined}>
+              <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center rounded-full font-bold"
+                style={{
+                  background: i <= stage ? 'var(--k-signal)' : 'transparent',
+                  color: i <= stage ? 'var(--k-ink)' : 'var(--k-flap-muted)',
+                  border: i <= stage ? 'none' : '2px solid var(--k-board-line)',
+                  fontSize: 15,
+                }}>{i + 1}</span>
+              <span className={i === stage ? 'font-bold' : 'k-muted hidden sm:inline'} style={{ fontSize: 16 }}>{label}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {progress !== undefined && (
+        <div aria-hidden="true" style={{ height: 4, background: 'var(--k-hairline)' }}>
+          <div style={{ height: 4, width: `${Math.round(progress * 100)}%`, background: 'var(--k-ink)', transition: 'width 300ms ease-out' }} />
         </div>
       )}
-
-      <div style={{ width: '100%', maxWidth: '640px' }}>
-        <div
-          key={`${currentQ}-${direction}`}
-          className={direction === 'forward' ? 'slide-in-right' : 'slide-in-left'}
-        >
-          {/* AI disclosure — shown on first question only */}
-          {currentQ === 0 && (
-            <p className="text-xs mb-6" style={{ color: '#8E9BA7', maxWidth: '560px', lineHeight: 1.5 }}>
-              {f.aiDisclosure}
-            </p>
-          )}
-
-          {/* Counter */}
-          <p className="text-sm mb-4" style={{ color: '#8E9BA7' }}>
-            {currentQ + 1} / {questions.length}
-          </p>
-
-          {/* Question */}
-          <h2
-            className="font-bold mb-2"
-            style={{
-              fontSize: 'clamp(1.75rem, 5vw, 2.75rem)',
-              letterSpacing: '-0.02em',
-              color: '#F4F6F8',
-              lineHeight: 1.15,
-            }}
-          >
-            {getQuestionText()}
-          </h2>
-
-          {/* Hint */}
-          {question.hint && (
-            <p className="mb-6 text-sm" style={{ color: '#8E9BA7' }}>
-              {question.hint}
-            </p>
-          )}
-
-          {/* Text / email input */}
-          {(question.type === 'text' || question.type === 'email') && (
-            <div className={question.hint ? '' : 'mt-6'}>
-              <input
-                type={question.type}
-                value={textInput}
-                onChange={(e) => setTextInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={question.placeholder}
-                autoFocus
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: '2px solid #232D36',
-                  color: '#F4F6F8',
-                  fontSize: '1.5rem',
-                  padding: '12px 0',
-                  width: '100%',
-                  maxWidth: '480px',
-                  outline: 'none',
-                  letterSpacing: '-0.01em',
-                  display: 'block',
-                }}
-                onFocus={(e) => (e.target.style.borderBottomColor = 'var(--accent)')}
-                onBlur={(e) => (e.target.style.borderBottomColor = '#232D36')}
-              />
-              <style>{`input::placeholder { color: #6E7C88; }`}</style>
-              {question.id === 'email' && textInput.includes('@') && textInput.includes('.') && (
-                <div style={{
-                  marginTop: '12px',
-                  padding: '10px 16px',
-                  background: 'var(--accent-dim)',
-                  border: '1px solid rgba(255,194,14,0.25)',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  color: '#FFD34D',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  maxWidth: '480px',
-                }}>
-                  <span>✓</span>
-                  <span>We&apos;ll send your results to <strong>{textInput}</strong></span>
-                </div>
-              )}
-              <p className="mt-3 text-xs" style={{ color: '#8E9BA7' }}>
-                {f.pressEnter}
-              </p>
-            </div>
-          )}
-
-          {/* Choice options */}
-          {question.type === 'choice' && question.options && (
-            <div
-              className="grid gap-3 mt-6"
-              style={{
-                gridTemplateColumns:
-                  question.options.length === 2 ? 'repeat(2, 1fr)' : '1fr',
-                maxWidth: '560px',
-              }}
-            >
-              {question.options.map((opt) => {
-                const isSelected = selectedValue === opt.value
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => handleChoiceSelect(opt.value)}
-                    className="glass rounded-xl text-left transition-all"
-                    style={{
-                      padding: '16px',
-                      border: isSelected
-                        ? '1px solid var(--accent)'
-                        : '1px solid var(--border)',
-                      background: isSelected
-                        ? 'var(--accent-dim)'
-                        : 'var(--bg2)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '12px',
-                      width: '100%',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isSelected) {
-                        const el = e.currentTarget as HTMLButtonElement
-                        el.style.borderColor = 'rgba(255,194,14,0.5)'
-                        el.style.background = 'var(--bg3)'
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isSelected) {
-                        const el = e.currentTarget as HTMLButtonElement
-                        el.style.borderColor = 'var(--border)'
-                        el.style.background = 'var(--bg2)'
-                      }
-                    }}
-                  >
-                    <div style={{ flexShrink: 0 }}>
-                      <OptionIcon questionId={question.id} value={opt.value} />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div className="font-semibold" style={{ color: '#F4F6F8' }}>
-                        {opt.label}
-                      </div>
-                      {opt.description && (
-                        <div className="text-sm mt-0.5" style={{ color: '#A9B6C1' }}>
-                          {opt.description}
-                        </div>
-                      )}
-                    </div>
-                    {isSelected && (
-                      <span className="text-sm font-bold" style={{ color: 'var(--accent)', flexShrink: 0 }}>
-                        ✓
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          {/* Final email reminder */}
-          {isLastQuestion && answers.email && (
-            <div style={{
-              marginTop: '16px',
-              padding: '12px 16px',
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid var(--border)',
-              borderRadius: '8px',
-              fontSize: '13px',
-              color: '#A9B6C1',
-              maxWidth: '560px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}>
-              <Mail size={14} color="#A9B6C1" />
-              <span>Results will be sent to <strong style={{ color: '#F4F6F8' }}>{answers.email}</strong> once reviewed by our consultant.</span>
-            </div>
-          )}
-
-          {/* Consent checkbox — required on last step */}
-          {isLastQuestion && (
-            <div style={{ marginTop: '20px', maxWidth: '560px' }}>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: '10px',
-                  cursor: 'pointer',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={consentChecked}
-                  onChange={(e) => {
-                    setConsentChecked(e.target.checked)
-                    if (e.target.checked) setConsentHintVisible(false)
-                  }}
-                  style={{
-                    marginTop: '2px',
-                    accentColor: 'var(--accent)',
-                    width: '16px',
-                    height: '16px',
-                    flexShrink: 0,
-                    cursor: 'pointer',
-                  }}
-                />
-                <span style={{ fontSize: '12px', color: '#8E9BA7', lineHeight: 1.5 }}>
-                  {f.consentPre}
-                  <a href="/terms" style={{ color: 'var(--accent-light)', textDecoration: 'underline' }}>
-                    {f.consentTermsLink}
-                  </a>
-                  {f.consentMid}
-                  <a href="/privacy" style={{ color: 'var(--accent-light)', textDecoration: 'underline' }}>
-                    {f.consentPrivacyLink}
-                  </a>
-                  {f.consentPost}
-                </span>
-              </label>
-              <p
-                aria-live="polite"
-                style={{
-                  color: '#F59E57',
-                  fontSize: '13px',
-                  marginTop: '6px',
-                  paddingLeft: '26px',
-                  opacity: consentHintVisible ? 1 : 0,
-                  transition: consentHintVisible ? 'none' : 'opacity 0.5s ease',
-                  pointerEvents: 'none',
-                  minHeight: '20px',
-                }}
-              >
-                Please agree to the data sharing terms above to continue.
-              </p>
-            </div>
-          )}
-
-          {/* Navigation */}
-          <div className="flex items-center justify-between mt-10" style={{ maxWidth: '560px' }}>
-            {currentQ > 0 ? (
-              <button
-                onClick={goBack}
-                className="text-sm transition-colors"
-                style={{ color: '#A9B6C1' }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#F4F6F8')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#A9B6C1')}
-              >
-                {f.backBtn}
-              </button>
-            ) : (
-              <div />
-            )}
-
-            {(question.type === 'text' || question.type === 'email') && (
-              <>
-                {isLastQuestion ? (
-                  <div
-                    onClick={() => { if (!consentChecked) setConsentHintVisible(true) }}
-                    style={{ maxWidth: '560px', width: '100%' }}
-                  >
-                    <button
-                      onClick={() => advance()}
-                      disabled={(question.required && !textInput) || !consentChecked}
-                      className="w-full font-semibold rounded transition-all"
-                      style={{
-                        background: 'var(--accent)',
-                        color: '#0D2440',
-                        padding: '16px',
-                        fontSize: '1.125rem',
-                        border: 'none',
-                        opacity: (question.required && !textInput) || !consentChecked ? 0.4 : 1,
-                        cursor: (question.required && !textInput) || !consentChecked ? 'not-allowed' : 'pointer',
-                        width: '100%',
-                      }}
-                      onMouseEnter={(e) => { if (!((question.required && !textInput) || !consentChecked)) (e.currentTarget as HTMLButtonElement).style.background = 'var(--accent-light)' }}
-                      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--accent)' }}
-                    >
-                      {f.submitBtn}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => advance()}
-                    disabled={question.required && !textInput}
-                    className="glass rounded text-sm font-semibold transition-all"
-                    style={{
-                      padding: '10px 20px',
-                      border: '1px solid rgba(255,194,14,0.4)',
-                      color: 'var(--accent-light)',
-                      opacity: question.required && !textInput ? 0.4 : 1,
-                      cursor: question.required && !textInput ? 'not-allowed' : 'pointer',
-                    }}
-                  >
-                    {f.continueBtn}
-                  </button>
-                )}
-              </>
-            )}
-
-            {question.type === 'choice' && isLastQuestion && (
-              <div onClick={() => { if (!consentChecked) setConsentHintVisible(true) }}>
-                <button
-                  onClick={() => advance(selectedValue)}
-                  disabled={!selectedValue || !consentChecked}
-                  className="font-semibold rounded transition-all"
-                  style={{
-                    background: 'var(--accent)',
-                    color: '#0D2440',
-                    padding: '14px 28px',
-                    fontSize: '1rem',
-                    border: 'none',
-                    opacity: !selectedValue || !consentChecked ? 0.4 : 1,
-                    cursor: !selectedValue || !consentChecked ? 'not-allowed' : 'pointer',
-                  }}
-                  onMouseEnter={(e) => { if (selectedValue && consentChecked) (e.currentTarget as HTMLButtonElement).style.background = 'var(--accent-light)' }}
-                  onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--accent)' }}
-                >
-                  {f.submitBtn}
-                </button>
-              </div>
-            )}
-          </div>
-
-          {error && (
-            <div className="mt-6" style={{ maxWidth: '560px' }}>
-              <ErrorMessage
-                message={error}
-                onDismiss={() => setError('')}
-              />
-            </div>
-          )}
-        </div>
-      </div>
+      <div className="mx-auto max-w-[680px] px-4 pb-24 pt-12 md:pt-16">{children}</div>
     </div>
+  )
+}
+
+function Heading({ children, id, ref }: { children: ReactNode; id?: string; ref?: React.Ref<HTMLHeadingElement> }) {
+  return (
+    <h1 ref={ref} id={id} tabIndex={-1} className="k-display m-0 mb-3 text-[40px] md:text-[52px]"
+      style={{ lineHeight: 1, outline: 'none' }}>
+      {children}
+    </h1>
+  )
+}
+
+type Option = { value: string; label: string; description?: string; lang?: 'de'; meta?: string }
+
+function Options({ options, value, onSelect, labelledBy }: {
+  options: Option[]; value?: string; onSelect: (value: string) => void; labelledBy: string
+}) {
+  return (
+    <div role="radiogroup" aria-labelledby={labelledBy} className="grid max-w-[560px] gap-3">
+      {options.map((opt) => {
+        const checked = value === opt.value
+        return (
+          <button key={opt.value} type="button" role="radio" aria-checked={checked} className="k-option"
+            onClick={() => onSelect(opt.value)}>
+            <span className="k-option-mark" aria-hidden="true">{checked ? '✓' : ''}</span>
+            <span className="flex flex-col">
+              <span className="font-bold">{opt.label}</span>
+              {opt.description && (
+                <span className="k-muted text-[16px]" lang={opt.lang}>{opt.description}</span>
+              )}
+              {opt.meta && <span className="k-muted text-[15px]">{opt.meta}</span>}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function ExitScreen({ c, lang, pathway, countryCode, onBack }: {
+  c: ReturnType<typeof useLanguage>['t']['intake']
+  lang: string
+  pathway: string
+  countryCode?: string
+  onBack: () => void
+}) {
+  const [email, setEmail] = useState('')
+  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const portal = lang === 'es' ? 'https://www.make-it-in-germany.com/es/' : 'https://www.make-it-in-germany.com/en/'
+
+  async function send() {
+    if (!EMAIL_RE.test(email)) return setState('error')
+    setState('sending')
+    const ok = await joinWaitlist({ email: email.trim(), pathway, country: countryCode })
+    setState(ok ? 'done' : 'error')
+  }
+
+  return (
+    <>
+      <Heading>{c.exitTitle}</Heading>
+      <p className="m-0 mb-6 max-w-[36em] text-[19px]">{c.exitBody}</p>
+      <a className="k-btn k-btn-primary" href={portal} target="_blank" rel="noopener noreferrer">{c.exitLink}</a>
+
+      <section className="mt-12 max-w-[480px] rounded-xl p-6" style={{ background: 'var(--k-ground-raised)', border: '1px solid var(--k-hairline)' }}>
+        <h2 className="m-0 mb-4 text-[20px] font-bold">{c.exitWaitTitle}</h2>
+        {state === 'done' ? (
+          <p className="m-0" role="status">{c.exitDone}</p>
+        ) : (
+          <div className="k-field">
+            <label htmlFor="wait-email">{c.exitEmailLabel}</label>
+            <div className="flex flex-wrap gap-3">
+              <input id="wait-email" type="email" autoComplete="email" value={email} style={{ flex: '1 1 220px' }}
+                aria-invalid={state === 'error'} onChange={(e) => setEmail(e.target.value)} />
+              <button type="button" className="k-btn k-btn-secondary" disabled={state === 'sending'} onClick={send}>
+                {c.exitSubmit}
+              </button>
+            </div>
+            {state === 'error' && <p className="k-error" role="alert">{c.exitError}</p>}
+          </div>
+        )}
+      </section>
+
+      <button type="button" className="k-link mt-10 border-0 bg-transparent p-0" style={{ font: 'inherit', cursor: 'pointer' }}
+        onClick={onBack}>
+        {c.exitBack}
+      </button>
+    </>
   )
 }

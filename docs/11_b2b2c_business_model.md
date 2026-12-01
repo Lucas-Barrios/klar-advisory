@@ -22,7 +22,7 @@ Candidates from Latin America use Klar for free: diagnostic, human review, a mon
 | Role | Profile | What they get |
 | --- | --- | --- |
 | **Payer (P1)** | German Mittelstand training companies, 20–500 staff, in hospitality/gastro, skilled trades or logistics, with Ausbildung places unfilled for 2+ cycles | Reviewed shortlist, interviews arranged, pipeline tracked to probation |
-| **User (U1)** | 18–30, Colombia or Mexico, school-leaving certificate, German at A2–B1 or in a course | Everything free; optional employer introductions |
+| **User (U1)** | 18 or older, from any country, school-leaving certificate, German at A2–B1 or in a course. The check runs in English and Spanish, so Spanish-speaking Latin America remains the first marketing focus | Everything free; optional employer introductions |
 | Channel (later) | Language academies preparing students for Ausbildung | Placement outcomes for their students |
 
 ## 4. Pricing (pilot hypothesis, to validate)
@@ -58,6 +58,7 @@ These are the numbers for an investor update and for testing the funnel assumpti
 ## 7. What changed in the product
 
 - Removed: the Stripe candidate paywall (`routers/payments.py`, its UI, the `stripe` dependency).
+- Intake v2 (December 2026): the check is Ausbildung-only. People who want university or a skilled-work visa get a short exit to Make it in Germany and an optional waitlist (`early_access_requests.source = 'intake_exit'`). The first questions ask no name or email and end with a rule-based answer (`POST /api/intake/precheck`). Occupations come from `public.trades`, ordered by `demand_rank`, which is a placeholder until refreshed from BA training-market statistics. Care occupations are seeded inactive pending a decision. The employer-introduction consent moved from the form to the page shown right after submission.
 - Added: employer pool consent, trade interest and school-certificate questions; deterministic eligibility and match scoring; employer invite links and portal (`/portal`); consultant pipeline console (`/admin/pipeline`); fee ledger; employer landing page (`/employers`); Spanish as the default language.
 
 ## 8. Open questions

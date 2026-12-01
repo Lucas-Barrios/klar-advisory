@@ -14,6 +14,26 @@ EvaluationRunStatus = Literal["running", "completed", "failed"]
 EvaluationExperimentStatus = Literal["draft", "running", "completed", "failed"]
 EvaluationComparisonType = Literal["auto", "continuous", "binary", "ordinal"]
 EvaluationCorrectionMethod = Literal["none", "bonferroni", "benjamini_hochberg"]
+RegionFlexibility = Literal["anywhere", "prefer_region", "fixed_city"]
+
+# Columns added by migration 20261202120000_candidate_intake_v2.sql.
+INTAKE_V2_FIELDS: tuple[str, ...] = (
+    "intake_version",
+    "target_occupation",
+    "german_certified",
+    "region_flexibility",
+    "driving_licence",
+    "passport_valid",
+)
+
+
+class IntakePrecheckInput(BaseModel):
+    """First answers of the form. Deliberately no name or email."""
+    age: Optional[int] = Field(default=None, ge=10, le=80)
+    has_school_leaving_certificate: Optional[bool] = None
+    german_level: GermanLevel = "none"
+    german_certified: Optional[bool] = None
+    target_occupation: Optional[str] = Field(default=None, pattern=r"^[a-z0-9_]{1,60}$")
 
 class StudentProfileInput(BaseModel):
     name: str = Field(min_length=1, max_length=120)
@@ -37,6 +57,14 @@ class StudentProfileInput(BaseModel):
     trade_interests: list[TradeCluster] = Field(default_factory=list, max_length=5)
     has_school_leaving_certificate: Optional[bool] = None
     german_course_enrolled: Optional[bool] = None
+    # Intake v2 (Ausbildung-only form). All optional so the v1 form keeps working;
+    # the router drops unset ones before insert (see INTAKE_V2_FIELDS).
+    intake_version: Optional[Literal["v2"]] = None
+    target_occupation: Optional[str] = Field(default=None, pattern=r"^[a-z0-9_]{1,60}$")
+    german_certified: Optional[bool] = None
+    region_flexibility: Optional[RegionFlexibility] = None
+    driving_licence: Optional[bool] = None
+    passport_valid: Optional[bool] = None
 
     @field_validator("trade_interests")
     @classmethod

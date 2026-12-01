@@ -186,11 +186,7 @@ export default function ResultsContent({
             className="mt-4 leading-relaxed"
             style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}
           >
-            {r.pendingBody}{' '}
-            <span style={{ color: '#F4F6F8', fontWeight: 500 }}>
-              {diagnostic.students?.email}
-            </span>{' '}
-            {r.pendingBody2}
+            {r.pendingBody}
           </p>
 
           <div
@@ -203,6 +199,12 @@ export default function ResultsContent({
           <div className="flex justify-center">
             <CopyLinkButton id={id} />
           </div>
+
+          {diagnostic.students?.pathway === 'ausbildung' && (
+            <div className="text-left">
+              <PoolConsentCard diagnosticId={id} initialConsent={diagnostic.employer_sharing_consent ?? false} />
+            </div>
+          )}
 
           <div className="flex items-center justify-center gap-2 mt-6">
             <span className="dot-pulse" />

@@ -85,3 +85,88 @@ def evaluate_pool_eligibility(student: dict, diagnostic: dict | None) -> Eligibi
         flags.append("below_b1_and_not_in_course")
 
     return EligibilityResult(eligible=not failed, failed=failed, flags=flags)
+
+
+# ---------------------------------------------------------------------------
+# Intake precheck: the instant answer after the first questions of the form.
+# Stateless and PII-free (no name, no email). Uses the same thresholds as the
+# pool rules above so the form never promises what the pool would refuse.
+# ---------------------------------------------------------------------------
+PrecheckStatus = str  # "met" | "in_progress" | "missing" | "unconfirmed"
+
+
+@dataclass(frozen=True)
+class PrecheckItem:
+    code: str
+    status: PrecheckStatus
+
+    def as_dict(self) -> dict:
+        return {"code": self.code, "status": self.status}
+
+
+@dataclass(frozen=True)
+class PrecheckResult:
+    verdict: str  # "ready" | "on_track" | "not_yet" | "too_young"
+    items: list[PrecheckItem]
+    target_german_level: str
+
+    def as_dict(self) -> dict:
+        return {
+            "verdict": self.verdict,
+            "items": [i.as_dict() for i in self.items],
+            "target_german_level": self.target_german_level,
+        }
+
+
+def evaluate_intake_precheck(
+    *,
+    age: int | None,
+    has_school_leaving_certificate: bool | None,
+    german_level: str | None,
+    german_certified: bool | None,
+    trade_min_german_level: str | None = None,
+) -> PrecheckResult:
+    """Classify the four requirements training companies ask for.
+
+    Verdicts:
+      too_young  -> under MIN_AGE; the form stops and stores nothing.
+      not_yet    -> a requirement is missing (no school certificate, German below
+                    the pool minimum). The candidate still gets a plan.
+      on_track   -> nothing missing, but German is below the trade's level or the
+                    level is not certified yet.
+      ready      -> everything met.
+    """
+    target = trade_min_german_level or "B1"
+    items: list[PrecheckItem] = []
+
+    if age is not None and age < MIN_AGE:
+        items.append(PrecheckItem("age", "missing"))
+        return PrecheckResult("too_young", items, target)
+    items.append(PrecheckItem("age", "met" if age is not None else "unconfirmed"))
+
+    if has_school_leaving_certificate is True:
+        items.append(PrecheckItem("school_certificate", "met"))
+    elif has_school_leaving_certificate is False:
+        items.append(PrecheckItem("school_certificate", "missing"))
+    else:
+        items.append(PrecheckItem("school_certificate", "unconfirmed"))
+
+    level = german_level_index(german_level)
+    if level < german_level_index(POOL_MIN_GERMAN_LEVEL):
+        items.append(PrecheckItem("german_level", "missing"))
+    elif level < german_level_index(target):
+        items.append(PrecheckItem("german_level", "in_progress"))
+    else:
+        items.append(PrecheckItem("german_level", "met"))
+
+    if level >= german_level_index("A1"):
+        items.append(PrecheckItem("german_certificate", "met" if german_certified else "unconfirmed"))
+
+    statuses = {i.status for i in items}
+    if "missing" in statuses:
+        verdict = "not_yet"
+    elif statuses - {"met"}:
+        verdict = "on_track"
+    else:
+        verdict = "ready"
+    return PrecheckResult(verdict, items, target)
