@@ -6,6 +6,12 @@ This document supersedes the data element table in `gdpr_documentation.md §2.2`
 
 ---
 
+> **Updated 2 December 2026** for the employer side of Klar (B2B2C), intake v2, candidate
+> languages and the move to Supabase project `lqcegsaljklthkdfansf` (eu-west-1). New: rows in
+> tables 1 and 2, sections 11 to 15, findings F-3 to F-5. Columns were taken from
+> `supabase/migrations/` and, for two tables that have no migration, from production
+> (see F-4).
+
 ## How to Read This Table
 
 | Column | Meaning |
@@ -41,6 +47,18 @@ This document supersedes the data element table in `gdpr_documentation.md §2.2`
 | `additional_info` | students · intake form (hidden, always empty string in current frontend) | **PII** (free-text — may contain incidental PII including health, family, visa status) | Admin dashboard | RLS; **if re-enabled in frontend: must be screened for special-category data** |
 | `consent_given` | students | Non-personal (compliance flag) | Admin dashboard | RLS; added by migration 20260618120000 |
 | `consent_timestamp` | students | Non-personal (compliance timestamp) | Admin dashboard | RLS; added by migration 20260618120000 |
+| `intake_version` | students | Non-personal | Admin dashboard | RLS |
+| `target_occupation` | students · intake v2 | **PII** (career choice; slug from `trades`) | Admin dashboard, consultant review email (as occupation name), AI prompt | RLS |
+| `trade_interests` | students | **PII** (occupation clusters) | Admin dashboard, **employer card** (if consented), matching rules | RLS |
+| `german_certified` | students · intake v2 | **PII** (self-reported certificate) | Admin dashboard, AI prompt | RLS |
+| `german_course_enrolled` | students | **PII** | Admin dashboard, **employer card** (if consented), AI prompt | RLS |
+| `has_school_leaving_certificate` | students | **PII** (education) | Admin dashboard, pipeline admin, AI prompt | RLS |
+| `region_flexibility` | students · intake v2 | **PII** (location preference) | Admin dashboard | RLS; stored only |
+| `driving_licence` | students · intake v2 | **PII** | Admin dashboard, occupation rules (driver trades) | RLS |
+| `passport_valid` | students · intake v2 | **PII**, sensitive-adjacent (travel-document status; not immigration status) | Admin dashboard, AI prompt; **never shown to employers** | RLS |
+| `preferred_language` | students | Non-personal (site language) | Admin dashboard; selects email and report language | RLS; check constraint en/es/de/fr/pt |
+| `employer_sharing_consent` | students | Non-personal (compliance flag; GDPR Art. 6(1)(a)) | Admin dashboard, results page toggle | RLS; withdrawing it hides the employer card immediately |
+| `employer_sharing_consent_at` | students | Non-personal (compliance timestamp) | Admin dashboard | RLS |
 
 ---
 
@@ -79,6 +97,7 @@ This document supersedes the data element table in `gdpr_documentation.md §2.2`
 | `documents_unlocked` | diagnostics | Non-personal | Public result page | RLS |
 | `consultation_booked` | diagnostics | Non-personal | Admin dashboard | RLS |
 | `consultation_booked_at` | diagnostics | Non-personal | Admin dashboard | RLS |
+| `report_translations` | diagnostics | **PII** (machine translations of the approved summary, plan and recommendations; may echo the first name) | Public results page and tracker, in the candidate's language | RLS; made only after human approval; translation traces redacted (`redact_trace_inputs`) |
 
 ---
 
@@ -159,22 +178,89 @@ This document supersedes the data element table in `gdpr_documentation.md §2.2`
 
 ---
 
-## 9. n8n Webhook Payloads
+## 9. Outbound Notifications
 
-| Webhook | Fields Sent | Classification | Protection |
+Updated 2 December 2026. All email is sent through Resend (`services/mailer.py`) from
+`hello@klaradvisory.de`; the domain has SPF, DKIM and DMARC. Contact details are masked in
+logs (`mask_email_for_log`).
+
+| Message | Recipient | Personal data sent | Classification |
 |---|---|---|---|
-| Intake notification (`N8N_WEBHOOK_URL`) | `diagnostic_id`, `student_name`, `student_email`, `pathway`, `review_url` | PII | HTTPS only; masked in logs (post ITEM 3a fix) |
-| Approval notification (`N8N_APPROVAL_WEBHOOK_URL`) | `diagnostic_id`, `student_name`, `student_email`, `results_url` | PII | HTTPS only; masked in logs (post ITEM 3a fix) |
+| "Report waiting for review" | Consultant (`CONSULTANT_EMAIL`) | First name, country, pathway, occupation, German level, draft score, preferred language, review link. **No email address or surname.** | PII |
+| Approval email | The candidate | First name and the link to their results | PII |
+| Regulatory update email | Affected candidates | Escaped summary of the rule change and a results link | PII (recipient address) |
+| Operational alerts | `ALERT_EMAIL_TO` | Error counts and cost figures; no candidate data | Non-personal |
+| Optional n8n webhook (`N8N_WEBHOOK_URL`, only if set) | The configured n8n workflow | `diagnostic_id`, `student_name`, `student_email`, `pathway`, `review_url` | PII; HTTPS only |
+
+`N8N_APPROVAL_WEBHOOK_URL` is no longer read by the code; approval goes out as the email above.
+The n8n webhook is optional and is **not configured in production** (`N8N_WEBHOOK_URL` was
+removed from Render on 2 December 2026; it pointed at a host that no longer resolved).
+`N8N_APPROVAL_WEBHOOK_URL` is still set on Render but nothing reads it.
 
 ---
 
 ## 10. Storage Encryption Note
 
-**Supabase encryption at rest:** All Supabase databases (including the klar-advisory project on `uculdafqcybipgmobkjz.supabase.co`, region `eu-central-1`) are encrypted at rest using **AES-256** at the infrastructure level. This applies to all Supabase plans (Free, Pro, Team, Enterprise) and is implemented at the cloud storage layer (AWS EBS/RDS). This is confirmed in Supabase's security documentation and does not require application-level configuration.
+**Supabase encryption at rest:** All Supabase databases (including the production klar-advisory project `lqcegsaljklthkdfansf`, region `eu-west-1`, Ireland; it replaced `uculdafqcybipgmobkjz` in December 2026) are encrypted at rest using **AES-256** at the infrastructure level. This applies to all Supabase plans (Free, Pro, Team, Enterprise) and is implemented at the cloud storage layer (AWS EBS/RDS). This is confirmed in Supabase's security documentation and does not require application-level configuration.
 
 **Conclusion:** Infrastructure-level AES-256 encryption at rest is confirmed active. Field-level encryption is **not required** for the current data classification — no health data or biometric data is stored. The highest-classification fields (financial_situation, country/nationality) are covered by the infrastructure encryption and by RLS policies that prevent any unauthenticated access.
 
 **What is not encrypted at the application layer:** The `raw_output` field in `diagnostics` stores the full AI inference response. If this field is queried in a database breach scenario, the content may reference student first names (the AI echoes them in generated text). This is covered by AES-256 at rest and RLS in transit — no additional control is needed at current scale.
+
+---
+
+## 11. Employer Side: `employers`, `employer_access_tokens`, `training_positions`
+
+| Field | Table | Classification | Displayed in | Protection status |
+|---|---|---|---|---|
+| `legal_name`, `city`, `plz`, `sector`, `headcount_band`, `status`, `fee_schedule` | employers | Non-personal (company data) | Pipeline admin; employer portal | RLS service_role only |
+| `contact_name` | employers | **PII** (employee of the company) | Pipeline admin; employer portal (own record) | RLS |
+| `contact_email` | employers | **PII** (business contact) | Pipeline admin only; **not** in `EMPLOYER_PUBLIC_FIELDS` | RLS |
+| `notes` | employers | Free text; may contain PII | Pipeline admin only | RLS; same caution as F-1 |
+| `token_hash`, `label`, `expires_at`, `last_used_at`, `revoked_at` | employer_access_tokens | Non-personal (credential metadata) | Pipeline admin | RLS; **only the SHA-256 hash is stored**, the raw invite link is shown once |
+| `beruf`, `trade_cluster`, `city`, `plz`, `start_date`, `seats`, `min_german_level`, `monthly_allowance_eur`, `description`, `status` | training_positions | Non-personal (job data) | Pipeline admin, employer portal, matching rules | RLS |
+
+---
+
+## 12. Introductions and Fees: `introductions`, `fee_events`
+
+`introductions` links one candidate to one employer position. It is the record of personal data being shared with a third party.
+
+| Field | Table | Classification | Displayed in | Protection status |
+|---|---|---|---|---|
+| `student_id`, `diagnostic_id` | introductions | **PII** (links a candidate to an employer) | Pipeline admin | RLS; cascades on candidate deletion |
+| `status` and milestone timestamps (`shared_at`, `employer_decision_at`, `contract_signed_at`, `visa_granted_at`, `started_at`, `probation_passed_at`) | introductions | **PII** (employment outcome of an identifiable candidate) | Pipeline admin, employer portal (own introductions) | RLS |
+| `match_score`, `match_reasons` | introductions | **PII** (derived assessment) | Pipeline admin, employer card | RLS; rule-based reason codes, not model output |
+| `consultant_note`, `employer_note`, `closed_reason` | introductions | Free text; may contain PII | Pipeline admin, employer card | RLS; same caution as F-1 |
+| `milestone`, `amount_eur_cents`, `status`, `invoiced_at`, `paid_at` | fee_events | Non-personal (B2B invoicing; links to an introduction) | Pipeline admin | RLS; `on delete restrict` keeps fee history if an introduction is removed |
+
+**What an employer sees on a candidate card** (`services/introductions.employer_candidate_card`, only while `employer_sharing_consent` is true): first name, country, age, German level, German course enrolment, English level, education level, field of study, years of work experience, trade interests, timeline, readiness scores, match score and reasons. **Never** surname, email, financial situation, passport status or free-text intake answers. See F-3 for the consent wording.
+
+---
+
+## 13. Candidate Tokens and Profile Updates (exist only in production, see F-4)
+
+| Field | Table | Classification | Displayed in | Protection status |
+|---|---|---|---|---|
+| `diagnostic_id`, `token_hash`, `purpose`, `expires_at`, `last_used_at` | candidate_access_tokens | Non-personal (credential metadata, linked to a report) | Not used by the current code | RLS on; cascades on report deletion |
+| `student_id`, `diagnostic_id`, `field`, `requested_value`, `certified`, `status`, `reviewed_at`, `reviewer_note` | profile_update_requests | **PII** (`requested_value` holds a new value for a candidate field) | Not used by the current code | RLS on; cascades on candidate deletion |
+
+---
+
+## 14. `early_access_requests` Table
+
+| Field | Classification | Displayed in | Protection status |
+|---|---|---|---|
+| `name` | **PII** | Supabase only (no admin view) | RLS; written by `POST /api/early-access` |
+| `email` | **PII** (contact) | Supabase only | RLS |
+| `country` | **Sensitive PII** (nationality indicator, as `students.country`) | Supabase only | RLS |
+| `pathway`, `blocker`, `source` | PII in combination; `blocker` is free text | Supabase only | RLS |
+
+---
+
+## 15. Regulatory Monitoring: `tracked_sources`, `regulatory_changes`, `alerts_sent`
+
+`tracked_sources` and `regulatory_changes` hold public government pages and their diffs: **non-personal**. `alerts_sent` records which report was emailed about which change (`diagnostic_id`, `sent_at`): **PII by linkage**; RLS on, cascades on report deletion.
 
 ---
 
@@ -200,6 +286,37 @@ This document supersedes the data element table in `gdpr_documentation.md §2.2`
 
 **Recommended action (not in scope of this sprint):** Add a DB CHECK constraint to `evaluation_examples.input_payload` blocking PII key names, mirroring the pattern in `ai_usage_events`.
 
+
 ---
 
-*Sensitive Data Inventory · Klar · June 2026 · Review before any new field is added to any table*
+### F-3: Consent Card Lists Fewer Fields Than Employers Actually See
+
+**Status:** ⚠️ Open; transparency gap (GDPR Art. 7 and Art. 13)
+
+**Detail:** The consent card candidates tick (`pool.outBody` in `frontend/lib/i18n/`, all five languages) says companies see "first name, country, German level, education and scores". The employer card also shows **age, English level, field of study, years of work experience, trade interests, timeline and match reasons**. The privacy policy (`/privacy`) lists the full set, but consent must be specific at the moment it is given. Showing age to employers also carries German anti-discrimination (AGG) risk.
+
+**Recommended action:** Either list every shared field on the consent card, or drop `age` (and any field not needed for an employer's first decision) from `employer_candidate_card`. Then update the consent copy in all five languages and record the consent-text version with `employer_sharing_consent_at`.
+
+---
+
+### F-4: Two Tables Exist in Production Without a Migration
+
+**Status:** ⚠️ Open; schema drift
+
+**Detail:** `candidate_access_tokens` and `profile_update_requests` exist in production with RLS on, but no file in `supabase/migrations/`, no branch and no code creates or reads them. They were created by hand. A rebuild from migrations would not recreate them, and `profile_update_requests.requested_value` can hold candidate data that nothing in the product manages or deletes on request (only the cascade on candidate deletion).
+
+**Recommended action:** Decide whether they belong to a planned feature. If yes, capture them in a migration (`supabase migration new`, matching the production definition) before that feature ships. If not, drop them in a migration after confirming they are empty.
+
+---
+
+### F-5: `early_access_requests` Has No Admin View or Retention Rule
+
+**Status:** ⚠️ Open; low volume
+
+**Detail:** Early-access sign-ups (name, email, country, free-text blocker) are stored but not shown in any admin screen and have no retention period. Subject-access and deletion requests for these rows must be handled by hand in Supabase.
+
+**Recommended action:** Set a retention period (e.g. delete 12 months after sign-up, or once the person becomes a candidate) and document the manual deletion steps in `docs/06_gdpr_data_flows_and_subject_rights.md`.
+
+---
+
+*Sensitive Data Inventory · Klar · June 2026, updated December 2026 · Review before any new field is added to any table*
