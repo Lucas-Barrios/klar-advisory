@@ -6,6 +6,13 @@ This document supersedes the data element table in `gdpr_documentation.md §2.2`
 
 ---
 
+> **Scope note (2 December 2026):** this inventory was written before the employer side of
+> Klar. It does not yet classify `employers`, `employer_access_tokens`, `training_positions`,
+> `introductions`, `fee_events`, `candidate_access_tokens`, `profile_update_requests`,
+> `early_access_requests`, the regulatory tables, or the newer `students` and `diagnostics`
+> fields (intake v2, `preferred_language`, `report_translations`, employer-sharing consent).
+> These need a pass before the next compliance review.
+
 ## How to Read This Table
 
 | Column | Meaning |
@@ -159,18 +166,29 @@ This document supersedes the data element table in `gdpr_documentation.md §2.2`
 
 ---
 
-## 9. n8n Webhook Payloads
+## 9. Outbound Notifications
 
-| Webhook | Fields Sent | Classification | Protection |
+Updated 2 December 2026. All email is sent through Resend (`services/mailer.py`) from
+`hello@klaradvisory.de`; the domain has SPF, DKIM and DMARC. Contact details are masked in
+logs (`mask_email_for_log`).
+
+| Message | Recipient | Personal data sent | Classification |
 |---|---|---|---|
-| Intake notification (`N8N_WEBHOOK_URL`) | `diagnostic_id`, `student_name`, `student_email`, `pathway`, `review_url` | PII | HTTPS only; masked in logs (post ITEM 3a fix) |
-| Approval notification (`N8N_APPROVAL_WEBHOOK_URL`) | `diagnostic_id`, `student_name`, `student_email`, `results_url` | PII | HTTPS only; masked in logs (post ITEM 3a fix) |
+| "Report waiting for review" | Consultant (`CONSULTANT_EMAIL`) | First name, country, pathway, occupation, German level, draft score, preferred language, review link. **No email address or surname.** | PII |
+| Approval email | The candidate | First name and the link to their results | PII |
+| Regulatory update email | Affected candidates | Escaped summary of the rule change and a results link | PII (recipient address) |
+| Operational alerts | `ALERT_EMAIL_TO` | Error counts and cost figures; no candidate data | Non-personal |
+| Optional n8n webhook (`N8N_WEBHOOK_URL`, only if set) | The configured n8n workflow | `diagnostic_id`, `student_name`, `student_email`, `pathway`, `review_url` | PII; HTTPS only |
+
+`N8N_APPROVAL_WEBHOOK_URL` is no longer read by the code; approval goes out as the email above.
+The n8n webhook is optional. In production it is still set but points to a host that no
+longer resolves, so no data reaches it; removing the variable on Render is pending.
 
 ---
 
 ## 10. Storage Encryption Note
 
-**Supabase encryption at rest:** All Supabase databases (including the klar-advisory project on `uculdafqcybipgmobkjz.supabase.co`, region `eu-central-1`) are encrypted at rest using **AES-256** at the infrastructure level. This applies to all Supabase plans (Free, Pro, Team, Enterprise) and is implemented at the cloud storage layer (AWS EBS/RDS). This is confirmed in Supabase's security documentation and does not require application-level configuration.
+**Supabase encryption at rest:** All Supabase databases (including the production klar-advisory project `lqcegsaljklthkdfansf`, region `eu-west-1`, Ireland; it replaced `uculdafqcybipgmobkjz` in December 2026) are encrypted at rest using **AES-256** at the infrastructure level. This applies to all Supabase plans (Free, Pro, Team, Enterprise) and is implemented at the cloud storage layer (AWS EBS/RDS). This is confirmed in Supabase's security documentation and does not require application-level configuration.
 
 **Conclusion:** Infrastructure-level AES-256 encryption at rest is confirmed active. Field-level encryption is **not required** for the current data classification — no health data or biometric data is stored. The highest-classification fields (financial_situation, country/nationality) are covered by the infrastructure encryption and by RLS policies that prevent any unauthenticated access.
 
