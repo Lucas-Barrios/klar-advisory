@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import type { Diagnostic } from './ResultsContent'
 import { FileText } from 'lucide-react'
+import { useLanguage } from '@/lib/LanguageContext'
+import { fill } from '@/lib/i18n/format'
 
 interface Props {
   studentName: string
@@ -10,6 +12,8 @@ interface Props {
 
 export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
   const [generating, setGenerating] = useState(false)
+  const { t } = useLanguage()
+  const r = t.results
 
   const handleDownload = async () => {
     setGenerating(true)
@@ -23,20 +27,20 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
       // Header
       doc.setFontSize(22)
       doc.setFont('helvetica', 'bold')
-      doc.text('Klar — Germany Readiness Report', 20, y)
+      doc.text(r.pdfTitle, 20, y)
       y += 10
 
       doc.setFontSize(11)
       doc.setFont('helvetica', 'normal')
       doc.setTextColor(100)
-      doc.text(`Prepared for ${studentName}`, 20, y)
+      doc.text(fill(r.pdfPreparedFor, { name: studentName }), 20, y)
       y += 15
 
       // Overall score
       doc.setFontSize(16)
       doc.setTextColor(0)
       doc.setFont('helvetica', 'bold')
-      doc.text(`Overall Readiness Score: ${diagnostic.overall_score}/100`, 20, y)
+      doc.text(fill(r.pdfOverall, { score: diagnostic.overall_score ?? 0 }), 20, y)
       y += 12
 
       // Summary
@@ -51,18 +55,18 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
       // Dimension scores
       doc.setFontSize(14)
       doc.setFont('helvetica', 'bold')
-      doc.text('Dimension Scores', 20, y)
+      doc.text(r.yourScores, 20, y)
       y += 8
 
       const dims = diagnostic.dimension_scores
       const dimensions: [string, number][] = dims
         ? [
-            ['German Language', dims.language],
-            ['Education', dims.education],
-            ['Pathway Fit', dims.pathway_fit],
-            ['Timeline', dims.timeline],
-            ['Finances', dims.financial],
-            ['Documentation', dims.documentation],
+            [r.dim_language, dims.language],
+            [r.dim_education, dims.education],
+            [r.dim_pathway_fit, dims.pathway_fit],
+            [r.dim_timeline, dims.timeline],
+            [r.dim_financial, dims.financial],
+            [r.dim_documentation, dims.documentation],
           ]
         : []
 
@@ -78,7 +82,7 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
       if (diagnostic.roadmap && diagnostic.roadmap.length > 0) {
         doc.setFontSize(14)
         doc.setFont('helvetica', 'bold')
-        doc.text('Your Roadmap', 20, y)
+        doc.text(r.yourRoadmap, 20, y)
         y += 8
 
         diagnostic.roadmap.forEach((step) => {
@@ -88,7 +92,7 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
           }
           doc.setFontSize(12)
           doc.setFont('helvetica', 'bold')
-          doc.text(`Month ${step.month}: ${step.title}`, 20, y)
+          doc.text(fill(r.pdfMonth, { n: step.month, title: step.title }), 20, y)
           y += 7
 
           doc.setFontSize(10)
@@ -118,7 +122,7 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
         }
         doc.setFontSize(14)
         doc.setFont('helvetica', 'bold')
-        doc.text('Recommended Resources', 20, y)
+        doc.text(r.recommended, 20, y)
         y += 8
 
         diagnostic.recommendations.forEach((rec) => {
@@ -141,11 +145,7 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
       // Footer disclaimer
       doc.setFontSize(8)
       doc.setTextColor(150)
-      doc.text(
-        'This report is AI-generated and reviewed by a human consultant. For guidance only, not legal or immigration advice.',
-        20,
-        290,
-      )
+      doc.text(doc.splitTextToSize(r.disclaimer, pageWidth - 40), 20, 286)
 
       doc.save(`Klar_Report_${studentName.replace(/\s+/g, '_')}.pdf`)
     } catch (err) {
@@ -172,11 +172,11 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
       }}
     >
       {generating ? (
-        'Generating...'
+        r.generatingPdf
       ) : (
         <>
           <FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />
-          Download PDF
+          {r.downloadPdf}
         </>
       )}
     </button>

@@ -1,41 +1,28 @@
-export function getErrorMessage(err: unknown, context: string): string {
+import type { translations } from '@/lib/translations'
+
+type ErrorCopy = (typeof translations)['en']['errors']
+
+/** A message the candidate can act on, in their language, for a failed request. */
+export function getErrorMessage(err: unknown, context: 'diagnostic' | 'documents', copy: ErrorCopy): string {
   // Network failure (fetch throws TypeError) or timeout (AbortError)
-  if (err instanceof TypeError) {
-    return 'Connection issue. Please check your internet and try again.'
-  }
-  if (err instanceof DOMException && err.name === 'AbortError') {
-    return 'Connection issue. Please check your internet and try again.'
-  }
+  if (err instanceof TypeError) return copy.connection
+  if (err instanceof DOMException && err.name === 'AbortError') return copy.connection
 
   if (err instanceof Error) {
-    // Parse "HTTP NNN: ..." format thrown on non-ok responses
+    // Non-ok responses are thrown as "HTTP NNN: ..."
     const match = err.message.match(/^HTTP (\d+)/)
     if (match) {
       const status = parseInt(match[1], 10)
-
-      if (status === 422 && context === 'diagnostic') {
-        return "Please check that you've agreed to the data sharing terms before submitting."
-      }
-      if (status === 429) {
-        return "You've submitted several requests recently. Please wait a few minutes before trying again."
-      }
-      if (status === 502 && context === 'diagnostic') {
-        return 'Our AI service is temporarily busy. Your answers are saved — please try again in a moment.'
-      }
-      if (status === 500 && context === 'documents') {
-        return 'Document generation hit an issue. Please try again — it usually works on a second attempt.'
-      }
-      if (status === 500 && context === 'payment') {
-        return 'Payment verified but we had trouble unlocking your content. Please refresh this page — if the issue persists, contact hello@klaradvisory.de'
-      }
+      if (status === 422 && context === 'diagnostic') return copy.consent
+      if (status === 429) return copy.tooMany
+      if (status === 502 && context === 'diagnostic') return copy.aiBusy
+      if (status === 500 && context === 'documents') return copy.documents
     }
 
-    // "Failed to fetch" surfaced as an Error (e.g. in some browser environments)
+    // "Failed to fetch" surfaced as an Error in some browsers
     const lower = err.message.toLowerCase()
-    if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
-      return 'Connection issue. Please check your internet and try again.'
-    }
+    if (lower.includes('failed to fetch') || lower.includes('networkerror')) return copy.connection
   }
 
-  return 'Something unexpected happened. Please try again or contact hello@klaradvisory.de if this keeps occurring.'
+  return copy.generic
 }

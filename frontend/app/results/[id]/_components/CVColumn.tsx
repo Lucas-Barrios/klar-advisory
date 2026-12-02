@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { CVData } from '@/lib/applicationPdf'
 import { HighlightedText } from './DocumentText'
+import { useLanguage } from '@/lib/LanguageContext'
 
 // ─── Collapsible CV column ────────────────────────────────────────────────────
 
@@ -21,6 +22,7 @@ export function CVColumn({
   regenerating: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const d = useLanguage().t.documents
 
   return (
     <div style={{ position: 'relative' }}>
@@ -39,7 +41,7 @@ export function CVColumn({
             animation: 'cvPulse 1.5s ease-in-out infinite',
           }}
         >
-          <span style={{ color: 'var(--blue)', fontSize: 13, fontWeight: 500 }}>Updating your document…</span>
+          <span style={{ color: 'var(--blue)', fontSize: 13, fontWeight: 500 }}>{d.updating}</span>
         </div>
       )}
 
@@ -54,7 +56,7 @@ export function CVColumn({
             marginBottom: 4,
           }}
         >
-          Profile
+          {d.profile}
         </div>
         <p style={{ fontSize: 13, color: 'var(--text-soft)', lineHeight: 1.65, margin: 0 }}>
           <HighlightedText text={cv.profil} facts={facts} setFacts={setFacts} />
@@ -78,7 +80,7 @@ export function CVColumn({
         }}
       >
         {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-        {open ? 'Collapse full CV' : 'Expand full CV'}
+        {open ? d.collapse : d.expand}
       </button>
 
       {open && (
@@ -95,7 +97,7 @@ export function CVColumn({
                   letterSpacing: '0.07em',
                 }}
               >
-                Education
+                {d.education}
               </div>
               {cv.ausbildung.map((e, i) => (
                 <div
@@ -124,7 +126,7 @@ export function CVColumn({
                   letterSpacing: '0.07em',
                 }}
               >
-                Experience
+                {d.experience}
               </div>
               {cv.berufserfahrung.map((e, i) => (
                 <div
@@ -153,7 +155,7 @@ export function CVColumn({
                   letterSpacing: '0.07em',
                 }}
               >
-                Languages
+                {d.languages}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {cv.sprachkenntnisse.map((s, i) => (
@@ -189,7 +191,7 @@ export function CVColumn({
                   letterSpacing: '0.07em',
                 }}
               >
-                Skills
+                {d.skills}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                 {cv.kompetenzen.map((k, i) => (
@@ -224,7 +226,7 @@ export function CVColumn({
             marginBottom: 6,
           }}
         >
-          Cover Letter
+          {d.coverLetter}
         </div>
         <div
           style={{

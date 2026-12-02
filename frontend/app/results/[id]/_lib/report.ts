@@ -75,7 +75,4 @@ export const DIMENSION_KEYS: (keyof DimensionScores)[] = [
   'documentation',
 ]
 
-export type TranslatedReport = Pick<Diagnostic, 'summary' | 'next_step_message' | 'roadmap' | 'recommendations'> & {
-  lang: string
-  translated: boolean
-}
+export type { TranslatedReport } from '@/lib/useReportTranslation'

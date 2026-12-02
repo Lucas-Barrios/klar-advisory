@@ -7,7 +7,7 @@ import DocumentFactoryClient from './DocumentFactoryClient'
 import PoolConsentCard from '@/components/PoolConsentCard'
 import { ClipboardList, Target } from 'lucide-react'
 import { DIMENSION_KEYS, scoreColor, scoreLabel, studentDisplayName, type Diagnostic } from './_lib/report'
-import { useReportTranslation } from './_lib/useReportTranslation'
+import { useReportTranslation } from '@/lib/useReportTranslation'
 import { ReportNotFound, ReportPending, ReportRejected } from './_components/ReportStates'
 import { ScoreTierIcon } from './_components/ScoreTierIcon'
 
@@ -162,7 +162,7 @@ export default function ResultsContent({
                   fontSize: '14px',
                 }}
               >
-                <ClipboardList size={18} /> Open my tracker →
+                <ClipboardList size={18} /> {r.openTracker} →
               </a>
               {diagnostic.students?.pathway === 'ausbildung' && (
                 <a
@@ -181,7 +181,7 @@ export default function ResultsContent({
                     fontSize: '14px',
                   }}
                 >
-                  <Target size={18} /> View matched positions →
+                  <Target size={18} /> {r.viewMatches} →
                 </a>
               )}
             </div>
@@ -358,7 +358,7 @@ export default function ResultsContent({
                 lineHeight: 1.6,
               }}
             >
-              AI-suggested resources — verify program names and links independently before applying.
+              {r.resourcesNote}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {report.recommendations.map((rec, i) => (
@@ -392,7 +392,7 @@ export default function ResultsContent({
                       className="mt-4 block text-sm hover:underline"
                       style={{ color: 'var(--accent-light)' }}
                     >
-                      Visit →
+                      {r.visit} →
                     </a>
                   )}
                 </div>
@@ -425,7 +425,7 @@ export default function ResultsContent({
             >
               {r.bookBtn}
             </a>
-            <DownloadPdfButton studentName={displayName} diagnostic={diagnostic} />
+            <DownloadPdfButton studentName={displayName} diagnostic={{ ...diagnostic, ...report }} />
           </div>
         </div>
 
