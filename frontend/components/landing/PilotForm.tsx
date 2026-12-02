@@ -2,7 +2,7 @@
 import { FormEvent, useState } from 'react'
 import { PILOT_CALL_URL, type LandingCopy } from '@/lib/landingCopy'
 
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hello@klaradvisory.de'
+import { CONTACT_EMAIL } from '@/lib/site'
 
 type Fields = { company: string; name: string; email: string; field: string; places: string }
 type Errors = Partial<Record<'company' | 'name' | 'email', string>>

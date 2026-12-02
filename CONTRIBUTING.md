@@ -1,66 +1,103 @@
-# Contributing to Klar Advisory
+# Contributing to Klar
 
-## Prompt Changes
+Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit.
 
-Changing `SYSTEM_PROMPT`, `MATCH_PROMPT`, or `DOCUMENT_PROMPT` requires **two separate steps**. These are not the same thing and one does not substitute for the other.
+## Setup
 
-### Step 1 — Self-review (before committing)
+**Backend** (Python 3.12 or 3.13)
 
-Re-read the full diff line by line. Not the summary. Not the version bump. The actual text change.
+```bash
+cd backend
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+cp .env.example .env          # fill in the required values
+uvicorn main:app --reload     # http://localhost:8000
+```
 
-Ask yourself:
-- Is this wording change intentional?
-- Does it affect score calibration in a way that needs eval re-running?
-- Does it interpolate any user-controlled input without sanitisation? (Injection risk.)
-- Does it contradict any constraint in `docs/known_limitations.md`?
+**Frontend** (Node 22)
 
-This step has no automation. It requires you to read the diff.
+```bash
+cd frontend
+npm ci
+cp .env.example .env.local    # NEXT_PUBLIC_API_URL=http://localhost:8000
+npm run dev                   # http://localhost:3000
+```
 
-### Step 2 — Version bump + hash update (before pushing)
+Before writing frontend code, read `frontend/AGENTS.md`: this Next.js version
+has breaking changes, and its own docs are in `node_modules/next/dist/docs/`.
 
-After reviewing and confirming the change, bump the version string:
+## Checks (all run in CI on every push and PR to `main`)
+
+```bash
+# backend
+cd backend
+ruff check . && ruff format --check .
+LANGSMITH_TRACING=false python -m pytest tests/ -q
+python scripts/check_prompt_drift.py
+
+# frontend
+cd frontend
+npm run lint && npm run format:check
+npm run build && npm run typecheck   # typecheck after build: typed routes live in .next/types
+npx playwright install chromium      # once
+npm run test:e2e                     # smoke tests against the production build
+```
+
+Fix formatting with `ruff format .` and `npm run format`.
+
+The backend tests never call a provider. Six live-API tests run only when
+`KLAR_LIVE_API_TEST` is set to any value (even `0`), so leave it unset.
+
+## Conventions
+
+- **Keep routers thin.** HTTP parsing and auth in `routers/`, logic in `services/`.
+- **Rules in code, not in prompts.** Eligibility, matching scores and fees are deterministic.
+- **Send email only through `services/mailer.send_email`**, with a template from
+  `services/email_templates.py`. Never let a notification raise.
+- **No personal data in logs or traces.** Use `services/redaction.py`.
+- **New settings** go in `backend/settings.py` and both `.env.example` files.
+- **Frontend colours** come from the CSS variables in `app/globals.css` (or `colors`
+  in `components/ui.tsx`). No hex values in components.
+- **API calls** use `API_URL` / `apiFetch` from `lib/api.ts`.
+- **Candidate-facing text** goes in `lib/i18n/en.ts` and then every other language
+  file. The build fails if a language is missing a key. Legal pages stay English.
+- **Browser storage** is read with `useStoredValue` from `lib/browserStore.ts`,
+  not in an effect.
+- Route-private code lives next to the page in `_lib/` and `_components/`.
+
+## Prompt changes
+
+Five prompts have versions in `backend/services/diagnostic_versions.py`:
 
 | Prompt | Location | Version constant |
-|--------|----------|-----------------|
-| Germany Readiness Diagnostic | `backend/agents/germany_diagnostic.py` — `SYSTEM_PROMPT` | `DIAGNOSTIC_PROMPT_VERSION_DEFAULT` in `services/diagnostic_versions.py` |
-| Ausbildung Position Matcher | `backend/agents/ausbildung_matcher.py` — `MATCH_PROMPT` | `MATCH_PROMPT_VERSION_DEFAULT` in `services/diagnostic_versions.py` |
-| Document Factory | `backend/agents/document_factory.py` — `DOCUMENT_PROMPT` | `DOCUMENT_PROMPT_VERSION_DEFAULT` in `services/diagnostic_versions.py` |
+| --- | --- | --- |
+| Readiness diagnostic | `agents/germany_diagnostic.py` | `DIAGNOSTIC_PROMPT_VERSION_DEFAULT` |
+| Position matcher | `agents/ausbildung_matcher.py` | `MATCH_PROMPT_VERSION_DEFAULT` |
+| Document factory | `agents/document_factory.py` | `DOCUMENT_PROMPT_VERSION_DEFAULT` |
+| Document regeneration | `agents/document_factory.py` | `REGENERATE_PROMPT_VERSION_DEFAULT` |
+| Report translation | `agents/report_translator.py` | `TRANSLATION_PROMPT_VERSION_DEFAULT` |
 
-Then record the new hash baseline:
+To change one:
 
-```bash
-cd backend
-python scripts/check_prompt_drift.py --update
-```
+1. Read the whole diff of the prompt text, not a summary. Check whether it
+   changes score calibration (re-run the evaluation, see `docs/evaluation.md`),
+   whether it puts user input into the prompt unescaped, and whether it
+   contradicts `docs/known_limitations.md`.
+2. Bump the version constant.
+3. Run `python scripts/check_prompt_drift.py --update` and commit the version
+   change, the prompt and `.prompt_hashes` together. CI fails if a prompt
+   changes without a version bump.
 
-Commit both the `diagnostic_versions.py` change and the updated `.prompt_hashes` together in the same commit as the prompt change. CI enforces this — `check_prompt_drift.py` exits 1 if the hash changed without a version bump.
+## Database migrations
 
----
+- Add a new file in `supabase/migrations/` named `YYYYMMDDHHMMSS_description.sql`.
+  Never edit a migration that has been applied.
+- Make it safe to run twice where you can (`if not exists`).
+- Apply it to production in the Supabase SQL editor (project `lqcegsaljklthkdfansf`)
+  **before** merging code that depends on it, then confirm the table or column exists.
 
-## CI Gates
+## Shipping
 
-The GitHub Actions workflow (`ci.yml`) runs on every push and PR to `main`:
-
-1. `python -m pytest tests/ -v` — full test suite
-2. `python scripts/check_prompt_drift.py` — prompt drift detection
-
-Both must pass before merge. Branch protection on `main` requires these checks.
-
----
-
-## Migrations
-
-New columns or tables go in a new file under `supabase/migrations/` with a timestamp prefix (`YYYYMMDDHHMMSS_description.sql`). Never edit existing migration files.
-
----
-
-## Tests
-
-Run locally before pushing:
-
-```bash
-cd backend
-pip install stripe  # required for test_security_blockers.py
-python -m pytest tests/ -v
-python scripts/check_prompt_drift.py
-```
+- Branch from `main`, open a PR, wait for CI.
+- Merging to `main` deploys the website (Vercel) and the API (Render).
+- After a deploy, open the home page, the check, `/admin` and a results link.

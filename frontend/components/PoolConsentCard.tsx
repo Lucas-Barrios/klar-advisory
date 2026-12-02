@@ -6,7 +6,7 @@ import { useLanguage } from '@/lib/LanguageContext'
 import { useProgressToken } from '@/lib/progressToken'
 import { API_URL } from '@/lib/api'
 
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hello@klaradvisory.de'
+import { CONTACT_EMAIL } from '@/lib/site'
 
 /**
  * Lets an Ausbildung candidate join or leave the employer pool.
