@@ -137,7 +137,11 @@ with defaults.
   component; the step renderers are the next thing to split out.
 - Migrations are applied with the Supabase CLI against the linked project
   (`supabase/config.toml`, `make db-push-dry` then `supabase db push`). The 17
-  migrations predating the CLI were applied by hand and backfilled into the
-  remote history with `supabase migration repair`.
+  migrations predating the CLI were applied to production by hand, so the remote
+  migration history does not list them yet. The plan is to link the project and
+  backfill those versions with `supabase migration repair --status applied`, so
+  that `make db-status` shows local and remote in step. Until that has run,
+  treat the remote history as incomplete and do not rely on `db push` to work
+  out what production is missing.
 - LangSmith clients are created when the agents are imported, so local test runs
   print connection warnings when there is no network. They do not affect results.
