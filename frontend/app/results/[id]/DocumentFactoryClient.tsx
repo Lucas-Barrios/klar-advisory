@@ -344,7 +344,9 @@ export default function DocumentFactoryClient({
 }: {
   diagnosticId: string
 }) {
-  const { lang } = useLanguage()
+  const { lang: siteLang } = useLanguage()
+  // German documents are always produced; a German-speaking visitor gets English as the second copy.
+  const lang: 'en' | 'es' | 'fr' | 'pt' = siteLang === 'de' ? 'en' : siteLang
   const [loading, setLoading] = useState(false)
   const [documents, setDocuments] = useState<Documents | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -357,8 +359,8 @@ export default function DocumentFactoryClient({
   const [regenError, setRegenError] = useState<string | null>(null)
   const [pdfError, setPdfError] = useState<string | null>(null)
 
-  const langFlag = lang === 'es' ? '🇪🇸' : '🇬🇧'
-  const langLabel = lang === 'es' ? 'Spanish' : 'English'
+  const langFlag = { en: '🇬🇧', es: '🇪🇸', fr: '🇫🇷', pt: '🇧🇷' }[lang]
+  const langLabel = { en: 'English', es: 'Spanish', fr: 'French', pt: 'Portuguese' }[lang]
 
   // Remaining (unfilled) placeholders for QA gate
   const remaining = useMemo(() => {

@@ -86,7 +86,7 @@ def review_diagnostic(diagnostic_id: str, action: ReviewAction, background_tasks
     supabase = get_supabase()
     with supabase_guard("fetching diagnostic for review"):
         diagnostic = supabase.table("diagnostics").select(
-            "id, students(name, full_name, email)"
+            "id, students(name, full_name, email, preferred_language)"
         ).eq("id", diagnostic_id).single().execute()
     if not diagnostic.data:
         raise HTTPException(status_code=404, detail="Diagnostic not found")
@@ -157,7 +157,8 @@ def review_diagnostic(diagnostic_id: str, action: ReviewAction, background_tasks
             )
         req_id = get_request_id()
         background_tasks.add_task(
-            notify_student_approved, diagnostic_id, student_name, student_email, req_id
+            notify_student_approved, diagnostic_id, student_name, student_email, req_id,
+            student.get("preferred_language") or "en",
         )
 
     return {"status": "ok", "message": f"Diagnostic {action.status}"}

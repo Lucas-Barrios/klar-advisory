@@ -1,4 +1,6 @@
 'use client'
+import { tradeLabel, makeItInGermanyUrl } from '@/lib/tradeLabels'
+import type { Lang } from '@/lib/translations'
 
 // Candidate check, intake v2: Ausbildung only, eligibility first.
 // Stage 1 asks no name or email and ends with an instant, rule-based answer
@@ -193,6 +195,7 @@ export default function DiagnosticPage() {
       region_flexibility: answers.region ?? null,
       driving_licence: selectedTrade?.needs_driving_licence ? answers.licence ?? null : null,
       passport_valid: answers.passport ?? null,
+      preferred_language: lang,
     }
     try {
       const res = await fetch(`${API_URL}/api/diagnostic/`, {
@@ -358,8 +361,8 @@ export default function DiagnosticPage() {
       const options = trades
         ? trades.map((tr) => ({
             value: tr.slug,
-            label: lang === 'es' ? tr.label_es : tr.label_en,
-            description: tr.beruf,
+            label: tradeLabel(tr, lang),
+            description: lang === 'de' ? undefined : tr.beruf,
             lang: 'de' as const,
             meta: c.tradeGerman.replace('{level}', tr.min_german_level),
           }))
@@ -609,7 +612,7 @@ function ExitScreen({ c, lang, pathway, countryCode, onBack }: {
 }) {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
-  const portal = lang === 'es' ? 'https://www.make-it-in-germany.com/es/' : 'https://www.make-it-in-germany.com/en/'
+  const portal = makeItInGermanyUrl(lang as Lang)
 
   async function send() {
     if (!EMAIL_RE.test(email)) return setState('error')

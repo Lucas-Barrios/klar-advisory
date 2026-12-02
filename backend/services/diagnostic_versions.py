@@ -42,3 +42,6 @@ REGENERATE_PROMPT_VERSION = os.getenv(
     "REGENERATE_PROMPT_VERSION",
     REGENERATE_PROMPT_VERSION_DEFAULT,
 )
+
+# Bump when TRANSLATE_PROMPT in agents/report_translator.py changes.
+TRANSLATION_PROMPT_VERSION_DEFAULT = "report_translation_prompt_v1"

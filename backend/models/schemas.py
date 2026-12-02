@@ -3,7 +3,8 @@ from pydantic import BaseModel, Field, field_validator
 from typing import Any, Literal, Optional
 
 Pathway = Literal["university", "ausbildung", "work_visa"]
-TargetLanguage = Literal["en", "es"]
+TargetLanguage = Literal["en", "es", "fr", "pt"]
+SiteLanguage = Literal["en", "es", "de", "fr", "pt"]
 TradeCluster = Literal["hospitality", "skilled_trades", "logistics", "care", "other"]
 CefrLevel = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 GermanLevel = Literal["none", "A1", "A2", "B1", "B2", "C1", "C2"]
@@ -65,6 +66,8 @@ class StudentProfileInput(BaseModel):
     region_flexibility: Optional[RegionFlexibility] = None
     driving_licence: Optional[bool] = None
     passport_valid: Optional[bool] = None
+    # Site language at submission; drives candidate emails and the report translation.
+    preferred_language: SiteLanguage = "en"
 
     @field_validator("trade_interests")
     @classmethod

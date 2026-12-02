@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useLanguage } from '@/lib/LanguageContext'
 import CopyLinkButton from './CopyLinkButton'
 import { ShareButton } from './ShareButton'
@@ -77,21 +78,22 @@ function ScoreTierIcon({ score }: { score: number }) {
   return <Rocket size={28} color={color} />
 }
 
-function scoreLabel(score: number): { label: string; sub: string } {
-  if (score < 40) return { label: 'Not ready yet', sub: "But don't worry — your roadmap starts here." }
-  if (score < 60) return { label: 'Getting there', sub: "You're closer than you think." }
-  if (score < 80) return { label: 'Ready with preparation', sub: 'You have a strong foundation.' }
-  return { label: 'Strong candidate', sub: 'Germany is within reach.' }
+type ResultsCopy = ReturnType<typeof useLanguage>['t']['results']
+
+function scoreLabel(score: number, r: ResultsCopy): { label: string; sub: string } {
+  if (score < 40) return { label: r.tierLow, sub: r.tierLowSub }
+  if (score < 60) return { label: r.tierMid, sub: r.tierMidSub }
+  if (score < 80) return { label: r.tierGood, sub: r.tierGoodSub }
+  return { label: r.tierHigh, sub: r.tierHighSub }
 }
 
-const DIMENSIONS: { key: keyof DimensionScores; label: string }[] = [
-  { key: 'language', label: 'German Language' },
-  { key: 'education', label: 'Education' },
-  { key: 'pathway_fit', label: 'Pathway Fit' },
-  { key: 'timeline', label: 'Timeline' },
-  { key: 'financial', label: 'Finances' },
-  { key: 'documentation', label: 'Documentation' },
-]
+const DIMENSION_KEYS: (keyof DimensionScores)[] = ['language', 'education', 'pathway_fit', 'timeline', 'financial', 'documentation']
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
+type TranslatedReport = Pick<Diagnostic, 'summary' | 'next_step_message' | 'roadmap' | 'recommendations'> & {
+  lang: string
+  translated: boolean
+}
 
 export default function ResultsContent({
   diagnostic,
@@ -102,8 +104,34 @@ export default function ResultsContent({
   id: string
   notFound: boolean
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const r = t.results
+  const [translation, setTranslation] = useState<TranslatedReport | null>(null)
+  const [translating, setTranslating] = useState(false)
+  const approved = diagnostic?.status === 'approved'
+
+  // The report was reviewed in English; other languages are machine translations
+  // made after approval. English stays on screen until the translation arrives.
+  useEffect(() => {
+    if (!approved || lang === 'en') {
+      setTranslation(null)
+      return
+    }
+    let cancelled = false
+    setTranslating(true)
+    fetch(`${API_URL}/api/diagnostic/${encodeURIComponent(id)}/translation?lang=${lang}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: TranslatedReport | null) => {
+        if (!cancelled) setTranslation(data && data.translated ? data : null)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setTranslating(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [approved, lang, id])
 
   if (notFound || !diagnostic) {
     return (
@@ -121,7 +149,7 @@ export default function ResultsContent({
           <Rocket size={48} color="#8E9BA7" />
         </div>
         <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
-          Diagnostic not found
+          {r.notFoundTitle}
         </h2>
         <p style={{
           color: '#A9B6C1',
@@ -130,7 +158,7 @@ export default function ResultsContent({
           maxWidth: '360px',
           lineHeight: 1.6
         }}>
-          This diagnostic ID does not exist or has not been submitted yet.
+          {r.notFoundBody}
         </p>
         <p style={{ color: '#8E9BA7', fontSize: '12px', marginBottom: '32px', fontFamily: 'monospace' }}>
           ID: {id}
@@ -144,7 +172,7 @@ export default function ResultsContent({
           textDecoration: 'none',
           fontSize: '15px'
         }}>
-          Start a new diagnostic →
+          {r.startNew}
         </a>
       </div>
     )
@@ -268,7 +296,15 @@ export default function ResultsContent({
 
   const score = diagnostic.overall_score ?? 0
   const dims = diagnostic.dimension_scores
-  const { label, sub } = scoreLabel(score)
+  const { label, sub } = scoreLabel(score, r)
+  const report = translation
+    ? {
+        summary: translation.summary,
+        next_step_message: translation.next_step_message,
+        roadmap: translation.roadmap,
+        recommendations: translation.recommendations,
+      }
+    : diagnostic
   const color = scoreColor(score)
   const displayName = studentDisplayName(diagnostic)
 
@@ -348,12 +384,17 @@ export default function ResultsContent({
             </p>
           </div>
 
-          {diagnostic.summary && (
+          {report.summary && (
             <p
               className="mx-auto mt-6 leading-relaxed animate-fade-up delay-3"
               style={{ color: '#A9B6C1', fontSize: '1.0625rem', maxWidth: '560px' }}
             >
-              {diagnostic.summary}
+              {report.summary}
+            </p>
+          )}
+          {(translation || translating) && (
+            <p className="mx-auto mt-3" style={{ color: '#8E9BA7', fontSize: '0.8125rem', maxWidth: '560px' }}>
+              {translation ? r.translatedNote : r.translating}
             </p>
           )}
 
@@ -422,7 +463,8 @@ export default function ResultsContent({
             </h2>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {DIMENSIONS.map(({ key, label: dimLabel }, index) => {
+              {DIMENSION_KEYS.map((key, index) => {
+                const dimLabel = r[`dim_${key}` as const]
                 const val = dims[key] ?? 0
                 const c = scoreColor(val)
                 const delayClass = `delay-${index + 1}` as
@@ -472,7 +514,7 @@ export default function ResultsContent({
         )}
 
         {/* Section 3 — Roadmap */}
-        {diagnostic.roadmap && diagnostic.roadmap.length > 0 && (
+        {report.roadmap && report.roadmap.length > 0 && (
           <div style={{ paddingBottom: '64px' }}>
             <h2
               className="font-bold mb-2 animate-fade-up"
@@ -485,13 +527,13 @@ export default function ResultsContent({
             </p>
 
             <div style={{ position: 'relative' }}>
-              {diagnostic.roadmap.map((step, i) => (
+              {report.roadmap.map((step, i) => (
                 <div
                   key={i}
                   className={`animate-fade-up delay-${Math.min(i + 1, 8) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`}
                   style={{ position: 'relative', paddingLeft: '48px', paddingBottom: '32px' }}
                 >
-                  {i < (diagnostic.roadmap?.length ?? 0) - 1 && (
+                  {i < (report.roadmap?.length ?? 0) - 1 && (
                     <div
                       style={{
                         position: 'absolute',
@@ -571,7 +613,7 @@ export default function ResultsContent({
         )}
 
         {/* Section 4 — Recommendations */}
-        {diagnostic.recommendations && diagnostic.recommendations.length > 0 && (
+        {report.recommendations && report.recommendations.length > 0 && (
           <div style={{ paddingBottom: '64px' }}>
             <h2
               className="font-bold mb-8 animate-fade-up"
@@ -590,7 +632,7 @@ export default function ResultsContent({
               AI-suggested resources — verify program names and links independently before applying.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {diagnostic.recommendations.map((rec, i) => (
+              {report.recommendations.map((rec, i) => (
                 <div
                   key={i}
                   className={`glass rounded-2xl animate-fade-up delay-${Math.min(i + 1, 3) as 1 | 2 | 3}`}
@@ -645,7 +687,7 @@ export default function ResultsContent({
             {r.ctaTitle}
           </h2>
           <p className="mt-2 mb-6" style={{ color: '#A9B6C1' }}>
-            {diagnostic.next_step_message ?? r.ctaBody}
+            {report.next_step_message ?? r.ctaBody}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <ShareButton id={id} />

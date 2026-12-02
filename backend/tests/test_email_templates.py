@@ -24,10 +24,34 @@ def test_approval_email_escapes_the_name():
 
 def test_approval_email_without_name():
     msg = approval_email(name="", diagnostic_id="d1")
-    assert "Your report is ready, there." in msg.html
+    assert "Your report is ready." in msg.html
 
 
 def test_regulatory_email_escapes_summary():
     msg = regulatory_update_email(summary='New rule <b>now</b>\nsecond line')
     assert "<b>now</b>" not in msg.html
     assert "&lt;b&gt;now&lt;/b&gt;<br>second line" in msg.html
+
+
+def test_every_language_has_the_same_keys():
+    from services.email_templates import COPY
+    keys = set(COPY["en"])
+    for lang, copy in COPY.items():
+        assert set(copy) == keys, lang
+        assert len(copy["items"]) == len(COPY["en"]["items"]), lang
+
+
+def test_approval_email_uses_candidate_language(monkeypatch):
+    monkeypatch.setenv("FRONTEND_URL", "https://www.klaradvisory.de")
+    msg = approval_email(name="Ana", diagnostic_id="d1", lang="de")
+    assert msg.subject == "Dein Klar-Bericht ist fertig"
+    assert 'lang="de"' in msg.html
+    assert "https://www.klaradvisory.de/results/d1?lang=de" in msg.html
+    assert "Dein Bericht ist fertig, Ana." in msg.text
+    assert "übersetzen" in msg.html or "&uuml;bersetzen" in msg.html
+
+
+def test_unknown_language_falls_back_to_english():
+    msg = approval_email(name="Ana", diagnostic_id="d1", lang="xx")
+    assert msg.subject == "Your Klar report is ready"
+    assert "?lang=" not in msg.html

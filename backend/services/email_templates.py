@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from html import escape
+from typing import Any
 
 # Brand tokens (docs/brand/README.md)
 INK = "#0D2440"
@@ -28,6 +29,102 @@ FONT_TEXT = "'Atkinson Hyperlegible', 'Helvetica Neue', Helvetica, Arial, sans-s
 FONT_DISPLAY = "'Big Shoulders Display', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif"
 
 CONTACT_EMAIL = "hello@klaradvisory.de"
+
+# Candidate-facing copy per site language. Informal address (tú, du, tu, você)
+# to match the site. Keep keys identical across languages; a test checks this.
+COPY: dict[str, dict[str, Any]] = {
+    "en": {
+        "subject": "Your Klar report is ready",
+        "preheader": "A consultant approved your readiness report.",
+        "tag": "Reviewed",
+        "headline": "Your report is ready, {name}.",
+        "intro": "A Klar consultant has read your check and approved your readiness report. It is a reviewed result, not a raw AI answer.",
+        "items": [
+            "Your readiness score and what it is based on",
+            "A month-by-month plan to your Ausbildung start",
+            "Matching training places from the Bundesagentur f&uuml;r Arbeit",
+            "A German CV and cover letter you can edit",
+        ],
+        "cta": "Open your report",
+        "copy_link": "Or copy this link:",
+        "translated_note": "",
+        "footer_tagline": "from anywhere to a training contract in Germany",
+        "footer_why": "You get this email because you took the Klar check. Reply to it with any question; a person reads every reply.",
+    },
+    "es": {
+        "subject": "Tu informe de Klar está listo",
+        "preheader": "Una persona de Klar revisó y aprobó tu informe.",
+        "tag": "Revisado",
+        "headline": "Tu informe está listo, {name}.",
+        "intro": "Una persona del equipo de Klar leyó tu chequeo y aprobó tu informe. Es un resultado revisado, no una respuesta automática de IA.",
+        "items": [
+            "Tu puntuación y en qué se basa",
+            "Un plan mes a mes hasta el inicio de tu Ausbildung",
+            "Plazas de formación de la Bundesagentur f&uuml;r Arbeit que encajan contigo",
+            "Un CV y una carta de presentación en alemán que puedes editar",
+        ],
+        "cta": "Abrir mi informe",
+        "copy_link": "O copia este enlace:",
+        "translated_note": "Revisamos el informe en inglés y lo tradujimos al español. Si algo no está claro, responde a este correo.",
+        "footer_tagline": "de cualquier lugar a un contrato de formación en Alemania",
+        "footer_why": "Recibes este correo porque hiciste el chequeo de Klar. Responde con cualquier pregunta; una persona lee cada respuesta.",
+    },
+    "de": {
+        "subject": "Dein Klar-Bericht ist fertig",
+        "preheader": "Eine Beraterin oder ein Berater hat deinen Bericht geprüft.",
+        "tag": "Geprüft",
+        "headline": "Dein Bericht ist fertig, {name}.",
+        "intro": "Jemand aus dem Klar-Team hat deinen Check gelesen und deinen Bericht freigegeben. Das ist ein geprüftes Ergebnis, keine reine KI-Antwort.",
+        "items": [
+            "Deine Punktzahl und worauf sie beruht",
+            "Ein Plan Monat für Monat bis zum Start deiner Ausbildung",
+            "Passende Ausbildungsplätze der Bundesagentur f&uuml;r Arbeit",
+            "Ein deutscher Lebenslauf und ein Anschreiben zum Bearbeiten",
+        ],
+        "cta": "Bericht öffnen",
+        "copy_link": "Oder kopiere diesen Link:",
+        "translated_note": "Wir prüfen Berichte auf Englisch und übersetzen sie danach ins Deutsche. Wenn etwas unklar ist, antworte einfach auf diese E-Mail.",
+        "footer_tagline": "von überall zum Ausbildungsvertrag in Deutschland",
+        "footer_why": "Du bekommst diese E-Mail, weil du den Klar-Check gemacht hast. Antworte bei Fragen einfach; jede Antwort liest ein Mensch.",
+    },
+    "fr": {
+        "subject": "Ton rapport Klar est prêt",
+        "preheader": "Une personne de Klar a vérifié et validé ton rapport.",
+        "tag": "Vérifié",
+        "headline": "Ton rapport est prêt, {name}.",
+        "intro": "Une personne de l’équipe Klar a lu ton test et validé ton rapport. C’est un résultat vérifié, pas une réponse brute d’IA.",
+        "items": [
+            "Ton score et ce sur quoi il repose",
+            "Un plan mois par mois jusqu’au début de ton Ausbildung",
+            "Des places de formation de la Bundesagentur f&uuml;r Arbeit qui te correspondent",
+            "Un CV et une lettre de motivation en allemand, modifiables",
+        ],
+        "cta": "Ouvrir mon rapport",
+        "copy_link": "Ou copie ce lien :",
+        "translated_note": "Nous vérifions les rapports en anglais, puis nous les traduisons en français. Si quelque chose n’est pas clair, réponds à cet e-mail.",
+        "footer_tagline": "de n’importe où vers un contrat de formation en Allemagne",
+        "footer_why": "Tu reçois cet e-mail parce que tu as fait le test Klar. Réponds-y pour toute question ; une personne lit chaque réponse.",
+    },
+    "pt": {
+        "subject": "Seu relatório da Klar está pronto",
+        "preheader": "Uma pessoa da Klar revisou e aprovou seu relatório.",
+        "tag": "Revisado",
+        "headline": "Seu relatório está pronto, {name}.",
+        "intro": "Uma pessoa da equipe Klar leu seu teste e aprovou seu relatório. É um resultado revisado, não uma resposta automática de IA.",
+        "items": [
+            "Sua pontuação e no que ela se baseia",
+            "Um plano mês a mês até o início da sua Ausbildung",
+            "Vagas de formação da Bundesagentur f&uuml;r Arbeit que combinam com você",
+            "Um currículo e uma carta de apresentação em alemão que você pode editar",
+        ],
+        "cta": "Abrir meu relatório",
+        "copy_link": "Ou copie este link:",
+        "translated_note": "Revisamos os relatórios em inglês e depois traduzimos para o português. Se algo não estiver claro, responda a este e-mail.",
+        "footer_tagline": "de qualquer lugar a um contrato de formação na Alemanha",
+        "footer_why": "Você recebe este e-mail porque fez o teste da Klar. Responda com qualquer dúvida; uma pessoa lê cada resposta.",
+    },
+}
+LANGUAGES = tuple(COPY)
 
 
 def _asset_base() -> str:
@@ -45,12 +142,13 @@ class Email:
     text: str
 
 
-def _layout(*, preheader: str, tag: str, body: str) -> str:
+def _layout(*, preheader: str, tag: str, body: str, lang: str = "en") -> str:
     """Wrap body rows in the Klar frame. `body` is trusted HTML built here."""
     logo = f"{_asset_base()}/email/klar-wordmark-reversed@3x.png"
     site = _site_url()
+    c = COPY.get(lang, COPY["en"])
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -76,13 +174,12 @@ def _layout(*, preheader: str, tag: str, body: str) -> str:
       {body}
       <tr><td style="padding:18px 28px 24px;border-top:1px solid {RULE};">
         <p style="margin:0;font:12px/1.6 {FONT_TEXT};color:{MUTED};">
-          Klar &middot; from anywhere to a training contract in Germany<br>
+          Klar &middot; {c["footer_tagline"]}<br>
           <a href="{site}" style="color:{MUTED};">klaradvisory.de</a> &middot;
           <a href="mailto:{CONTACT_EMAIL}" style="color:{MUTED};">{CONTACT_EMAIL}</a>
         </p>
         <p style="margin:8px 0 0;font:12px/1.6 {FONT_TEXT};color:{MUTED};">
-          You get this email because you took the Klar check. Reply to it with any question;
-          a person reads every reply.
+          {c["footer_why"]}
         </p>
       </td></tr>
     </table>
@@ -92,63 +189,59 @@ def _layout(*, preheader: str, tag: str, body: str) -> str:
 </html>"""
 
 
-def approval_email(*, name: str | None, diagnostic_id: str) -> Email:
+def approval_email(*, name: str | None, diagnostic_id: str, lang: str = "en") -> Email:
+    c = COPY.get(lang, COPY["en"])
+    lang = lang if lang in COPY else "en"
     first = (name or "").split()[0] if (name or "").strip() else ""
-    greet = escape(first) if first else "there"
-    url = f"{_site_url()}/results/{escape(diagnostic_id)}"
+    headline = c["headline"].replace("{name}", first) if first else c["headline"].replace(", {name}", "")
+    suffix = "" if lang == "en" else f"?lang={lang}"
+    url = f"{_site_url()}/results/{escape(diagnostic_id)}{suffix}"
 
     items = "".join(
         f'<tr><td valign="top" style="padding:3px 10px 3px 0;font:15px/1.6 {FONT_TEXT};color:{MUTED};">&#9632;</td>'
         f'<td style="padding:3px 0;font:15px/1.6 {FONT_TEXT};color:{INK};">{line}</td></tr>'
-        for line in (
-            "Your readiness score and what it is based on",
-            "A month-by-month plan to your Ausbildung start",
-            "Matching training places from the Bundesagentur f&uuml;r Arbeit",
-            "A German CV and cover letter you can edit",
-        )
+        for line in c["items"]
     )
-    body = f"""
-      <tr><td style="padding:32px 28px 8px;">
-        <h1 style="margin:0 0 12px;font:700 30px/1.1 {FONT_DISPLAY};color:{INK};letter-spacing:-0.01em;">
-          Your report is ready, {greet}.
-        </h1>
-        <p style="margin:0 0 20px;font:16px/1.6 {FONT_TEXT};color:{INK};">
-          A Klar consultant has read your check and approved your readiness report.
-          It is a reviewed result, not a raw AI answer.
+    note = ""
+    if c["translated_note"]:
+        note = f"""
+      <tr><td style="padding:20px 28px 28px;">
+        <p style="margin:0;padding:14px 16px;background:{GROUND};font:14px/1.6 {FONT_TEXT};color:{INK};border-radius:2px;">
+          {escape(c["translated_note"])}
         </p>
+      </td></tr>"""
+    body = f"""
+      <tr><td style="padding:32px 28px {"8px" if note else "28px"};">
+        <h1 style="margin:0 0 12px;font:700 30px/1.1 {FONT_DISPLAY};color:{INK};letter-spacing:-0.01em;">
+          {escape(headline)}
+        </h1>
+        <p style="margin:0 0 20px;font:16px/1.6 {FONT_TEXT};color:{INK};">{escape(c["intro"])}</p>
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
           {items}
         </table>
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
           <td style="background:{SIGNAL};border-radius:2px;">
             <a href="{url}" style="display:inline-block;padding:14px 26px;font:700 16px {FONT_TEXT};
-                                  color:{INK};text-decoration:none;">Open your report</a>
+                                  color:{INK};text-decoration:none;">{escape(c["cta"])}</a>
           </td>
         </tr></table>
         <p style="margin:16px 0 0;font:13px/1.6 {FONT_TEXT};color:{MUTED};">
-          Or copy this link: <a href="{url}" style="color:{INK};word-break:break-all;">{url}</a>
+          {escape(c["copy_link"])} <a href="{url}" style="color:{INK};word-break:break-all;">{url}</a>
         </p>
-      </td></tr>
-      <tr><td style="padding:20px 28px 28px;">
-        <p style="margin:0;padding:14px 16px;background:{GROUND};font:14px/1.6 {FONT_TEXT};color:{INK};border-radius:2px;">
-          <strong>En espa&ntilde;ol:</strong> tu informe est&aacute; listo y lo revis&oacute; una persona.
-          &Aacute;brelo con el bot&oacute;n de arriba; puedes cambiar el idioma en la p&aacute;gina.
-        </p>
-      </td></tr>"""
+      </td></tr>{note}"""
 
+    plain_url = f"{_site_url()}/results/{diagnostic_id}{suffix}"
+    plain_items = "\n".join("- " + line.replace("&uuml;", "ü") for line in c["items"])
     text = (
-        f"Your report is ready, {first or 'there'}.\n\n"
-        "A Klar consultant has read your check and approved your readiness report.\n"
-        "It is a reviewed result, not a raw AI answer.\n\n"
-        "Inside: your readiness score, a month-by-month plan, matching training places\n"
-        "from the Bundesagentur fuer Arbeit, and a German CV and cover letter you can edit.\n\n"
-        f"Open your report: {_site_url()}/results/{diagnostic_id}\n\n"
-        "En espanol: tu informe esta listo y lo reviso una persona.\n\n"
-        f"Klar - klaradvisory.de - {CONTACT_EMAIL}\n"
+        headline + "\n\n"
+        + c["intro"] + "\n\n" + plain_items + "\n\n"
+        + f'{c["cta"]}: {plain_url}\n\n'
+        + (c["translated_note"] + "\n\n" if c["translated_note"] else "")
+        + f"Klar - klaradvisory.de - {CONTACT_EMAIL}\n"
     )
     return Email(
-        subject="Your Klar report is ready",
-        html=_layout(preheader="A consultant approved your readiness report.", tag="Reviewed", body=body),
+        subject=c["subject"],
+        html=_layout(preheader=c["preheader"], tag=c["tag"], body=body, lang=lang),
         text=text,
     )
 

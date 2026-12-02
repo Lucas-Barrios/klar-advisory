@@ -14,7 +14,7 @@ export type CVData = {
   kompetenzen: string[]
 }
 
-export type PdfLang = 'de' | 'en' | 'es'
+export type PdfLang = 'de' | 'en' | 'es' | 'fr' | 'pt'
 
 export type ApplicationPdfInput = {
   cv: CVData
@@ -79,13 +79,29 @@ const L10N: Record<PdfLang, {
     subjectPrefix: 'Candidatura al puesto de', subjectFallback: 'Candidatura',
     salutation: 'Estimados señores:', closing: 'Atentamente',
   },
+  fr: {
+    cvTitle: 'Curriculum vitae', personal: 'Informations personnelles', profile: 'Profil',
+    experience: 'Expérience professionnelle', education: 'Formation', languages: 'Langues',
+    skills: 'Compétences', signature: 'Signature', addressLabel: 'Adresse',
+    phoneLabel: 'Téléphone', emailLabel: 'E-mail',
+    subjectPrefix: 'Candidature au poste de', subjectFallback: 'Candidature',
+    salutation: 'Madame, Monsieur,', closing: 'Veuillez agréer mes salutations distinguées.',
+  },
+  pt: {
+    cvTitle: 'Currículo', personal: 'Dados pessoais', profile: 'Perfil',
+    experience: 'Experiência profissional', education: 'Formação', languages: 'Idiomas',
+    skills: 'Competências', signature: 'Assinatura', addressLabel: 'Endereço',
+    phoneLabel: 'Telefone', emailLabel: 'E-mail',
+    subjectPrefix: 'Candidatura para a vaga de', subjectFallback: 'Candidatura',
+    salutation: 'Prezados senhores,', closing: 'Atenciosamente,',
+  },
 }
 
 function formatDate(lang: PdfLang, date: Date): string {
   if (lang === 'de') {
     return date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
   }
-  const locale = lang === 'es' ? 'es-ES' : 'en-GB'
+  const locale = { es: 'es-ES', fr: 'fr-FR', pt: 'pt-BR', en: 'en-GB' }[lang]
   return date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 

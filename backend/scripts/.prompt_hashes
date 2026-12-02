@@ -14,5 +14,9 @@
   "regenerate": {
     "prompt_hash": "1329efeb9d2a1bb1",
     "version": "document_factory_regenerate_prompt_v2"
+  },
+  "translation": {
+    "prompt_hash": "c1857aeb58f753ec",
+    "version": "report_translation_prompt_v1"
   }
 }

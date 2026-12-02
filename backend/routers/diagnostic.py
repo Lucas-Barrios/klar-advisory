@@ -37,6 +37,7 @@ from services.redaction import mask_email_for_log
 from services.request_id import get_request_id, set_request_id
 import httpx
 from services.email_templates import approval_email
+from services.report_translations import SUPPORTED_LANGUAGES, get_or_create_translation
 import logging
 import os
 import time
@@ -294,6 +295,29 @@ def get_diagnostic_result(diagnostic_id: str):
     if not result.data:
         raise HTTPException(status_code=404, detail="Diagnostic not found")
     return public_diagnostic_result(result.data)
+
+
+@router.get("/{diagnostic_id}/translation")
+@limiter.limit("30/hour")
+def get_report_translation(request: Request, diagnostic_id: str, lang: str = "en"):
+    """The approved report in the candidate's language.
+
+    The English report is what the consultant reviewed. Other languages are
+    machine translations made after approval and cached; if a translation
+    fails, the English report is returned with translated=false.
+    """
+    if lang not in SUPPORTED_LANGUAGES:
+        raise HTTPException(status_code=422, detail="Unsupported language")
+    supabase = get_supabase()
+    try:
+        result = supabase.table("diagnostics").select(
+            "id, status, summary, next_step_message, roadmap, recommendations, report_translations"
+        ).eq("id", diagnostic_id).single().execute()
+    except Exception as e:
+        raise HTTPException(status_code=404, detail="Diagnostic not found") from e
+    if not result.data or result.data.get("status") != "approved":
+        raise HTTPException(status_code=404, detail="Report not available")
+    return get_or_create_translation(supabase, result.data, lang)
 
 
 @router.get("/{diagnostic_id}/matches")
@@ -672,11 +696,29 @@ def run_ausbildung_matching(
             pass
 
 
+async def _prewarm_translation(diagnostic_id: str, lang: str) -> None:
+    import asyncio
+
+    def _run() -> None:
+        supabase = get_supabase()
+        result = supabase.table("diagnostics").select(
+            "id, status, summary, next_step_message, roadmap, recommendations, report_translations"
+        ).eq("id", diagnostic_id).single().execute()
+        if result.data and result.data.get("status") == "approved":
+            get_or_create_translation(supabase, result.data, lang)
+
+    try:
+        await asyncio.to_thread(_run)
+    except Exception as exc:  # the email still goes out; the page translates on demand
+        logger.warning("Translation prewarm failed: %s", type(exc).__name__)
+
+
 async def notify_student_approved(
     diagnostic_id: str,
     name: str,
     email: str,
     request_id: str | None = None,
+    language: str = "en",
 ) -> None:
     if request_id:
         set_request_id(request_id)
@@ -693,7 +735,11 @@ async def notify_student_approved(
         return
 
     from_addr = os.getenv("RESEND_FROM_EMAIL", "hello@klaradvisory.de")
-    message = approval_email(name=name, diagnostic_id=diagnostic_id)
+    lang = language if language in SUPPORTED_LANGUAGES else "en"
+    if lang != "en":
+        # Prepare the translated report before the candidate clicks the link.
+        await _prewarm_translation(diagnostic_id, lang)
+    message = approval_email(name=name, diagnostic_id=diagnostic_id, lang=lang)
 
     try:
         async with httpx.AsyncClient(timeout=10) as http:

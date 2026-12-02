@@ -1,3 +1,5 @@
+import { de, fr, pt } from './translations.more'
+
 export const translations = {
   en: {
     intake: {
@@ -157,7 +159,26 @@ export const translations = {
       ctaBody: "Share your result or book a free 15-minute call with our consultant. Klar is free for candidates.",
       shareBtn: "Share my result",
       bookBtn: "Book a free call",
-      disclaimer: "Results are reviewed by a human consultant and are for guidance only. Not legal or immigration advice."
+      disclaimer: "Results are reviewed by a human consultant and are for guidance only. Not legal or immigration advice.",
+      translatedNote: "",
+      translating: "",
+      notFoundTitle: "Result not found",
+      notFoundBody: "This link doesn't match a submitted check.",
+      startNew: "Start a new check",
+      tierLow: "Not ready yet",
+      tierLowSub: "Your plan starts here.",
+      tierMid: "Getting there",
+      tierMidSub: "You're closer than you think.",
+      tierGood: "Ready with preparation",
+      tierGoodSub: "You have a strong foundation.",
+      tierHigh: "Strong candidate",
+      tierHighSub: "Germany is within reach.",
+      dim_language: "German",
+      dim_education: "Education",
+      dim_pathway_fit: "Fit for the training",
+      dim_timeline: "Timeline",
+      dim_financial: "Finances",
+      dim_documentation: "Documents",
     }
   },
   es: {
@@ -318,9 +339,42 @@ export const translations = {
       ctaBody: "Comparte tu resultado o reserva una llamada gratuita de 15 minutos con nuestro consultor. Klar es gratis para candidatos.",
       shareBtn: "Compartir mi resultado",
       bookBtn: "Reservar una llamada gratis",
-      disclaimer: "Los resultados son revisados por un consultor humano y son solo orientativos. No constituyen asesoría legal o migratoria."
+      disclaimer: "Los resultados son revisados por un consultor humano y son solo orientativos. No constituyen asesoría legal o migratoria.",
+      translatedNote: "Una persona revisó tu informe en inglés. Esta es una traducción automática; si algo no queda claro, la versión en inglés es la que cuenta.",
+      translating: "Traduciendo tu informe…",
+      notFoundTitle: "No encontramos el resultado",
+      notFoundBody: "Este enlace no corresponde a ninguna evaluación enviada.",
+      startNew: "Hacer una nueva evaluación",
+      tierLow: "Todavía no",
+      tierLowSub: "Tu plan empieza aquí.",
+      tierMid: "Vas avanzando",
+      tierMidSub: "Estás más cerca de lo que crees.",
+      tierGood: "Listo con preparación",
+      tierGoodSub: "Tienes una buena base.",
+      tierHigh: "Candidato fuerte",
+      tierHighSub: "Alemania está a tu alcance.",
+      dim_language: "Alemán",
+      dim_education: "Estudios",
+      dim_pathway_fit: "Encaje con la formación",
+      dim_timeline: "Plazos",
+      dim_financial: "Finanzas",
+      dim_documentation: "Documentos",
     }
-  }
+  },
+  de,
+  fr,
+  pt,
 }
 
-export type Lang = 'en' | 'es'
+// Every language must have every key English has (missing keys fail the build).
+const _complete: Record<Lang, typeof translations.en> = translations
+void _complete
+
+export type Lang = 'en' | 'es' | 'de' | 'fr' | 'pt'
+export const LANGS: { code: Lang; label: string }[] = [
+  { code: 'en', label: 'English' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'es', label: 'Español' },
+  { code: 'fr', label: 'Français' },
+  { code: 'pt', label: 'Português' },
+]

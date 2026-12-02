@@ -53,7 +53,7 @@ export default function Home() {
             <p className="k-muted m-0" style={{ fontSize: 16 }}>{c.tickets.candLegal}</p>
             <Link href="/diagnostic" className="k-btn k-btn-primary mt-auto self-start">{c.hero.cta}</Link>
           </article>
-          <article className="k-ticket k-dark" lang={lang === 'es' ? 'en' : undefined}>
+          <article className="k-ticket k-dark" lang={lang === 'en' || lang === 'de' ? undefined : 'en'}>
             <p className="k-muted m-0 font-bold">{c.tickets.compKicker}</p>
             <h3 className="k-display m-0 text-[44px] md:text-[52px]" style={{ lineHeight: 0.95 }}>{c.tickets.compTitle}</h3>
             <div className="k-perforation" aria-hidden="true" />

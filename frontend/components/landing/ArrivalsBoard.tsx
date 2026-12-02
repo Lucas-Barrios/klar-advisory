@@ -55,8 +55,9 @@ export default function ArrivalsBoard({ copy }: { copy: LandingCopy['board'] }) 
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-4">
           <h2 id="board-title" className="k-display m-0" style={{ fontSize: 40, lineHeight: 1 }}>
             {copy.title}{' '}
-            <span lang="de" className="k-muted" style={{ fontWeight: 700 }}>
-              Ankunft
+            {/* Bilingual like a German airport sign: the other language in grey. */}
+            <span lang={copy.title === 'Ankunft' ? 'en' : 'de'} className="k-muted" style={{ fontWeight: 700 }}>
+              {copy.title === 'Ankunft' ? 'Arrivals' : 'Ankunft'}
             </span>
           </h2>
           {!reduced && (

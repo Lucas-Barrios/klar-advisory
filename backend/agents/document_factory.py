@@ -27,7 +27,7 @@ class DocumentAIError(RuntimeError):
         super().__init__(message)
         self.error_type = error_type
 
-_TARGET_LANGUAGE_LABELS = {"en": "English", "es": "Spanish"}
+_TARGET_LANGUAGE_LABELS = {"en": "English", "es": "Spanish", "fr": "French", "pt": "Portuguese"}
 
 DOCUMENT_PROMPT = """You are Klar's German Document Factory.
 You write professional document DRAFTS for international candidates

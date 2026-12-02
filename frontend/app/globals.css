@@ -40,6 +40,11 @@ h1, h2 {
 
 /* App-wide focus ring on the board. */
 @layer base {
+  /* German compounds (Vorstellungsgespräch, Ausbildungsvertrag) need to break on phones.
+     Only long German words are hyphenated; headings use soft hyphens in the copy. */
+  html { overflow-wrap: break-word; }
+  :lang(de) :is(p, li, span, td, th, label) { hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 12 5 5; }
+
   :focus-visible { outline: 3px solid #8DB8FF; outline-offset: 2px; }
 }
 
