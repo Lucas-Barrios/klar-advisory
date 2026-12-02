@@ -31,7 +31,7 @@ from services.progress_auth import (
 from services.db_safety import supabase_guard
 from services.rate_limiter import limiter
 from services.request_id import get_request_id
-from services.candidate_intake import apply_intake_v2
+from services.candidate_intake import apply_intake_v2, occupation_display_name
 from services.matching_job import run_ausbildung_matching
 from services.public_report import public_diagnostic_result
 from services.notifications import notify_review_pending
@@ -162,6 +162,7 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
                 "country": student.country,
                 "german_level": student.german_level,
                 "target_occupation": getattr(student, "target_occupation", None),
+                "occupation": occupation_display_name(trade),
                 "preferred_language": getattr(student, "preferred_language", "en"),
                 "overall_score": output.get("overall_score"),
             },

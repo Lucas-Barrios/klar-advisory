@@ -30,3 +30,13 @@ def apply_intake_v2(student_data: dict, supabase) -> dict | None:
         return None
     student_data["trade_interests"] = [trade["trade_cluster"]]
     return trade
+
+
+def occupation_display_name(trade: dict | None) -> str | None:
+    """Readable occupation for staff emails: "Cook (Koch/Köchin)"."""
+    if not trade:
+        return None
+    english, german = trade.get("label_en"), trade.get("beruf")
+    if english and german and english != german:
+        return f"{english} ({german})"
+    return english or german or trade.get("slug")
