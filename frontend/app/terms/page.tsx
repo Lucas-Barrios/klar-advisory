@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
+    <div style={{ background: 'var(--bg)', minHeight: '100vh' }}>
       <div
         style={{
           maxWidth: '720px',
@@ -26,7 +26,7 @@ export default function TermsPage() {
               fontSize: '11px',
               letterSpacing: '0.15em',
               textTransform: 'uppercase',
-              color: '#8E9BA7',
+              color: 'var(--text3)',
               marginBottom: '16px',
             }}
           >
@@ -36,7 +36,7 @@ export default function TermsPage() {
             style={{
               fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
               fontWeight: 700,
-              color: '#F4F6F8',
+              color: 'var(--text)',
               letterSpacing: '-0.04em',
               lineHeight: 1.1,
               marginBottom: '12px',
@@ -44,11 +44,11 @@ export default function TermsPage() {
           >
             Terms of Service
           </h1>
-          <p style={{ fontSize: '0.875rem', color: '#8E9BA7' }}>Last updated: December 1, 2026</p>
+          <p style={{ fontSize: '0.875rem', color: 'var(--text3)' }}>Last updated: December 1, 2026</p>
           <p
             style={{
               fontSize: '0.875rem',
-              color: '#A9B6C1',
+              color: 'var(--text2)',
               fontStyle: 'italic',
               marginTop: '8px',
               padding: '12px 16px',
@@ -75,10 +75,10 @@ export default function TermsPage() {
             flexWrap: 'wrap',
           }}
         >
-          <Link href="/privacy" style={{ color: '#A9B6C1', fontSize: '0.875rem', textDecoration: 'underline' }}>
+          <Link href="/privacy" style={{ color: 'var(--text2)', fontSize: '0.875rem', textDecoration: 'underline' }}>
             Privacy Policy
           </Link>
-          <Link href="/" style={{ color: '#A9B6C1', fontSize: '0.875rem', textDecoration: 'underline' }}>
+          <Link href="/" style={{ color: 'var(--text2)', fontSize: '0.875rem', textDecoration: 'underline' }}>
             Back to Klar
           </Link>
         </div>
@@ -89,7 +89,7 @@ export default function TermsPage() {
 
 function LegalContent() {
   return (
-    <div style={{ color: '#C9D2DA', lineHeight: 1.75, fontSize: '0.9375rem' }}>
+    <div style={{ color: 'var(--text-soft)', lineHeight: 1.75, fontSize: '0.9375rem' }}>
       <p style={{ marginBottom: '24px' }}>
         These Terms of Service (&quot;Terms&quot;) govern your use of Klar, an AI-powered Germany readiness diagnostic
         and application platform operated by Lucas Barrios (&quot;Klar,&quot; &quot;we,&quot; &quot;us&quot;). By using
@@ -102,8 +102,8 @@ function LegalContent() {
         <p style={{ marginBottom: '16px' }}>Klar provides:</p>
         <ul style={{ paddingLeft: '20px', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <li>
-            A free AI-generated, human-reviewed assessment of your readiness for university, Ausbildung, or work-visa
-            pathways to Germany (&quot;the Diagnostic&quot;).
+            A free AI-generated, human-reviewed assessment of your readiness for an Ausbildung (vocational training) in
+            Germany (&quot;the Diagnostic&quot;).
           </li>
           <li>
             An optional, one-time paid &quot;Germany Application Kit&quot; (currently €39) that unlocks matched
@@ -119,7 +119,7 @@ function LegalContent() {
 
       <Section number="2" title="Not Legal, Immigration, Financial, or Employment Advice">
         <p style={{ marginBottom: '16px' }}>
-          <strong style={{ color: '#F4F6F8' }}>
+          <strong style={{ color: 'var(--text)' }}>
             Klar does not provide legal, immigration, financial, or employment advice.
           </strong>{' '}
           Specifically, Klar does not:
@@ -159,13 +159,13 @@ function LegalContent() {
               borderRadius: '4px',
               fontFamily: 'monospace',
               fontSize: '0.875em',
-              color: '#8DB8FF',
+              color: 'var(--blue)',
             }}
           >
             [Employer name]
           </code>
           ) for any specific fact Klar cannot verify from the information you provided.{' '}
-          <strong style={{ color: '#F4F6F8' }}>
+          <strong style={{ color: 'var(--text)' }}>
             You must review, complete, and verify every generated document before using it for any real application.
           </strong>{' '}
           Klar is not responsible for inaccuracies in a document you have not reviewed and completed yourself.
@@ -199,7 +199,7 @@ function LegalContent() {
       <Section number="6" title="Your Account and Data">
         <p style={{ marginBottom: '16px' }}>
           Your use of Klar, including what personal data we collect and how we use it, is also governed by our{' '}
-          <Link href="/privacy" style={{ color: '#8DB8FF', textDecoration: 'underline' }}>
+          <Link href="/privacy" style={{ color: 'var(--blue)', textDecoration: 'underline' }}>
             Privacy Policy
           </Link>
           . By using Klar, you also agree to the Privacy Policy.
@@ -216,7 +216,7 @@ function LegalContent() {
           EU-based), Resend (transactional email, EU-based), and LangSmith (AI observability, with personal data fields
           redacted before logging). These services have their own terms and privacy practices. Full details of what data
           is shared with each are in our{' '}
-          <Link href="/privacy" style={{ color: '#8DB8FF', textDecoration: 'underline' }}>
+          <Link href="/privacy" style={{ color: 'var(--blue)', textDecoration: 'underline' }}>
             Privacy Policy
           </Link>
           .
@@ -254,7 +254,7 @@ function LegalContent() {
       <Section number="11" title="Contact" last>
         <p>
           Questions about these Terms:{' '}
-          <a href="mailto:hello@klaradvisory.de" style={{ color: '#8DB8FF', textDecoration: 'underline' }}>
+          <a href="mailto:hello@klaradvisory.de" style={{ color: 'var(--blue)', textDecoration: 'underline' }}>
             hello@klaradvisory.de
           </a>
         </p>
@@ -280,7 +280,7 @@ function Section({
         style={{
           fontSize: '1.125rem',
           fontWeight: 700,
-          color: '#F4F6F8',
+          color: 'var(--text)',
           letterSpacing: '-0.02em',
           marginBottom: '16px',
           display: 'flex',
@@ -288,7 +288,7 @@ function Section({
           alignItems: 'baseline',
         }}
       >
-        <span style={{ color: '#6E7C88', fontWeight: 500, fontSize: '0.875rem', flexShrink: 0 }}>{number}.</span>
+        <span style={{ color: 'var(--text4)', fontWeight: 500, fontSize: '0.875rem', flexShrink: 0 }}>{number}.</span>
         {title}
       </h2>
       {children}

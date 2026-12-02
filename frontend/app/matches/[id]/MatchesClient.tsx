@@ -36,18 +36,18 @@ export default function MatchesClient({
   const firstName = studentName.split(' ')[0]
 
   return (
-    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
+    <div style={{ background: 'var(--bg)', minHeight: '100vh' }}>
       <div style={{ maxWidth: '720px', margin: '0 auto', padding: '48px 16px 80px' }}>
         {/* Header */}
         <div style={{ marginBottom: '32px' }}>
-          <a href={`/results/${id}`} style={{ fontSize: '0.875rem', color: '#8E9BA7', textDecoration: 'none' }}>
+          <a href={`/results/${id}`} style={{ fontSize: '0.875rem', color: 'var(--text3)', textDecoration: 'none' }}>
             ← Back to results
           </a>
           <h1
             style={{
               fontSize: '2rem',
               fontWeight: 700,
-              color: '#F4F6F8',
+              color: 'var(--text)',
               letterSpacing: '-0.02em',
               marginTop: '16px',
               marginBottom: '4px',
@@ -55,7 +55,9 @@ export default function MatchesClient({
           >
             {firstName}&apos;s Matched Positions
           </h1>
-          <p style={{ color: '#A9B6C1', fontSize: '0.9375rem' }}>Real Ausbildung openings matched to your profile</p>
+          <p style={{ color: 'var(--text2)', fontSize: '0.9375rem' }}>
+            Real Ausbildung openings matched to your profile
+          </p>
         </div>
 
         {/* Disclosure banner */}
@@ -67,7 +69,7 @@ export default function MatchesClient({
             padding: '14px 16px',
             marginBottom: '32px',
             fontSize: '0.8125rem',
-            color: '#8DB8FF',
+            color: 'var(--blue)',
             lineHeight: 1.6,
           }}
         >
@@ -80,7 +82,7 @@ export default function MatchesClient({
         {matches?.reasoning_summary && (
           <p
             style={{
-              color: '#A9B6C1',
+              color: 'var(--text2)',
               fontSize: '0.9375rem',
               lineHeight: 1.7,
               marginBottom: '32px',
@@ -95,17 +97,17 @@ export default function MatchesClient({
           <div
             style={{
               background: 'rgba(255,255,255,0.03)',
-              border: '1px solid #2E3842',
+              border: '1px solid var(--line)',
               borderRadius: '16px',
               padding: '48px 24px',
               textAlign: 'center',
             }}
           >
             <div style={{ marginBottom: '16px' }}>
-              <Search size={40} color="#8E9BA7" />
+              <Search size={40} color="var(--text3)" />
             </div>
-            <p style={{ color: '#F4F6F8', fontWeight: 600, marginBottom: '8px' }}>No positions available yet</p>
-            <p style={{ color: '#8E9BA7', fontSize: '0.875rem' }}>
+            <p style={{ color: 'var(--text)', fontWeight: 600, marginBottom: '8px' }}>No positions available yet</p>
+            <p style={{ color: 'var(--text3)', fontSize: '0.875rem' }}>
               Position matching is in progress. Check back shortly.
             </p>
           </div>
@@ -121,7 +123,7 @@ export default function MatchesClient({
                 key={pos.refnr ?? i}
                 style={{
                   background: 'rgba(255,255,255,0.03)',
-                  border: '1px solid #2E3842',
+                  border: '1px solid var(--line)',
                   borderRadius: '16px',
                   padding: '24px',
                 }}
@@ -141,13 +143,13 @@ export default function MatchesClient({
                       style={{
                         fontSize: '1.0625rem',
                         fontWeight: 700,
-                        color: '#F4F6F8',
+                        color: 'var(--text)',
                         margin: 0,
                       }}
                     >
                       {pos.arbeitgeber ?? 'Employer not specified'}
                     </p>
-                    <p style={{ fontSize: '0.9375rem', color: '#A9B6C1', marginTop: '4px' }}>
+                    <p style={{ fontSize: '0.9375rem', color: 'var(--text2)', marginTop: '4px' }}>
                       {pos.titel ?? 'Position'} &mdash; {pos.ort ?? 'Location not specified'}
                     </p>
                   </div>
@@ -175,7 +177,7 @@ export default function MatchesClient({
                           fontWeight: 600,
                           padding: '4px 12px',
                           background: 'rgba(239,68,68,0.12)',
-                          color: '#F87171',
+                          color: 'var(--red)',
                           border: '1px solid rgba(239,68,68,0.3)',
                           whiteSpace: 'nowrap',
                         }}
@@ -189,7 +191,7 @@ export default function MatchesClient({
                 {/* Fit explanation */}
                 <p
                   style={{
-                    color: '#A9B6C1',
+                    color: 'var(--text2)',
                     fontSize: '0.9375rem',
                     lineHeight: 1.7,
                     marginTop: '14px',
@@ -214,7 +216,7 @@ export default function MatchesClient({
                       <span
                         style={{
                           fontSize: '0.8125rem',
-                          color: '#8E9BA7',
+                          color: 'var(--text3)',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '4px',
@@ -224,7 +226,7 @@ export default function MatchesClient({
                       </span>
                     )}
                     {pos.urgency_note && (
-                      <span style={{ fontSize: '0.8125rem', color: '#8E9BA7' }}>{pos.urgency_note}</span>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{pos.urgency_note}</span>
                     )}
                   </div>
 
@@ -235,7 +237,7 @@ export default function MatchesClient({
                       rel="noopener noreferrer"
                       style={{
                         background: 'var(--accent)',
-                        color: '#0D2440',
+                        color: 'var(--ink)',
                         padding: '10px 20px',
                         borderRadius: 4,
                         fontWeight: 600,
@@ -258,7 +260,7 @@ export default function MatchesClient({
           <p
             style={{
               fontSize: '0.75rem',
-              color: '#6E7C88',
+              color: 'var(--text4)',
               textAlign: 'center',
               marginTop: '48px',
               lineHeight: 1.6,

@@ -14,6 +14,12 @@
   --border: rgba(255, 255, 255, 0.08);
   --red: #f87171;
   --amber: #f59e57;
+  --text-soft: #c9d2da;
+  --text4: #6e7c88;
+  --line: #2e3842;
+  --blue: #8db8ff;
+  --green: #4cc38a;
+  --ink: #0d2440;
 }
 
 * {

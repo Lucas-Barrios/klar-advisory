@@ -43,16 +43,16 @@ export function NarrowAdminLayout({
   dateStr: string
 }) {
   return (
-    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
+    <div style={{ background: 'var(--bg)', minHeight: '100vh' }}>
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '32px 16px 48px' }}>
         <div
           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px' }}
         >
           <div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F4F6F8', letterSpacing: '-0.02em' }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.02em' }}>
               {greeting}
             </h1>
-            <p style={{ fontSize: '0.875rem', color: '#8E9BA7', marginTop: '4px' }}>{dateStr}</p>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text3)', marginTop: '4px' }}>{dateStr}</p>
           </div>
           <button
             onClick={clearAdminSession}
@@ -61,7 +61,7 @@ export function NarrowAdminLayout({
               borderRadius: 4,
               padding: '8px 16px',
               fontSize: '0.875rem',
-              color: '#8E9BA7',
+              color: 'var(--text3)',
               cursor: 'pointer',
               minHeight: '44px',
               border: 'none',
@@ -95,7 +95,7 @@ export function NarrowAdminLayout({
               <div className="gradient-text" style={{ fontSize: '1.875rem', fontWeight: 700 }}>
                 {loadingRows ? '—' : s.value}
               </div>
-              <div style={{ fontSize: '0.875rem', color: '#8E9BA7', marginTop: '4px' }}>{s.label}</div>
+              <div style={{ fontSize: '0.875rem', color: 'var(--text3)', marginTop: '4px' }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -103,17 +103,17 @@ export function NarrowAdminLayout({
         {loadingRows ? (
           <div
             className="glass"
-            style={{ borderRadius: '16px', padding: '48px', textAlign: 'center', color: '#8E9BA7' }}
+            style={{ borderRadius: '16px', padding: '48px', textAlign: 'center', color: 'var(--text3)' }}
           >
             Loading...
           </div>
         ) : rows.length === 0 ? (
           <div className="glass" style={{ borderRadius: '16px', padding: '64px 32px', textAlign: 'center' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: '16px' }}>🎉</div>
-            <p style={{ fontSize: '1.25rem', fontWeight: 700, color: '#F4F6F8', marginBottom: '8px' }}>
+            <p style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text)', marginBottom: '8px' }}>
               All caught up!
             </p>
-            <p style={{ fontSize: '0.875rem', color: '#A9B6C1' }}>No diagnostics pending review.</p>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text2)' }}>No diagnostics pending review.</p>
           </div>
         ) : (
           <div>
@@ -125,12 +125,12 @@ export function NarrowAdminLayout({
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
-                    <p style={{ fontSize: '1.125rem', fontWeight: 600, color: '#F4F6F8' }}>
+                    <p style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--text)' }}>
                       {studentDisplayName(row.students)}
                     </p>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-                      <Globe size={14} color="#A9B6C1" />
-                      <span style={{ fontSize: '0.875rem', color: '#A9B6C1' }}>{row.students?.country}</span>
+                      <Globe size={14} color="var(--text2)" />
+                      <span style={{ fontSize: '0.875rem', color: 'var(--text2)' }}>{row.students?.country}</span>
                       {row.students?.pathway && <PathwayBadge pathway={row.students.pathway} />}
                     </div>
                   </div>
@@ -140,7 +140,7 @@ export function NarrowAdminLayout({
                       borderRadius: '9999px',
                       padding: '4px 12px',
                       fontSize: '0.75rem',
-                      color: '#8E9BA7',
+                      color: 'var(--text3)',
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
                     }}
@@ -150,7 +150,9 @@ export function NarrowAdminLayout({
                 </div>
                 {row.overall_score !== null && row.overall_score !== undefined && (
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ height: '6px', background: '#2E3842', borderRadius: '9999px', overflow: 'hidden' }}>
+                    <div
+                      style={{ height: '6px', background: 'var(--line)', borderRadius: '9999px', overflow: 'hidden' }}
+                    >
                       <div
                         style={{
                           height: '100%',
@@ -160,7 +162,7 @@ export function NarrowAdminLayout({
                         }}
                       />
                     </div>
-                    <span style={{ fontSize: '0.75rem', color: '#8E9BA7', marginTop: '4px', display: 'block' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text3)', marginTop: '4px', display: 'block' }}>
                       Score: {row.overall_score}/100
                     </span>
                   </div>
@@ -173,7 +175,7 @@ export function NarrowAdminLayout({
                       borderRadius: 4,
                       padding: '8px 16px',
                       fontSize: '0.875rem',
-                      color: '#A9B6C1',
+                      color: 'var(--text2)',
                       cursor: 'pointer',
                       minHeight: '44px',
                       border: 'none',
@@ -187,7 +189,7 @@ export function NarrowAdminLayout({
                       background: 'transparent',
                       border: '1px solid rgba(239,68,68,0.3)',
                       borderRadius: 4,
-                      color: '#F87171',
+                      color: 'var(--red)',
                       fontSize: '0.875rem',
                       padding: '8px 16px',
                       cursor: 'pointer',
@@ -202,7 +204,7 @@ export function NarrowAdminLayout({
                       background: 'var(--accent)',
                       border: 'none',
                       borderRadius: 4,
-                      color: '#0D2440',
+                      color: 'var(--ink)',
                       fontSize: '0.875rem',
                       fontWeight: 600,
                       padding: '8px 20px',

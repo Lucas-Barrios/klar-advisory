@@ -6,7 +6,7 @@ export default function NotFound() {
     <div
       style={{
         minHeight: '100vh',
-        background: '#1B2229',
+        background: 'var(--bg)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -20,7 +20,7 @@ export default function NotFound() {
         style={{
           fontSize: '48px',
           fontWeight: 700,
-          color: '#F4F6F8',
+          color: 'var(--text)',
           letterSpacing: '-0.03em',
           margin: 0,
         }}
@@ -30,7 +30,7 @@ export default function NotFound() {
       <p
         style={{
           fontSize: '18px',
-          color: '#A9B6C1',
+          color: 'var(--text2)',
           marginTop: '12px',
           marginBottom: '32px',
         }}
@@ -41,7 +41,7 @@ export default function NotFound() {
         href="/"
         style={{
           background: 'var(--accent)',
-          color: '#0D2440',
+          color: 'var(--ink)',
           padding: '12px 28px',
           borderRadius: 4,
           fontWeight: 600,

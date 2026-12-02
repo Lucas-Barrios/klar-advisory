@@ -1,7 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { tradeLabel, makeItInGermanyUrl } from '@/lib/tradeLabels'
-import type { Lang } from '@/lib/translations'
+import { tradeLabel } from '@/lib/tradeLabels'
 
 // Candidate check, intake v2: Ausbildung only, eligibility first.
 // Stage 1 asks no name or email and ends with an instant, rule-based answer
@@ -11,6 +10,8 @@ import type { Lang } from '@/lib/translations'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { Heading, Options, Shell } from './_components/CheckLayout'
+import { ExitScreen } from './_components/ExitScreen'
 import { useLanguage } from '@/lib/LanguageContext'
 import StagedProgress from '@/components/StagedProgress'
 import ErrorMessage from '@/components/ErrorMessage'
@@ -21,14 +22,12 @@ import {
   fetchPrecheck,
   fetchTrades,
   germanIndex,
-  joinWaitlist,
   type GermanLevel,
   type Precheck,
   type Trade,
   type TradeCluster,
 } from '@/lib/intake'
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
+import { API_URL } from '@/lib/api'
 
 type Goal = 'ausbildung' | 'university' | 'work_visa' | 'unsure'
 type Timeline = '6_months' | '1_year' | '2_years_plus'
@@ -712,196 +711,3 @@ const TAG_CLASS = {
   missing: 'k-tag-missing',
   unconfirmed: 'k-tag-unconfirmed',
 } as const
-
-// ---------------------------------------------------------------- pieces
-
-function Shell({
-  stage,
-  labels,
-  children,
-  progress,
-}: {
-  stage: number
-  labels: string[]
-  children: ReactNode
-  progress?: number
-}) {
-  return (
-    <div className="k-light min-h-screen">
-      <div className="k-dark px-4 py-4 md:px-12">
-        <ol className="mx-auto m-0 flex max-w-[680px] list-none gap-6 px-0 md:px-4" aria-label="Progress">
-          {labels.map((label, i) => (
-            <li key={label} className="flex items-center gap-2" aria-current={i === stage ? 'step' : undefined}>
-              <span
-                aria-hidden="true"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full font-bold"
-                style={{
-                  background: i <= stage ? 'var(--k-signal)' : 'transparent',
-                  color: i <= stage ? 'var(--k-ink)' : 'var(--k-flap-muted)',
-                  border: i <= stage ? 'none' : '2px solid var(--k-board-line)',
-                  fontSize: 15,
-                }}
-              >
-                {i + 1}
-              </span>
-              <span className={i === stage ? 'font-bold' : 'k-muted hidden sm:inline'} style={{ fontSize: 16 }}>
-                {label}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      {progress !== undefined && (
-        <div aria-hidden="true" style={{ height: 4, background: 'var(--k-hairline)' }}>
-          <div
-            style={{
-              height: 4,
-              width: `${Math.round(progress * 100)}%`,
-              background: 'var(--k-ink)',
-              transition: 'width 300ms ease-out',
-            }}
-          />
-        </div>
-      )}
-      <div className="mx-auto max-w-[680px] px-4 pb-24 pt-12 md:pt-16">{children}</div>
-    </div>
-  )
-}
-
-function Heading({ children, id, ref }: { children: ReactNode; id?: string; ref?: React.Ref<HTMLHeadingElement> }) {
-  return (
-    <h1
-      ref={ref}
-      id={id}
-      tabIndex={-1}
-      className="k-display m-0 mb-3 text-[40px] md:text-[52px]"
-      style={{ lineHeight: 1, outline: 'none' }}
-    >
-      {children}
-    </h1>
-  )
-}
-
-type Option = { value: string; label: string; description?: string; lang?: 'de'; meta?: string }
-
-function Options({
-  options,
-  value,
-  onSelect,
-  labelledBy,
-}: {
-  options: Option[]
-  value?: string
-  onSelect: (value: string) => void
-  labelledBy: string
-}) {
-  return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className="grid max-w-[560px] gap-3">
-      {options.map((opt) => {
-        const checked = value === opt.value
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            className="k-option"
-            onClick={() => onSelect(opt.value)}
-          >
-            <span className="k-option-mark" aria-hidden="true">
-              {checked ? '✓' : ''}
-            </span>
-            <span className="flex flex-col">
-              <span className="font-bold">{opt.label}</span>
-              {opt.description && (
-                <span className="k-muted text-[16px]" lang={opt.lang}>
-                  {opt.description}
-                </span>
-              )}
-              {opt.meta && <span className="k-muted text-[15px]">{opt.meta}</span>}
-            </span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function ExitScreen({
-  c,
-  lang,
-  pathway,
-  countryCode,
-  onBack,
-}: {
-  c: ReturnType<typeof useLanguage>['t']['intake']
-  lang: string
-  pathway: string
-  countryCode?: string
-  onBack: () => void
-}) {
-  const [email, setEmail] = useState('')
-  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
-  const portal = makeItInGermanyUrl(lang as Lang)
-
-  async function send() {
-    if (!EMAIL_RE.test(email)) return setState('error')
-    setState('sending')
-    const ok = await joinWaitlist({ email: email.trim(), pathway, country: countryCode })
-    setState(ok ? 'done' : 'error')
-  }
-
-  return (
-    <>
-      <Heading>{c.exitTitle}</Heading>
-      <p className="m-0 mb-6 max-w-[36em] text-[19px]">{c.exitBody}</p>
-      <a className="k-btn k-btn-primary" href={portal} target="_blank" rel="noopener noreferrer">
-        {c.exitLink}
-      </a>
-
-      <section
-        className="mt-12 max-w-[480px] rounded-xl p-6"
-        style={{ background: 'var(--k-ground-raised)', border: '1px solid var(--k-hairline)' }}
-      >
-        <h2 className="m-0 mb-4 text-[20px] font-bold">{c.exitWaitTitle}</h2>
-        {state === 'done' ? (
-          <p className="m-0" role="status">
-            {c.exitDone}
-          </p>
-        ) : (
-          <div className="k-field">
-            <label htmlFor="wait-email">{c.exitEmailLabel}</label>
-            <div className="flex flex-wrap gap-3">
-              <input
-                id="wait-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                style={{ flex: '1 1 220px' }}
-                aria-invalid={state === 'error'}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              <button type="button" className="k-btn k-btn-secondary" disabled={state === 'sending'} onClick={send}>
-                {c.exitSubmit}
-              </button>
-            </div>
-            {state === 'error' && (
-              <p className="k-error" role="alert">
-                {c.exitError}
-              </p>
-            )}
-          </div>
-        )}
-      </section>
-
-      <button
-        type="button"
-        className="k-link mt-10 border-0 bg-transparent p-0"
-        style={{ font: 'inherit', cursor: 'pointer' }}
-        onClick={onBack}
-      >
-        {c.exitBack}
-      </button>
-    </>
-  )
-}

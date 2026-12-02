@@ -1,7 +1,6 @@
 // Client for the intake v2 endpoints. Every call degrades gracefully: the form
+import { API_URL } from '@/lib/api'
 // must keep working against a backend that does not have /api/intake yet.
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 
 export type GermanLevel = 'none' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 export type TradeCluster = 'hospitality' | 'skilled_trades' | 'logistics' | 'care' | 'other'

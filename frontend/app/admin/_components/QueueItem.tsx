@@ -30,7 +30,7 @@ export function QueueItem({ row, selected, onClick }: { row: DiagnosticRow; sele
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-        <span style={{ fontSize: '0.875rem', fontWeight: 600, color: '#F4F6F8', lineHeight: 1.3, flex: 1 }}>
+        <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', lineHeight: 1.3, flex: 1 }}>
           {studentDisplayName(row.students)}
         </span>
         {score !== null && score !== undefined && (
@@ -39,7 +39,7 @@ export function QueueItem({ row, selected, onClick }: { row: DiagnosticRow; sele
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
         {row.students?.pathway && <PathwayBadge pathway={row.students.pathway} />}
-        <span style={{ fontSize: '0.6875rem', color: '#8E9BA7' }}>{timeAgo(row.created_at)}</span>
+        <span style={{ fontSize: '0.6875rem', color: 'var(--text3)' }}>{timeAgo(row.created_at)}</span>
       </div>
       {reviewed && (
         <span
@@ -47,7 +47,7 @@ export function QueueItem({ row, selected, onClick }: { row: DiagnosticRow; sele
             display: 'inline-block',
             fontSize: '0.625rem',
             fontWeight: 600,
-            color: row.status === 'approved' ? '#4CC38A' : '#F87171',
+            color: row.status === 'approved' ? 'var(--green)' : 'var(--red)',
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
             marginTop: '4px',

@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { Building2 } from 'lucide-react'
 import { useLanguage } from '@/lib/LanguageContext'
 import { useProgressToken } from '@/lib/progressToken'
+import { API_URL } from '@/lib/api'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hello@klaradvisory.de'
 
 /**
@@ -58,14 +58,14 @@ export default function PoolConsentCard({
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <Building2
           size={22}
-          color={consent ? 'var(--accent-light)' : '#A9B6C1'}
+          color={consent ? 'var(--accent-light)' : 'var(--text2)'}
           style={{ flexShrink: 0, marginTop: 2 }}
         />
         <div style={{ flex: 1 }}>
-          <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 700, color: '#F4F6F8' }}>
+          <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 700, color: 'var(--text)' }}>
             {consent ? p.inTitle : p.outTitle}
           </h3>
-          <p style={{ margin: '0 0 14px', fontSize: '0.875rem', color: '#A9B6C1', lineHeight: 1.6 }}>
+          <p style={{ margin: '0 0 14px', fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.6 }}>
             {consent ? p.inBody : p.outBody}
           </p>
           {token ? (
@@ -74,7 +74,7 @@ export default function PoolConsentCard({
               disabled={busy}
               style={{
                 background: consent ? 'transparent' : 'var(--accent)',
-                color: consent ? '#A9B6C1' : '#0D2440',
+                color: consent ? 'var(--text2)' : 'var(--ink)',
                 border: consent ? '1px solid rgba(255,255,255,0.15)' : 'none',
                 padding: '10px 20px',
                 borderRadius: 4,
@@ -86,14 +86,14 @@ export default function PoolConsentCard({
               {consent ? p.leave : p.join}
             </button>
           ) : (
-            <p style={{ margin: 0, fontSize: '0.8125rem', color: '#8E9BA7' }}>
+            <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text3)' }}>
               {p.noToken}{' '}
               <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-light)' }}>
                 {CONTACT_EMAIL}
               </a>
             </p>
           )}
-          {error && <p style={{ margin: '10px 0 0', fontSize: '0.8125rem', color: '#F87171' }}>{error}</p>}
+          {error && <p style={{ margin: '10px 0 0', fontSize: '0.8125rem', color: 'var(--red)' }}>{error}</p>}
         </div>
       </div>
     </div>

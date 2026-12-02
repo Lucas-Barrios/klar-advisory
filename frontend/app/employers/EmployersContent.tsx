@@ -185,7 +185,7 @@ export default function EmployersContent() {
             <h2 id="pilot-title" className="k-display m-0 mb-4 text-[44px] md:text-[68px]" style={{ lineHeight: 0.95 }}>
               {pilot.title}
             </h2>
-            <p className="m-0 max-w-[28em]" style={{ color: '#C9D2DA' }}>
+            <p className="m-0 max-w-[28em]" style={{ color: 'var(--text-soft)' }}>
               {pilot.intro}
             </p>
           </div>

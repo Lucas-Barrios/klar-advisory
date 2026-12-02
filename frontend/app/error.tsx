@@ -12,7 +12,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     <div
       style={{
         minHeight: '100vh',
-        background: '#1B2229',
+        background: 'var(--bg)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -22,13 +22,13 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       }}
     >
       <div style={{ marginBottom: '16px' }}>
-        <Zap size={64} color="#F59E57" />
+        <Zap size={64} color="var(--amber)" />
       </div>
       <h1
         style={{
           fontSize: '32px',
           fontWeight: 700,
-          color: '#F4F6F8',
+          color: 'var(--text)',
           letterSpacing: '-0.02em',
           margin: 0,
         }}
@@ -38,7 +38,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       <p
         style={{
           fontSize: '16px',
-          color: '#A9B6C1',
+          color: 'var(--text2)',
           marginTop: '12px',
           marginBottom: '32px',
           maxWidth: '400px',
@@ -52,7 +52,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           style={{
             background: 'rgba(255,255,255,0.04)',
             border: '1px solid rgba(255,255,255,0.08)',
-            color: '#F4F6F8',
+            color: 'var(--text)',
             padding: '10px 24px',
             borderRadius: 4,
             cursor: 'pointer',
@@ -65,7 +65,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           href="/"
           style={{
             background: 'var(--accent)',
-            color: '#0D2440',
+            color: 'var(--ink)',
             padding: '10px 24px',
             borderRadius: 4,
             fontWeight: 600,

@@ -90,7 +90,7 @@ export default function Home() {
                 <li key={item}>{item}</li>
               ))}
             </ol>
-            <p className="m-0" style={{ color: '#C9D2DA' }}>
+            <p className="m-0" style={{ color: 'var(--text-soft)' }}>
               {c.tickets.compNote}
             </p>
             <a
@@ -191,7 +191,7 @@ export default function Home() {
             <h2 id="pilot-title" className="k-display m-0 mb-4 text-[44px] md:text-[68px]" style={{ lineHeight: 0.95 }}>
               {c.pilot.title}
             </h2>
-            <p className="m-0 max-w-[28em]" style={{ color: '#C9D2DA' }}>
+            <p className="m-0 max-w-[28em]" style={{ color: 'var(--text-soft)' }}>
               {c.pilot.intro}
             </p>
           </div>

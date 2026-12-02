@@ -14,7 +14,7 @@ export function AiStatsPanel({
 }) {
   const [tcoOpen, setTcoOpen] = useState(false)
   return (
-    <div style={{ borderTop: '1px solid #2E3842', marginTop: '8px' }}>
+    <div style={{ borderTop: '1px solid var(--line)', marginTop: '8px' }}>
       <button
         onClick={() => setTcoOpen((o) => !o)}
         style={{
@@ -29,10 +29,12 @@ export function AiStatsPanel({
           justifyContent: 'space-between',
         }}
       >
-        <span style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+        <span
+          style={{ fontSize: '0.75rem', color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.08em' }}
+        >
           AI Stats
         </span>
-        <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{tcoOpen ? '▲' : '▼'}</span>
+        <span style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>{tcoOpen ? '▲' : '▼'}</span>
       </button>
 
       {tcoOpen && tco && (
@@ -46,21 +48,21 @@ export function AiStatsPanel({
             { label: 'Avg latency', value: `${Math.round(tco.average_latency_ms)}ms` },
           ].map((item) => (
             <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{item.label}</span>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#F4F6F8' }}>{item.value}</span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>{item.label}</span>
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text)' }}>{item.value}</span>
             </div>
           ))}
 
           {latestExperiment && (
-            <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #2E3842' }}>
-              <p style={{ fontSize: '0.75rem', color: '#8E9BA7', marginBottom: '6px' }}>
-                Experiment: <span style={{ color: '#A9B6C1' }}>{latestExperiment.name}</span>
+            <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid var(--line)' }}>
+              <p style={{ fontSize: '0.75rem', color: 'var(--text3)', marginBottom: '6px' }}>
+                Experiment: <span style={{ color: 'var(--text2)' }}>{latestExperiment.name}</span>
               </p>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.6875rem', color: '#FFD34D' }}>
+                <span style={{ fontSize: '0.6875rem', color: 'var(--accent-light)' }}>
                   p={formatStat(latestExperiment.latest_comparison?.p_value ?? latestExperiment.summary?.p_value, 4)}
                 </span>
-                <span style={{ fontSize: '0.6875rem', color: '#A9B6C1' }}>
+                <span style={{ fontSize: '0.6875rem', color: 'var(--text2)' }}>
                   effect=
                   {formatStat(latestExperiment.latest_comparison?.effect_size ?? latestExperiment.summary?.effect_size)}
                 </span>

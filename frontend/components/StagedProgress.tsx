@@ -63,7 +63,7 @@ export default function StagedProgress({ stages }: { stages: ProgressStage[] }) 
             <span
               style={{
                 fontSize: '0.9rem',
-                color: done || active ? '#F4F6F8' : 'var(--text2)',
+                color: done || active ? 'var(--text)' : 'var(--text2)',
                 animation: active ? 'stagedPulse 1.5s ease-in-out infinite' : 'none',
               }}
             >

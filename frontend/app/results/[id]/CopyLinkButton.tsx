@@ -24,7 +24,7 @@ export default function CopyLinkButton() {
         borderRadius: 4,
         padding: '8px 20px',
         fontSize: '13px',
-        color: copied ? '#FFC20E' : '#A9B6C1',
+        color: copied ? 'var(--accent)' : 'var(--text2)',
         cursor: 'pointer',
         transition: 'all 0.2s',
       }}

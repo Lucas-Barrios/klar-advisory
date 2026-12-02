@@ -1,449 +1,26 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
-import { FileText, Lock, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
+import { FileText, Lock, RefreshCw } from 'lucide-react'
 import { useLanguage } from '@/lib/LanguageContext'
 import ErrorMessage from '@/components/ErrorMessage'
 import StagedProgress from '@/components/StagedProgress'
 import { getErrorMessage } from '@/lib/errors'
 import { downloadApplicationPdf, PlaceholderError, type CVData, type PdfLang } from '@/lib/applicationPdf'
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
+import { API_URL } from '@/lib/api'
+import {
+  KNOWN_PLACEHOLDERS,
+  remainingPlaceholderList,
+  type DocumentFacts,
+  type Documents,
+  type MatchedPosition,
+} from './_lib/documents'
+import { CVColumn } from './_components/CVColumn'
 
 const GENERATION_STAGES = [
   { label: 'Structuring your CV…', durationMs: 5000 },
   { label: 'Writing your Anschreiben…', durationMs: 8000 },
   { label: 'Preparing translations…', durationMs: 0 }, // holds until the API responds
 ]
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type Documents = {
-  cv: CVData
-  anschreiben: string
-  cv_de?: CVData
-  anschreiben_de?: string
-  cv_target?: CVData | null
-  anschreiben_target?: string | null
-}
-type DocumentFacts = {
-  employer_name?: string
-  employer_location?: string
-  job_title?: string
-  employment_period?: string
-  employment_duties?: string
-  institution_name?: string
-  institution_location?: string
-  study_period?: string
-  street_address?: string
-  phone_number?: string
-  full_address?: string
-  city?: string
-  placeholder_values?: Record<string, string>
-}
-type MatchedPosition = {
-  refnr: string
-  titel: string | null
-  arbeitgeber: string | null
-  beruf?: string | null
-}
-
-// ─── Placeholder helpers ──────────────────────────────────────────────────────
-
-const PLACEHOLDER_RE = /\[([^\]]+)\]/g
-
-// Map of known German placeholder text (inner, no brackets) → {label, factsKey}
-const KNOWN_PLACEHOLDERS: Record<string, { label: string; factsKey: keyof Omit<DocumentFacts, 'placeholder_values'> }> =
-  {
-    Arbeitgeber: { label: 'Employer name', factsKey: 'employer_name' },
-    'Name des Arbeitgebers': { label: 'Employer name', factsKey: 'employer_name' },
-    'Arbeitgeber], [Ort': { label: 'Employer', factsKey: 'employer_name' },
-    Position: { label: 'Job title / Position', factsKey: 'job_title' },
-    Stelle: { label: 'Job title / Role', factsKey: 'job_title' },
-    Berufsbezeichnung: { label: 'Job title', factsKey: 'job_title' },
-    Zeitraum: { label: 'Period (e.g. 2021–2023)', factsKey: 'employment_period' },
-    'Zeitraum, z.B. 2021–2023': { label: 'Period', factsKey: 'employment_period' },
-    'Zeitraum z.B. 2021–2023': { label: 'Period', factsKey: 'employment_period' },
-    Studienzeitraum: { label: 'Study period', factsKey: 'study_period' },
-    'Name der Bildungseinrichtung': { label: 'Institution name', factsKey: 'institution_name' },
-    Bildungseinrichtung: { label: 'Institution name', factsKey: 'institution_name' },
-    Universität: { label: 'University name', factsKey: 'institution_name' },
-    Schule: { label: 'School name', factsKey: 'institution_name' },
-    Ort: { label: 'Location / City', factsKey: 'employer_location' },
-    'Ihre Adresse': { label: 'Your street address', factsKey: 'street_address' },
-    'PLZ, Ort': { label: 'Postal code & city', factsKey: 'full_address' },
-    'Ihre Telefonnummer': { label: 'Your phone number', factsKey: 'phone_number' },
-    Telefon: { label: 'Phone number', factsKey: 'phone_number' },
-  }
-
-function collectDocText(docs: Documents): string[] {
-  const cvDe = docs.cv_de ?? docs.cv
-  const texts: string[] = [cvDe.profil, docs.anschreiben_de ?? docs.anschreiben]
-  cvDe.ausbildung?.forEach((e) => {
-    texts.push(e.zeitraum, e.beschreibung)
-  })
-  cvDe.berufserfahrung?.forEach((e) => {
-    texts.push(e.zeitraum, e.beschreibung)
-  })
-  if (docs.cv_target) {
-    texts.push(docs.cv_target.profil)
-    docs.cv_target.ausbildung?.forEach((e) => {
-      texts.push(e.zeitraum, e.beschreibung)
-    })
-    docs.cv_target.berufserfahrung?.forEach((e) => {
-      texts.push(e.zeitraum, e.beschreibung)
-    })
-  }
-  if (docs.anschreiben_target) texts.push(docs.anschreiben_target)
-  return texts
-}
-
-function remainingPlaceholderList(docs: Documents): string[] {
-  const texts = collectDocText(docs)
-  const seen = new Set<string>()
-  const result: string[] = []
-  for (const t of texts) {
-    const ms = t?.matchAll(PLACEHOLDER_RE) ?? []
-    for (const m of ms) {
-      const inner = m[1]
-      if (!['Unterschrift', 'Ihr vollständiger Name', 'Ort', 'Datum'].includes(inner) && !seen.has(inner)) {
-        seen.add(inner)
-        result.push(`[${inner}]`)
-      }
-    }
-  }
-  return result
-}
-
-// ─── Inline-editable placeholder ─────────────────────────────────────────────
-
-function EditablePlaceholder({
-  inner,
-  facts,
-  setFacts,
-}: {
-  inner: string
-  facts: Record<string, string>
-  setFacts: React.Dispatch<React.SetStateAction<Record<string, string>>>
-}) {
-  const [editing, setEditing] = useState(false)
-  const value = facts[inner] ?? ''
-  const filled = value.trim().length > 0
-
-  if (editing) {
-    return (
-      <input
-        autoFocus
-        type="text"
-        value={value}
-        onChange={(e) => setFacts((f) => ({ ...f, [inner]: e.target.value }))}
-        onBlur={() => setEditing(false)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') setEditing(false)
-        }}
-        style={{
-          font: 'inherit',
-          fontSize: 'inherit',
-          fontWeight: 'inherit',
-          color: '#FFC20E',
-          background: 'transparent',
-          border: 'none',
-          borderBottom: '1.5px solid #FFC20E',
-          outline: 'none',
-          padding: '0 2px',
-          minWidth: `${Math.max((value.length || inner.length) + 4, 6)}ch`,
-          display: 'inline',
-          verticalAlign: 'baseline',
-        }}
-      />
-    )
-  }
-
-  return (
-    <span
-      onClick={() => setEditing(true)}
-      title={`Click to fill in: ${inner}`}
-      style={{
-        background: filled ? 'rgba(255,194,14,0.1)' : 'rgba(245,158,87,0.15)',
-        color: filled ? '#FFC20E' : '#F59E57',
-        padding: '0 3px',
-        borderRadius: 3,
-        fontWeight: 500,
-        cursor: 'pointer',
-        borderBottom: filled ? '1.5px solid #FFC20E' : 'none',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {filled ? value : `[${inner}]`}
-    </span>
-  )
-}
-
-// ─── Placeholder highlighting ─────────────────────────────────────────────────
-
-function HighlightedText({
-  text,
-  facts,
-  setFacts,
-}: {
-  text: string
-  facts: Record<string, string>
-  setFacts: React.Dispatch<React.SetStateAction<Record<string, string>>>
-}) {
-  const parts = text.split(/(\[[^\]]*\])/g)
-  return (
-    <>
-      {parts.map((part, i) =>
-        /^\[[^\]]*\]$/.test(part) ? (
-          <EditablePlaceholder key={i} inner={part.slice(1, -1)} facts={facts} setFacts={setFacts} />
-        ) : (
-          part
-        ),
-      )}
-    </>
-  )
-}
-
-// ─── Collapsible CV column ────────────────────────────────────────────────────
-
-function CVColumn({
-  cv,
-  anschreiben,
-  facts,
-  setFacts,
-  regenerating,
-}: {
-  cv: CVData
-  anschreiben: string
-  facts: Record<string, string>
-  setFacts: React.Dispatch<React.SetStateAction<Record<string, string>>>
-  regenerating: boolean
-}) {
-  const [open, setOpen] = useState(false)
-
-  return (
-    <div style={{ position: 'relative' }}>
-      {regenerating && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: -18,
-            borderRadius: 12,
-            background: 'rgba(0,0,0,0.45)',
-            zIndex: 10,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backdropFilter: 'blur(2px)',
-            animation: 'cvPulse 1.5s ease-in-out infinite',
-          }}
-        >
-          <span style={{ color: '#8DB8FF', fontSize: 13, fontWeight: 500 }}>Updating your document…</span>
-        </div>
-      )}
-
-      <div style={{ marginBottom: 14 }}>
-        <div
-          style={{
-            fontSize: 10,
-            fontWeight: 700,
-            color: '#8DB8FF',
-            textTransform: 'uppercase',
-            letterSpacing: '0.07em',
-            marginBottom: 4,
-          }}
-        >
-          Profile
-        </div>
-        <p style={{ fontSize: 13, color: '#C9D2DA', lineHeight: 1.65, margin: 0 }}>
-          <HighlightedText text={cv.profil} facts={facts} setFacts={setFacts} />
-        </p>
-      </div>
-
-      <button
-        onClick={() => setOpen((o) => !o)}
-        style={{
-          background: 'none',
-          border: '1px solid rgba(255,255,255,0.1)',
-          borderRadius: 8,
-          padding: '5px 11px',
-          fontSize: 11,
-          color: '#A9B6C1',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 5,
-          marginBottom: 12,
-        }}
-      >
-        {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-        {open ? 'Collapse full CV' : 'Expand full CV'}
-      </button>
-
-      {open && (
-        <div style={{ fontSize: 13, color: '#C9D2DA', lineHeight: 1.65, marginBottom: 12 }}>
-          {cv.ausbildung?.length > 0 && (
-            <div style={{ marginBottom: 10 }}>
-              <div
-                style={{
-                  fontWeight: 700,
-                  color: '#A9B6C1',
-                  marginBottom: 5,
-                  fontSize: 10,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.07em',
-                }}
-              >
-                Education
-              </div>
-              {cv.ausbildung.map((e, i) => (
-                <div
-                  key={i}
-                  style={{ marginBottom: 5, paddingLeft: 10, borderLeft: '2px solid rgba(141,184,255,0.3)' }}
-                >
-                  <div style={{ color: '#F59E57', fontSize: 11, fontWeight: 600 }}>
-                    <HighlightedText text={e.zeitraum} facts={facts} setFacts={setFacts} />
-                  </div>
-                  <div>
-                    <HighlightedText text={e.beschreibung} facts={facts} setFacts={setFacts} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          {cv.berufserfahrung?.length > 0 && (
-            <div style={{ marginBottom: 10 }}>
-              <div
-                style={{
-                  fontWeight: 700,
-                  color: '#A9B6C1',
-                  marginBottom: 5,
-                  fontSize: 10,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.07em',
-                }}
-              >
-                Experience
-              </div>
-              {cv.berufserfahrung.map((e, i) => (
-                <div
-                  key={i}
-                  style={{ marginBottom: 5, paddingLeft: 10, borderLeft: '2px solid rgba(141,184,255,0.3)' }}
-                >
-                  <div style={{ color: '#F59E57', fontSize: 11, fontWeight: 600 }}>
-                    <HighlightedText text={e.zeitraum} facts={facts} setFacts={setFacts} />
-                  </div>
-                  <div>
-                    <HighlightedText text={e.beschreibung} facts={facts} setFacts={setFacts} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          {cv.sprachkenntnisse?.length > 0 && (
-            <div style={{ marginBottom: 10 }}>
-              <div
-                style={{
-                  fontWeight: 700,
-                  color: '#A9B6C1',
-                  marginBottom: 5,
-                  fontSize: 10,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.07em',
-                }}
-              >
-                Languages
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {cv.sprachkenntnisse.map((s, i) => (
-                  <span key={i} style={{ fontSize: 12, color: '#C9D2DA' }}>
-                    {s.sprache}{' '}
-                    <span
-                      style={{
-                        background: 'rgba(141,184,255,0.2)',
-                        color: '#8DB8FF',
-                        border: '1px solid rgba(141,184,255,0.3)',
-                        borderRadius: 4,
-                        padding: '1px 6px',
-                        fontSize: 10,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {s.niveau}
-                    </span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-          {cv.kompetenzen?.length > 0 && (
-            <div style={{ marginBottom: 10 }}>
-              <div
-                style={{
-                  fontWeight: 700,
-                  color: '#A9B6C1',
-                  marginBottom: 5,
-                  fontSize: 10,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.07em',
-                }}
-              >
-                Skills
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                {cv.kompetenzen.map((k, i) => (
-                  <span
-                    key={i}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: 9999,
-                      padding: '2px 10px',
-                      fontSize: 11,
-                      color: '#C9D2DA',
-                    }}
-                  >
-                    {k}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div>
-        <div
-          style={{
-            fontSize: 10,
-            fontWeight: 700,
-            color: '#8DB8FF',
-            textTransform: 'uppercase',
-            letterSpacing: '0.07em',
-            marginBottom: 6,
-          }}
-        >
-          Cover Letter
-        </div>
-        <div
-          style={{
-            background: 'rgba(255,255,255,0.025)',
-            border: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: 8,
-            padding: '12px 14px',
-            fontSize: 12,
-            color: '#C9D2DA',
-            lineHeight: 1.7,
-            whiteSpace: 'pre-wrap',
-          }}
-        >
-          <HighlightedText text={anschreiben} facts={facts} setFacts={setFacts} />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
 
 export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: string }) {
   const { lang: siteLang } = useLanguage()
@@ -584,8 +161,8 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
         `}</style>
 
         {/* Quiet instruction */}
-        <p style={{ fontSize: 12, color: '#A9B6C1', marginBottom: 16, marginTop: 0 }}>
-          Click any <span style={{ color: '#F59E57' }}>highlighted field</span> to edit it directly.
+        <p style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 16, marginTop: 0 }}>
+          Click any <span style={{ color: 'var(--amber)' }}>highlighted field</span> to edit it directly.
         </p>
 
         {/* ── Tailor to a Position ─────────────────────────────────────────── */}
@@ -599,8 +176,10 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               marginBottom: 20,
             }}
           >
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#F4F6F8', marginBottom: 4 }}>Tailor to a Position</div>
-            <div style={{ fontSize: 12, color: '#A9B6C1', marginBottom: 10 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>
+              Tailor to a Position
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 10 }}>
               Select a matched position and your CV will reflect relevant language from the posting.
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -618,7 +197,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
                       borderRadius: 4,
                       padding: '5px 12px',
                       fontSize: 11,
-                      color: sel ? '#8DB8FF' : '#A9B6C1',
+                      color: sel ? 'var(--blue)' : 'var(--text2)',
                       cursor: 'pointer',
                     }}
                   >
@@ -641,7 +220,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               padding: '12px 16px',
               marginBottom: 16,
               fontSize: 13,
-              color: '#F59E57',
+              color: 'var(--amber)',
             }}
           >
             <strong>
@@ -653,7 +232,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
                   key={ph}
                   style={{
                     background: 'rgba(245,158,87,0.15)',
-                    color: '#F59E57',
+                    color: 'var(--amber)',
                     padding: '1px 8px',
                     borderRadius: 4,
                     fontSize: 12,
@@ -673,7 +252,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               padding: '12px 16px',
               marginBottom: 16,
               fontSize: 13,
-              color: '#FFD34D',
+              color: 'var(--accent-light)',
             }}
           >
             All fields complete — your documents are ready to download.
@@ -701,7 +280,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               style={{
                 fontSize: 13,
                 fontWeight: 700,
-                color: '#F4F6F8',
+                color: 'var(--text)',
                 marginBottom: 14,
                 display: 'flex',
                 alignItems: 'center',
@@ -726,7 +305,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
                 style={{
                   fontSize: 13,
                   fontWeight: 700,
-                  color: '#F4F6F8',
+                  color: 'var(--text)',
                   marginBottom: 14,
                   display: 'flex',
                   alignItems: 'center',
@@ -760,7 +339,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               borderRadius: 9999,
               padding: '10px 22px',
               fontSize: 13,
-              color: downloadsLocked ? '#6E7C88' : '#8DB8FF',
+              color: downloadsLocked ? 'var(--text4)' : 'var(--blue)',
               cursor: downloadsLocked ? 'not-allowed' : 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -785,7 +364,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
                 borderRadius: 9999,
                 padding: '10px 22px',
                 fontSize: 13,
-                color: downloadsLocked ? '#6E7C88' : '#8DB8FF',
+                color: downloadsLocked ? 'var(--text4)' : 'var(--blue)',
                 cursor: downloadsLocked ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -819,8 +398,8 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               onClick={handleRegenerate}
               disabled={regenerating}
               style={{
-                background: regenerating ? '#CDD4CF' : 'var(--accent)',
-                color: '#0D2440',
+                background: regenerating ? 'var(--k-hairline)' : 'var(--accent)',
+                color: 'var(--ink)',
                 padding: '12px 28px',
                 borderRadius: 4,
                 fontWeight: 700,
@@ -856,7 +435,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
             onClick={generate}
             style={{
               background: 'var(--accent)',
-              color: '#0D2440',
+              color: 'var(--ink)',
               padding: '12px 28px',
               borderRadius: 4,
               fontWeight: 600,
@@ -868,7 +447,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
             <FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />
             Generate My CV &amp; Cover Letter
           </button>
-          <p style={{ color: '#8E9BA7', fontSize: 12, marginTop: 8 }}>
+          <p style={{ color: 'var(--text3)', fontSize: 12, marginTop: 8 }}>
             Your documents will be generated in German + {langLabel} {langFlag}. Switch language in the navbar above to
             change.
           </p>

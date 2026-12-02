@@ -1,6 +1,6 @@
 import ResultsContent, { type Diagnostic } from './ResultsContent'
+import { API_URL } from '@/lib/api'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 const FETCH_TIMEOUT_MS = 8000
 
 export default async function ResultsPage(props: { params: Promise<{ id: string }> }) {

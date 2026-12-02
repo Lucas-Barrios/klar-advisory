@@ -165,7 +165,7 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
         borderRadius: '9999px',
         padding: '10px 24px',
         fontSize: '14px',
-        color: '#F4F6F8',
+        color: 'var(--text)',
         cursor: generating ? 'wait' : 'pointer',
         opacity: generating ? 0.6 : 1,
         transition: 'all 0.2s',

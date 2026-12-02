@@ -52,8 +52,8 @@ export function DetailsPanel({
           bottom: 0,
           zIndex: 50,
           width: 'min(520px, 100vw)',
-          background: '#1B2229',
-          borderLeft: '1px solid #2E3842',
+          background: 'var(--bg)',
+          borderLeft: '1px solid var(--line)',
           overflowY: 'auto',
           padding: '24px',
           animation: 'slideInPanel 0.3s ease forwards',
@@ -70,7 +70,7 @@ export function DetailsPanel({
             height: '32px',
             borderRadius: '9999px',
             border: 'none',
-            color: '#F4F6F8',
+            color: 'var(--text)',
             fontSize: '18px',
             cursor: 'pointer',
             display: 'flex',
@@ -83,13 +83,13 @@ export function DetailsPanel({
         </button>
 
         <div style={{ marginTop: '8px' }}>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#F4F6F8', letterSpacing: '-0.02em' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.02em' }}>
             {studentDisplayName(row.students)}
           </h2>
-          <p style={{ fontSize: '0.875rem', color: '#8E9BA7', marginTop: '4px' }}>{row.students?.email}</p>
+          <p style={{ fontSize: '0.875rem', color: 'var(--text3)', marginTop: '4px' }}>{row.students?.email}</p>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px' }}>
-            <Globe size={14} color="#A9B6C1" />
-            <span style={{ fontSize: '0.875rem', color: '#A9B6C1' }}>{row.students?.country}</span>
+            <Globe size={14} color="var(--text2)" />
+            <span style={{ fontSize: '0.875rem', color: 'var(--text2)' }}>{row.students?.country}</span>
             {row.students?.pathway && <PathwayBadge pathway={row.students.pathway} />}
           </div>
         </div>
@@ -99,7 +99,7 @@ export function DetailsPanel({
             <p
               style={{
                 fontSize: '0.75rem',
-                color: '#8E9BA7',
+                color: 'var(--text3)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
                 marginBottom: '12px',
@@ -111,7 +111,7 @@ export function DetailsPanel({
               <span className="gradient-text" style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1 }}>
                 {score}
               </span>
-              <span style={{ fontSize: '1.25rem', color: '#A9B6C1', marginBottom: '4px' }}>/100</span>
+              <span style={{ fontSize: '1.25rem', color: 'var(--text2)', marginBottom: '4px' }}>/100</span>
             </div>
             {row.dimension_scores && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '16px' }}>
@@ -119,7 +119,7 @@ export function DetailsPanel({
                   const val = row.dimension_scores![key] ?? 0
                   return (
                     <div key={key}>
-                      <p style={{ fontSize: '0.75rem', color: '#8E9BA7', marginBottom: '4px' }}>{label}</p>
+                      <p style={{ fontSize: '0.75rem', color: 'var(--text3)', marginBottom: '4px' }}>{label}</p>
                       <p style={{ fontSize: '1.125rem', fontWeight: 700, color: scoreColor(val) }}>{val}</p>
                     </div>
                   )
@@ -134,7 +134,7 @@ export function DetailsPanel({
             <p
               style={{
                 fontSize: '0.75rem',
-                color: '#8E9BA7',
+                color: 'var(--text3)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
                 marginBottom: '12px',
@@ -142,12 +142,12 @@ export function DetailsPanel({
             >
               AI Summary
             </p>
-            <p style={{ fontSize: '0.875rem', color: '#A9B6C1', lineHeight: 1.6 }}>{row.summary}</p>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.6 }}>{row.summary}</p>
           </div>
         )}
 
         <div style={{ marginTop: '16px' }}>
-          <label style={{ display: 'block', fontSize: '0.875rem', color: '#A9B6C1', marginBottom: '8px' }}>
+          <label style={{ display: 'block', fontSize: '0.875rem', color: 'var(--text2)', marginBottom: '8px' }}>
             Reviewer notes (optional)
           </label>
           <textarea
@@ -157,9 +157,9 @@ export function DetailsPanel({
             placeholder="Add any notes for this student..."
             style={{
               background: 'rgba(255,255,255,0.04)',
-              border: '1px solid #2E3842',
+              border: '1px solid var(--line)',
               borderRadius: '12px',
-              color: '#F4F6F8',
+              color: 'var(--text)',
               fontSize: '0.875rem',
               outline: 'none',
               padding: '12px',
@@ -167,7 +167,7 @@ export function DetailsPanel({
               width: '100%',
             }}
             onFocus={(e) => (e.target.style.borderColor = 'var(--accent)')}
-            onBlur={(e) => (e.target.style.borderColor = '#2E3842')}
+            onBlur={(e) => (e.target.style.borderColor = 'var(--line)')}
           />
         </div>
 
@@ -179,7 +179,7 @@ export function DetailsPanel({
                   borderRadius: '12px',
                   border: '1px solid rgba(255,194,14,0.3)',
                   background: 'rgba(255,194,14,0.08)',
-                  color: '#FFD34D',
+                  color: 'var(--accent-light)',
                   fontSize: '0.875rem',
                   fontWeight: 600,
                   padding: '12px',
@@ -201,7 +201,7 @@ export function DetailsPanel({
                   background: 'rgba(255,194,14,0.12)',
                   border: '1px solid rgba(255,194,14,0.35)',
                   borderRadius: '12px',
-                  color: '#FFD34D',
+                  color: 'var(--accent-light)',
                   fontSize: '0.875rem',
                   fontWeight: 600,
                   padding: '12px',
@@ -224,7 +224,7 @@ export function DetailsPanel({
                 background: 'transparent',
                 border: '1px solid rgba(239,68,68,0.3)',
                 borderRadius: '12px',
-                color: '#F87171',
+                color: 'var(--red)',
                 fontSize: '0.875rem',
                 fontWeight: 500,
                 padding: '12px',
@@ -248,7 +248,7 @@ export function DetailsPanel({
                 background: 'var(--accent)',
                 border: 'none',
                 borderRadius: '12px',
-                color: '#0D2440',
+                color: 'var(--ink)',
                 fontSize: '0.875rem',
                 fontWeight: 600,
                 padding: '12px',
@@ -286,7 +286,7 @@ export function DetailsPanel({
                 border: 'none',
               }}
             >
-              <span style={{ fontSize: '0.875rem', fontWeight: 500, color: '#A9B6C1' }}>
+              <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text2)' }}>
                 {roadmapOpen ? '▲' : '▼'} View roadmap ({row.roadmap.length} steps)
               </span>
             </button>
@@ -316,10 +316,10 @@ export function DetailsPanel({
                       M{step.month}
                     </div>
                     <div>
-                      <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#F4F6F8', marginBottom: '4px' }}>
+                      <p style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text)', marginBottom: '4px' }}>
                         {step.title}
                       </p>
-                      <p style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{step.description}</p>
+                      <p style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>{step.description}</p>
                     </div>
                   </div>
                 ))}

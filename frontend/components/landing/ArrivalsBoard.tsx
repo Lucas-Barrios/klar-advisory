@@ -104,7 +104,7 @@ export default function ArrivalsBoard({ copy }: { copy: LandingCopy['board'] }) 
                   </span>
                   {route.to}
                 </span>
-                <span role="cell" lang="de" className="hidden md:block" style={{ color: '#C9D2DA' }}>
+                <span role="cell" lang="de" className="hidden md:block" style={{ color: 'var(--text-soft)' }}>
                   {route.training}
                 </span>
                 <span

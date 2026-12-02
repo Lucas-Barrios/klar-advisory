@@ -1,6 +1,6 @@
 import MatchesClient from './MatchesClient'
+import { API_URL } from '@/lib/api'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 const FETCH_TIMEOUT_MS = 8000
 
 async function fetchJson<T>(url: string): Promise<T | null> {
@@ -50,7 +50,7 @@ export default async function MatchesPage(props: { params: Promise<{ id: string 
       <div
         style={{
           minHeight: '100vh',
-          background: '#1B2229',
+          background: 'var(--bg)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -60,8 +60,10 @@ export default async function MatchesPage(props: { params: Promise<{ id: string 
         }}
       >
         <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>Positions not yet available</h2>
-        <p style={{ color: '#A9B6C1', marginTop: '12px', maxWidth: '400px', lineHeight: 1.6 }}>
+        <h2 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text)', margin: 0 }}>
+          Positions not yet available
+        </h2>
+        <p style={{ color: 'var(--text2)', marginTop: '12px', maxWidth: '400px', lineHeight: 1.6 }}>
           Matched positions are only available once your diagnostic has been approved.
         </p>
         <a
@@ -70,7 +72,7 @@ export default async function MatchesPage(props: { params: Promise<{ id: string 
             marginTop: '32px',
             background: 'rgba(255,255,255,0.06)',
             border: '1px solid rgba(255,255,255,0.1)',
-            color: '#F4F6F8',
+            color: 'var(--text)',
             padding: '12px 28px',
             borderRadius: '9999px',
             fontWeight: 600,

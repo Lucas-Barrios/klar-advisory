@@ -26,7 +26,10 @@ export function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnost
 
   if (loading)
     return (
-      <div className="glass" style={{ borderRadius: '12px', padding: '16px', color: '#8E9BA7', fontSize: '0.875rem' }}>
+      <div
+        className="glass"
+        style={{ borderRadius: '12px', padding: '16px', color: 'var(--text3)', fontSize: '0.875rem' }}
+      >
         Loading matched positions…
       </div>
     )
@@ -37,7 +40,7 @@ export function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnost
         <p
           style={{
             fontSize: '0.75rem',
-            color: '#8E9BA7',
+            color: 'var(--text3)',
             textTransform: 'uppercase',
             letterSpacing: '0.08em',
             marginBottom: '8px',
@@ -45,7 +48,7 @@ export function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnost
         >
           Matched Positions
         </p>
-        <p style={{ fontSize: '0.875rem', color: '#8E9BA7' }}>No positions matched yet.</p>
+        <p style={{ fontSize: '0.875rem', color: 'var(--text3)' }}>No positions matched yet.</p>
       </div>
     )
 
@@ -54,7 +57,7 @@ export function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnost
       <p
         style={{
           fontSize: '0.75rem',
-          color: '#8E9BA7',
+          color: 'var(--text3)',
           textTransform: 'uppercase',
           letterSpacing: '0.08em',
           marginBottom: '12px',
@@ -63,7 +66,7 @@ export function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnost
         Matched Positions
       </p>
       {match.reasoning_summary && (
-        <p style={{ fontSize: '0.8125rem', color: '#A9B6C1', lineHeight: 1.6, marginBottom: '12px' }}>
+        <p style={{ fontSize: '0.8125rem', color: 'var(--text2)', lineHeight: 1.6, marginBottom: '12px' }}>
           {match.reasoning_summary}
         </p>
       )}
@@ -75,17 +78,17 @@ export function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnost
               key={pos.refnr ?? i}
               style={{
                 borderRadius: '8px',
-                border: '1px solid #2E3842',
+                border: '1px solid var(--line)',
                 padding: '12px',
                 background: 'rgba(255,255,255,0.02)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                 <div>
-                  <p style={{ fontSize: '0.875rem', fontWeight: 600, color: '#F4F6F8', margin: 0 }}>
+                  <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', margin: 0 }}>
                     {pos.arbeitgeber ?? '—'}
                   </p>
-                  <p style={{ fontSize: '0.8125rem', color: '#A9B6C1', marginTop: '2px' }}>
+                  <p style={{ fontSize: '0.8125rem', color: 'var(--text2)', marginTop: '2px' }}>
                     {pos.titel ?? '—'} · {pos.ort ?? '—'}
                   </p>
                 </div>
@@ -112,7 +115,7 @@ export function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnost
                         fontWeight: 600,
                         padding: '2px 8px',
                         background: 'rgba(239,68,68,0.12)',
-                        color: '#F87171',
+                        color: 'var(--red)',
                         border: '1px solid rgba(239,68,68,0.25)',
                         whiteSpace: 'nowrap',
                       }}
@@ -122,12 +125,12 @@ export function MatchedPositionsSection({ diagnosticId, adminToken }: { diagnost
                   )}
                 </div>
               </div>
-              <p style={{ fontSize: '0.8125rem', color: '#A9B6C1', lineHeight: 1.5, marginTop: '8px' }}>
+              <p style={{ fontSize: '0.8125rem', color: 'var(--text2)', lineHeight: 1.5, marginTop: '8px' }}>
                 {pos.fit_explanation}
               </p>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' }}>
                 {pos.eintrittsdatum && (
-                  <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>Start: {pos.eintrittsdatum}</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>Start: {pos.eintrittsdatum}</span>
                 )}
                 {pos.application_url && (
                   <a

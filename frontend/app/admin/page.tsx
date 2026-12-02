@@ -95,7 +95,7 @@ export default function AdminPage() {
 
   return (
     <div
-      style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: '#1B2229' }}
+      style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: 'var(--bg)' }}
     >
       {/* Top bar */}
       <div
@@ -105,14 +105,14 @@ export default function AdminPage() {
           alignItems: 'center',
           gap: '16px',
           padding: '12px 24px',
-          borderBottom: '1px solid #2E3842',
-          background: '#1B2229',
+          borderBottom: '1px solid var(--line)',
+          background: 'var(--bg)',
           flexWrap: 'wrap',
         }}
       >
         <div style={{ marginRight: 'auto' }}>
-          <span style={{ fontSize: '1rem', fontWeight: 700, color: '#F4F6F8' }}>{greeting}</span>
-          <span style={{ fontSize: '0.8125rem', color: '#8E9BA7', marginLeft: '12px' }}>{dateStr}</span>
+          <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text)' }}>{greeting}</span>
+          <span style={{ fontSize: '0.8125rem', color: 'var(--text3)', marginLeft: '12px' }}>{dateStr}</span>
         </div>
         {/* Inline stats */}
         {[
@@ -145,8 +145,8 @@ export default function AdminPage() {
             }}
           >
             {s.icon}
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F4F6F8' }}>{s.value}</span>
-            <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{s.label}</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text)' }}>{s.value}</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>{s.label}</span>
           </div>
         ))}
         <a
@@ -156,7 +156,7 @@ export default function AdminPage() {
             padding: '6px 14px',
             fontSize: '0.8125rem',
             fontWeight: 600,
-            color: '#8DB8FF',
+            color: 'var(--blue)',
             border: '1px solid rgba(141,184,255,0.35)',
             textDecoration: 'none',
           }}
@@ -170,7 +170,7 @@ export default function AdminPage() {
             borderRadius: 4,
             padding: '6px 14px',
             fontSize: '0.8125rem',
-            color: '#8E9BA7',
+            color: 'var(--text3)',
             cursor: 'pointer',
             minHeight: '36px',
             border: 'none',
@@ -187,7 +187,7 @@ export default function AdminPage() {
           style={{
             width: '280px',
             flexShrink: 0,
-            borderRight: '1px solid #2E3842',
+            borderRight: '1px solid var(--line)',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
@@ -198,19 +198,19 @@ export default function AdminPage() {
             style={{
               flexShrink: 0,
               padding: '16px',
-              borderBottom: '1px solid #2E3842',
+              borderBottom: '1px solid var(--line)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              background: '#1B2229',
+              background: 'var(--bg)',
             }}
           >
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F4F6F8' }}>Review Queue</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text)' }}>Review Queue</span>
             {pendingCount > 0 && (
               <span
                 style={{
                   background: 'var(--accent)',
-                  color: '#0D2440',
+                  color: 'var(--ink)',
                   borderRadius: 4,
                   fontSize: '0.75rem',
                   fontWeight: 700,
@@ -227,14 +227,14 @@ export default function AdminPage() {
           {/* Scrollable list */}
           <div style={{ flex: 1, overflowY: 'auto' }}>
             {loading ? (
-              <div style={{ padding: '24px', textAlign: 'center', color: '#8E9BA7', fontSize: '0.875rem' }}>
+              <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text3)', fontSize: '0.875rem' }}>
                 Loading…
               </div>
             ) : pendingRows.length === 0 && reviewedRows.length === 0 ? (
               <div style={{ padding: '32px 16px', textAlign: 'center' }}>
                 <div style={{ fontSize: '1.5rem', marginBottom: '8px' }}>🎉</div>
-                <p style={{ fontSize: '0.875rem', fontWeight: 600, color: '#F4F6F8' }}>All caught up!</p>
-                <p style={{ fontSize: '0.75rem', color: '#8E9BA7', marginTop: '4px' }}>No diagnostics pending.</p>
+                <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)' }}>All caught up!</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text3)', marginTop: '4px' }}>No diagnostics pending.</p>
               </div>
             ) : (
               <>
@@ -250,11 +250,11 @@ export default function AdminPage() {
                 {reviewedRows.length > 0 && (
                   <>
                     <div style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ flex: 1, height: '1px', background: '#2E3842' }} />
+                      <div style={{ flex: 1, height: '1px', background: 'var(--line)' }} />
                       <span
                         style={{
                           fontSize: '0.625rem',
-                          color: '#6E7C88',
+                          color: 'var(--text4)',
                           textTransform: 'uppercase',
                           letterSpacing: '0.08em',
                           whiteSpace: 'nowrap',
@@ -262,7 +262,7 @@ export default function AdminPage() {
                       >
                         reviewed
                       </span>
-                      <div style={{ flex: 1, height: '1px', background: '#2E3842' }} />
+                      <div style={{ flex: 1, height: '1px', background: 'var(--line)' }} />
                     </div>
                     {reviewedRows.map((row) => (
                       <QueueItem
@@ -303,12 +303,12 @@ export default function AdminPage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '12px',
-                color: '#8E9BA7',
+                color: 'var(--text3)',
               }}
             >
               <div style={{ fontSize: '2rem' }}>📋</div>
-              <p style={{ fontSize: '1rem', fontWeight: 600, color: '#A9B6C1' }}>Select a diagnostic to review</p>
-              <p style={{ fontSize: '0.875rem', color: '#8E9BA7' }}>
+              <p style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text2)' }}>Select a diagnostic to review</p>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text3)' }}>
                 {pendingCount > 0 ? `${pendingCount} pending · use ← → or J/K to navigate` : 'No pending diagnostics'}
               </p>
             </div>

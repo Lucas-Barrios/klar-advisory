@@ -49,16 +49,16 @@ export function countryFlag(country: string | null | undefined): string {
 }
 
 export function barColor(val: number): string {
-  if (val >= 70) return '#4CC38A'
-  if (val >= 40) return '#F59E57'
-  return '#F87171'
+  if (val >= 70) return 'var(--green)'
+  if (val >= 40) return 'var(--amber)'
+  return 'var(--red)'
 }
 
 export function scoreColor(val: number): string {
-  if (val < 40) return '#F87171'
-  if (val < 60) return '#F59E57'
-  if (val < 80) return '#8DB8FF'
-  return '#FFC20E'
+  if (val < 40) return 'var(--red)'
+  if (val < 60) return 'var(--amber)'
+  if (val < 80) return 'var(--blue)'
+  return 'var(--accent)'
 }
 
 export function scoreLabel(score: number): string {

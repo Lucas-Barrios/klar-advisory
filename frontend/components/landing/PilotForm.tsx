@@ -63,7 +63,7 @@ export default function PilotForm({ copy }: { copy: LandingCopy['pilot'] }) {
         <p className="k-display m-0" style={{ fontSize: 40, lineHeight: 1 }}>
           {copy.successTitle}
         </p>
-        <p className="m-0 mt-3" style={{ color: '#C9D2DA' }}>
+        <p className="m-0 mt-3" style={{ color: 'var(--text-soft)' }}>
           {fill(copy.successBody)}
         </p>
         <p className="m-0 mt-2 k-muted" style={{ fontSize: 16 }}>

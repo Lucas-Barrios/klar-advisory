@@ -3,20 +3,8 @@
 import Link from 'next/link'
 import { useAdminToken } from '@/lib/adminSession'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  apiFetch,
-  Button,
-  Card,
-  colors,
-  euro,
-  Field,
-  H1,
-  H2,
-  inputStyle,
-  Muted,
-  Page,
-  StatusPill,
-} from '@/components/ui'
+import { Button, Card, colors, euro, Field, H1, H2, inputStyle, Muted, Page, StatusPill } from '@/components/ui'
+import { apiFetch } from '@/lib/api'
 
 type Employer = { id: string; legal_name: string; city?: string; sector: string; status: string; contact_name?: string }
 type Position = {
@@ -205,7 +193,7 @@ export default function PipelineConsole() {
           <H2>Pipeline console</H2>
           <Muted>
             Sign in on the{' '}
-            <Link href="/admin" style={{ color: colors.blueLight }}>
+            <Link href="/admin" style={{ color: colors.blue }}>
               admin dashboard
             </Link>{' '}
             first, then come back here.
@@ -283,7 +271,7 @@ export default function PipelineConsole() {
           <H1>Pipeline</H1>
           <Muted>Employers, places, the consenting candidate pool, introductions and the employer fee ledger.</Muted>
         </div>
-        <Link href="/admin" style={{ color: colors.blueLight, fontSize: '0.875rem' }}>
+        <Link href="/admin" style={{ color: colors.blue, fontSize: '0.875rem' }}>
           ← Diagnostics review
         </Link>
       </div>
@@ -448,7 +436,7 @@ export default function PipelineConsole() {
                   <code
                     style={{
                       display: 'block',
-                      color: '#4CC38A',
+                      color: 'var(--green)',
                       fontSize: '0.75rem',
                       wordBreak: 'break-all',
                       marginTop: 6,
@@ -696,10 +684,10 @@ export default function PipelineConsole() {
               <span style={{ color: colors.muted, fontSize: '0.8125rem' }}>{p.student.country}</span>
               <span style={{ color: colors.text, fontSize: '0.8125rem' }}>{p.student.german_level}</span>
               <span style={{ color: colors.text, fontSize: '0.8125rem' }}>{p.diagnostic?.overall_score ?? '–'}</span>
-              <span style={{ fontSize: '0.75rem', color: p.eligibility.eligible ? '#4CC38A' : colors.danger }}>
+              <span style={{ fontSize: '0.75rem', color: p.eligibility.eligible ? 'var(--green)' : colors.danger }}>
                 {p.eligibility.eligible ? 'eligible' : p.eligibility.failed.join(', ')}
                 {p.eligibility.flags.length > 0 && (
-                  <span style={{ color: '#F59E57' }}> · {p.eligibility.flags.join(', ')}</span>
+                  <span style={{ color: 'var(--amber)' }}> · {p.eligibility.flags.join(', ')}</span>
                 )}
               </span>
             </div>

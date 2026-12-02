@@ -62,7 +62,7 @@ export function DetailPanel({
               style={{
                 fontSize: '1.5rem',
                 fontWeight: 700,
-                color: '#F4F6F8',
+                color: 'var(--text)',
                 letterSpacing: '-0.02em',
                 marginBottom: '4px',
               }}
@@ -73,7 +73,7 @@ export function DetailPanel({
               <p
                 style={{
                   fontSize: '0.8125rem',
-                  color: '#8E9BA7',
+                  color: 'var(--text3)',
                   marginBottom: '8px',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -85,7 +85,7 @@ export function DetailPanel({
             )}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               {row.students?.country && (
-                <span style={{ fontSize: '0.875rem', color: '#A9B6C1' }}>
+                <span style={{ fontSize: '0.875rem', color: 'var(--text2)' }}>
                   {countryFlag(row.students.country)} {row.students.country}
                 </span>
               )}
@@ -108,7 +108,7 @@ export function DetailPanel({
                 <p
                   style={{
                     fontSize: '0.75rem',
-                    color: '#8E9BA7',
+                    color: 'var(--text3)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.08em',
                     marginBottom: '8px',
@@ -116,7 +116,7 @@ export function DetailPanel({
                 >
                   AI Summary
                 </p>
-                <p style={{ fontSize: '0.875rem', color: '#A9B6C1', lineHeight: 1.6 }}>{row.summary}</p>
+                <p style={{ fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.6 }}>{row.summary}</p>
               </div>
             )}
 
@@ -128,7 +128,7 @@ export function DetailPanel({
                 <p
                   style={{
                     fontSize: '0.75rem',
-                    color: '#8E9BA7',
+                    color: 'var(--text3)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.08em',
                     marginBottom: '8px',
@@ -136,7 +136,7 @@ export function DetailPanel({
                 >
                   Next Step
                 </p>
-                <p style={{ fontSize: '0.875rem', color: '#A9B6C1', lineHeight: 1.6 }}>{row.next_step_message}</p>
+                <p style={{ fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.6 }}>{row.next_step_message}</p>
               </div>
             )}
 
@@ -158,14 +158,14 @@ export function DetailPanel({
                   <span
                     style={{
                       fontSize: '0.75rem',
-                      color: '#8E9BA7',
+                      color: 'var(--text3)',
                       textTransform: 'uppercase',
                       letterSpacing: '0.08em',
                     }}
                   >
                     Roadmap ({row.roadmap.length} steps)
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{roadmapOpen ? '▲' : '▼'}</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>{roadmapOpen ? '▲' : '▼'}</span>
                 </button>
 
                 {roadmapOpen && (
@@ -190,10 +190,19 @@ export function DetailPanel({
                           M{step.month}
                         </div>
                         <div style={{ flex: 1 }}>
-                          <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#F4F6F8', marginBottom: '2px' }}>
+                          <p
+                            style={{
+                              fontSize: '0.8125rem',
+                              fontWeight: 600,
+                              color: 'var(--text)',
+                              marginBottom: '2px',
+                            }}
+                          >
                             {step.title}
                           </p>
-                          <p style={{ fontSize: '0.75rem', color: '#8E9BA7', lineHeight: 1.5 }}>{step.description}</p>
+                          <p style={{ fontSize: '0.75rem', color: 'var(--text3)', lineHeight: 1.5 }}>
+                            {step.description}
+                          </p>
                           {step.action_items && step.action_items.length > 0 && (
                             <ul
                               style={{
@@ -205,7 +214,7 @@ export function DetailPanel({
                               }}
                             >
                               {step.action_items.map((item, j) => (
-                                <li key={j} style={{ fontSize: '0.75rem', color: '#A9B6C1' }}>
+                                <li key={j} style={{ fontSize: '0.75rem', color: 'var(--text2)' }}>
                                   {item}
                                 </li>
                               ))}
@@ -224,7 +233,7 @@ export function DetailPanel({
                 <p
                   style={{
                     fontSize: '0.75rem',
-                    color: '#8E9BA7',
+                    color: 'var(--text3)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.08em',
                     marginBottom: '12px',
@@ -238,7 +247,7 @@ export function DetailPanel({
                       key={i}
                       style={{
                         borderRadius: '8px',
-                        border: '1px solid #2E3842',
+                        border: '1px solid var(--line)',
                         padding: '10px',
                         background: 'rgba(255,255,255,0.02)',
                       }}
@@ -252,8 +261,8 @@ export function DetailPanel({
                         }}
                       >
                         <div>
-                          <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#F4F6F8' }}>{rec.name}</p>
-                          <p style={{ fontSize: '0.75rem', color: '#8E9BA7', marginTop: '2px' }}>{rec.type}</p>
+                          <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text)' }}>{rec.name}</p>
+                          <p style={{ fontSize: '0.75rem', color: 'var(--text3)', marginTop: '2px' }}>{rec.type}</p>
                         </div>
                         {rec.url && (
                           <a
@@ -267,7 +276,7 @@ export function DetailPanel({
                         )}
                       </div>
                       {rec.description && (
-                        <p style={{ fontSize: '0.75rem', color: '#A9B6C1', lineHeight: 1.5, marginTop: '6px' }}>
+                        <p style={{ fontSize: '0.75rem', color: 'var(--text2)', lineHeight: 1.5, marginTop: '6px' }}>
                           {rec.description}
                         </p>
                       )}
@@ -289,7 +298,7 @@ export function DetailPanel({
                 <p
                   style={{
                     fontSize: '0.75rem',
-                    color: '#8E9BA7',
+                    color: 'var(--text3)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.08em',
                     marginBottom: '12px',
@@ -306,7 +315,7 @@ export function DetailPanel({
             )}
 
             <div className="glass" style={{ borderRadius: '12px', padding: '16px' }}>
-              <label style={{ fontSize: '0.75rem', color: '#8E9BA7', display: 'block', marginBottom: '8px' }}>
+              <label style={{ fontSize: '0.75rem', color: 'var(--text3)', display: 'block', marginBottom: '8px' }}>
                 Reviewer Notes
               </label>
               <textarea
@@ -322,9 +331,9 @@ export function DetailPanel({
                   width: '100%',
                   minHeight: '80px',
                   background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid #2E3842',
+                  border: '1px solid var(--line)',
                   borderRadius: '8px',
-                  color: '#F4F6F8',
+                  color: 'var(--text)',
                   fontSize: '0.875rem',
                   padding: '10px',
                   resize: 'none',
@@ -332,7 +341,7 @@ export function DetailPanel({
                   outline: 'none',
                 }}
                 onFocus={(e) => (e.target.style.borderColor = 'var(--accent)')}
-                onBlur={(e) => (e.target.style.borderColor = '#2E3842')}
+                onBlur={(e) => (e.target.style.borderColor = 'var(--line)')}
               />
             </div>
           </div>
@@ -340,7 +349,7 @@ export function DetailPanel({
       </div>
 
       {/* Sticky action bar */}
-      <div style={{ flexShrink: 0, padding: '16px 28px', borderTop: '1px solid #2E3842', background: '#1B2229' }}>
+      <div style={{ flexShrink: 0, padding: '16px 28px', borderTop: '1px solid var(--line)', background: 'var(--bg)' }}>
         {row.status === 'approved' ? (
           row.consultation_booked ? (
             <div
@@ -348,7 +357,7 @@ export function DetailPanel({
                 borderRadius: '12px',
                 border: '1px solid rgba(255,194,14,0.3)',
                 background: 'rgba(255,194,14,0.08)',
-                color: '#FFD34D',
+                color: 'var(--accent-light)',
                 fontSize: '0.875rem',
                 fontWeight: 600,
                 padding: '14px',
@@ -370,7 +379,7 @@ export function DetailPanel({
                 background: 'rgba(255,194,14,0.12)',
                 border: '1px solid rgba(255,194,14,0.35)',
                 borderRadius: '12px',
-                color: '#FFD34D',
+                color: 'var(--accent-light)',
                 fontSize: '0.9375rem',
                 fontWeight: 600,
                 padding: '14px',
@@ -399,7 +408,7 @@ export function DetailPanel({
                 background: 'transparent',
                 border: '1px solid rgba(239,68,68,0.3)',
                 borderRadius: '12px',
-                color: '#F87171',
+                color: 'var(--red)',
                 fontSize: '0.9375rem',
                 fontWeight: 500,
                 padding: '14px',
@@ -425,7 +434,7 @@ export function DetailPanel({
                 background: 'var(--accent)',
                 border: 'none',
                 borderRadius: '12px',
-                color: '#0D2440',
+                color: 'var(--ink)',
                 fontSize: '0.9375rem',
                 fontWeight: 600,
                 padding: '14px',

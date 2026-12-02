@@ -2,20 +2,8 @@
 import { useStoredValue, writeStored } from '@/lib/browserStore'
 
 import { useCallback, useEffect, useState } from 'react'
-import {
-  apiFetch,
-  Button,
-  Card,
-  colors,
-  euro,
-  Field,
-  H1,
-  H2,
-  inputStyle,
-  Muted,
-  Page,
-  StatusPill,
-} from '@/components/ui'
+import { Button, Card, colors, euro, Field, H1, H2, inputStyle, Muted, Page, StatusPill } from '@/components/ui'
+import { apiFetch } from '@/lib/api'
 
 const TOKEN_KEY = 'klar_employer_token'
 
@@ -316,7 +304,7 @@ export default function EmployerPortal() {
                   >
                     {k}
                   </div>
-                  <div style={{ color: '#F4F6F8', fontSize: '0.875rem' }}>{v}</div>
+                  <div style={{ color: 'var(--text)', fontSize: '0.875rem' }}>{v}</div>
                 </div>
               ))}
             </div>

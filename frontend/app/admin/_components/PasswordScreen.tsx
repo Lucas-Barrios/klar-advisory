@@ -24,7 +24,7 @@ export function PasswordScreen({ onLogin }: { onLogin: (token: string) => Promis
     <div
       style={{
         minHeight: '100vh',
-        background: '#1B2229',
+        background: 'var(--bg)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -36,7 +36,7 @@ export function PasswordScreen({ onLogin }: { onLogin: (token: string) => Promis
         style={{
           fontSize: '1.875rem',
           fontWeight: 700,
-          color: '#F4F6F8',
+          color: 'var(--text)',
           letterSpacing: '-0.02em',
           marginBottom: '32px',
         }}
@@ -48,14 +48,14 @@ export function PasswordScreen({ onLogin }: { onLogin: (token: string) => Promis
           style={{
             fontSize: '1.25rem',
             fontWeight: 700,
-            color: '#F4F6F8',
+            color: 'var(--text)',
             letterSpacing: '-0.02em',
             marginBottom: '4px',
           }}
         >
           Consultant Access
         </h1>
-        <p style={{ fontSize: '0.875rem', color: '#8E9BA7', marginBottom: '24px' }}>
+        <p style={{ fontSize: '0.875rem', color: 'var(--text3)', marginBottom: '24px' }}>
           This area is for Klar advisors only.
         </p>
         <input
@@ -70,18 +70,18 @@ export function PasswordScreen({ onLogin }: { onLogin: (token: string) => Promis
           style={{
             background: 'transparent',
             border: 'none',
-            borderBottom: `2px solid ${pwError ? '#F87171' : '#2E3842'}`,
-            color: '#F4F6F8',
+            borderBottom: `2px solid ${pwError ? 'var(--red)' : 'var(--line)'}`,
+            color: 'var(--text)',
             fontSize: '1.125rem',
             padding: '8px 0',
             width: '100%',
             outline: 'none',
           }}
           onFocus={(e) => (e.target.style.borderBottomColor = 'var(--accent)')}
-          onBlur={(e) => (e.target.style.borderBottomColor = pwError ? '#F87171' : '#2E3842')}
+          onBlur={(e) => (e.target.style.borderBottomColor = pwError ? 'var(--red)' : 'var(--line)')}
         />
         {pwError && (
-          <p style={{ fontSize: '0.75rem', color: '#F87171', marginTop: '8px' }}>Invalid access token. Try again.</p>
+          <p style={{ fontSize: '0.75rem', color: 'var(--red)', marginTop: '8px' }}>Invalid access token. Try again.</p>
         )}
         <button
           onClick={handleLogin}
@@ -89,7 +89,7 @@ export function PasswordScreen({ onLogin }: { onLogin: (token: string) => Promis
           className="cta-button"
           style={{
             background: 'var(--accent)',
-            color: '#0D2440',
+            color: 'var(--ink)',
             border: 'none',
             borderRadius: '12px',
             padding: '12px',

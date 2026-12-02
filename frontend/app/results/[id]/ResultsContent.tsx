@@ -1,101 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { useLanguage } from '@/lib/LanguageContext'
-import CopyLinkButton from './CopyLinkButton'
 import { ShareButton } from './ShareButton'
 import DownloadPdfButton from './DownloadPdfButton'
-import PoolConsentCard from '@/components/PoolConsentCard'
 import DocumentFactoryClient from './DocumentFactoryClient'
-import { Dumbbell, TrendingUp, Star, Rocket, ClipboardList, Target } from 'lucide-react'
+import PoolConsentCard from '@/components/PoolConsentCard'
+import { ClipboardList, Target } from 'lucide-react'
+import { DIMENSION_KEYS, scoreColor, scoreLabel, studentDisplayName, type Diagnostic } from './_lib/report'
+import { useReportTranslation } from './_lib/useReportTranslation'
+import { ReportNotFound, ReportPending, ReportRejected } from './_components/ReportStates'
+import { ScoreTierIcon } from './_components/ScoreTierIcon'
 
-type RoadmapStep = {
-  month: number
-  title: string
-  description: string
-  action_items: string[]
-}
-
-type Recommendation = {
-  name: string
-  type: string
-  description: string
-  url: string | null
-}
-
-type DimensionScores = {
-  language: number
-  education: number
-  pathway_fit: number
-  timeline: number
-  financial: number
-  documentation: number
-}
-
-export type Diagnostic = {
-  id: string
-  status: 'pending' | 'approved' | 'rejected'
-  overall_score: number | null
-  summary: string | null
-  next_step_message?: string | null
-  dimension_scores: DimensionScores | null
-  roadmap: RoadmapStep[] | null
-  recommendations: Recommendation[] | null
-  completed_steps: number[] | null
-  employer_sharing_consent?: boolean
-  student?: {
-    name?: string | null
-  } | null
-  students: {
-    name?: string | null
-    full_name?: string | null
-    email?: string | null
-    pathway?: string | null
-  } | null
-}
-
-function studentDisplayName(diagnostic: Diagnostic): string {
-  return diagnostic.students?.name ?? diagnostic.students?.full_name ?? diagnostic.student?.name ?? 'Student'
-}
-
-function scoreColor(score: number): string {
-  if (score < 40) return '#F87171'
-  if (score < 60) return '#F59E57'
-  if (score < 80) return '#8DB8FF'
-  return '#FFC20E'
-}
-
-function ScoreTierIcon({ score }: { score: number }) {
-  const color = scoreColor(score)
-  if (score < 40) return <Dumbbell size={28} color={color} />
-  if (score < 60) return <TrendingUp size={28} color={color} />
-  if (score < 80) return <Star size={28} color={color} />
-  return <Rocket size={28} color={color} />
-}
-
-type ResultsCopy = ReturnType<typeof useLanguage>['t']['results']
-
-function scoreLabel(score: number, r: ResultsCopy): { label: string; sub: string } {
-  if (score < 40) return { label: r.tierLow, sub: r.tierLowSub }
-  if (score < 60) return { label: r.tierMid, sub: r.tierMidSub }
-  if (score < 80) return { label: r.tierGood, sub: r.tierGoodSub }
-  return { label: r.tierHigh, sub: r.tierHighSub }
-}
-
-const DIMENSION_KEYS: (keyof DimensionScores)[] = [
-  'language',
-  'education',
-  'pathway_fit',
-  'timeline',
-  'financial',
-  'documentation',
-]
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
-type TranslatedReport = Pick<Diagnostic, 'summary' | 'next_step_message' | 'roadmap' | 'recommendations'> & {
-  lang: string
-  translated: boolean
-}
+export type { Diagnostic } from './_lib/report'
 
 export default function ResultsContent({
   diagnostic,
@@ -108,180 +24,19 @@ export default function ResultsContent({
 }) {
   const { t, lang } = useLanguage()
   const r = t.results
-  // Translations fetched so far, per language; null means "not available, show English".
-  const [translations, setTranslations] = useState<Partial<Record<string, TranslatedReport | null>>>({})
-  const approved = diagnostic?.status === 'approved'
-  const wantsTranslation = approved && lang !== 'en'
-  const translation = wantsTranslation ? (translations[lang] ?? null) : null
-  const translating = wantsTranslation && !(lang in translations)
-
-  // The report was reviewed in English; other languages are machine translations
-  // made after approval. English stays on screen until the translation arrives.
-  useEffect(() => {
-    if (!wantsTranslation || lang in translations) return
-    let cancelled = false
-    fetch(`${API_URL}/api/diagnostic/${encodeURIComponent(id)}/translation?lang=${lang}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .catch(() => null)
-      .then((data: TranslatedReport | null) => {
-        if (!cancelled) setTranslations((prev) => ({ ...prev, [lang]: data && data.translated ? data : null }))
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [wantsTranslation, lang, id, translations])
-
-  if (notFound || !diagnostic) {
-    return (
-      <div
-        style={{
-          minHeight: '100vh',
-          background: '#1B2229',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexDirection: 'column',
-          textAlign: 'center',
-          padding: '24px',
-        }}
-      >
-        <div style={{ marginBottom: '16px' }}>
-          <Rocket size={48} color="#8E9BA7" />
-        </div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>{r.notFoundTitle}</h2>
-        <p
-          style={{
-            color: '#A9B6C1',
-            marginTop: '12px',
-            marginBottom: '8px',
-            maxWidth: '360px',
-            lineHeight: 1.6,
-          }}
-        >
-          {r.notFoundBody}
-        </p>
-        <p style={{ color: '#8E9BA7', fontSize: '12px', marginBottom: '32px', fontFamily: 'monospace' }}>ID: {id}</p>
-        <a
-          href="/diagnostic"
-          style={{
-            background: 'var(--accent)',
-            color: '#0D2440',
-            padding: '12px 28px',
-            borderRadius: 4,
-            fontWeight: 600,
-            textDecoration: 'none',
-            fontSize: '15px',
-          }}
-        >
-          {r.startNew}
-        </a>
-      </div>
-    )
-  }
-
+  const { translation, translating } = useReportTranslation(id, diagnostic?.status === 'approved', lang)
+  if (notFound || !diagnostic) return <ReportNotFound id={id} r={r} />
   if (diagnostic.status === 'pending') {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4" style={{ background: '#1B2229' }}>
-        <div className="text-center" style={{ maxWidth: '420px' }}>
-          <div
-            className="mx-auto mb-6 flex items-center justify-center"
-            style={{
-              width: '80px',
-              height: '80px',
-              borderRadius: '9999px',
-              background: 'var(--accent-dim)',
-              border: '1px solid rgba(255,194,14,0.3)',
-            }}
-          >
-            <span style={{ color: 'var(--accent)', fontSize: '1.875rem' }}>✓</span>
-          </div>
-
-          <h1
-            className="font-bold"
-            style={{
-              fontSize: '1.875rem',
-              color: '#F4F6F8',
-              letterSpacing: '-0.02em',
-              marginTop: '24px',
-            }}
-          >
-            {r.pendingTitle}
-          </h1>
-
-          <p className="mt-4 leading-relaxed" style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}>
-            {r.pendingBody}
-          </p>
-
-          <div
-            className="inline-block glass rounded-full mt-8"
-            style={{ padding: '8px 16px', fontSize: '0.75rem', color: '#8E9BA7' }}
-          >
-            ID: {id}
-          </div>
-
-          <div className="flex justify-center">
-            <CopyLinkButton />
-          </div>
-
-          {diagnostic.students?.pathway === 'ausbildung' && (
-            <div className="text-left">
-              <PoolConsentCard diagnosticId={id} initialConsent={diagnostic.employer_sharing_consent ?? false} />
-            </div>
-          )}
-
-          <div className="flex items-center justify-center gap-2 mt-6">
-            <span className="dot-pulse" />
-            <span className="dot-pulse" />
-            <span className="dot-pulse" />
-          </div>
-        </div>
-      </div>
+      <ReportPending
+        id={id}
+        r={r}
+        showPoolConsent={diagnostic.students?.pathway === 'ausbildung'}
+        initialConsent={diagnostic.employer_sharing_consent ?? false}
+      />
     )
   }
-
-  if (diagnostic.status === 'rejected') {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4" style={{ background: '#1B2229' }}>
-        <div className="text-center" style={{ maxWidth: '420px' }}>
-          <div
-            className="mx-auto mb-6 flex items-center justify-center"
-            style={{
-              width: '80px',
-              height: '80px',
-              borderRadius: '9999px',
-              background: 'rgba(245,158,87,0.1)',
-              border: '1px solid rgba(245,158,87,0.3)',
-            }}
-          >
-            <span style={{ color: '#F59E57', fontSize: '1.875rem' }}>!</span>
-          </div>
-
-          <h1
-            className="font-bold"
-            style={{
-              fontSize: '1.875rem',
-              color: '#F4F6F8',
-              letterSpacing: '-0.02em',
-              marginTop: '24px',
-            }}
-          >
-            Results not available
-          </h1>
-
-          <p className="mt-4 leading-relaxed" style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}>
-            This diagnostic was reviewed and cannot be released as a completed report.
-          </p>
-
-          <div
-            className="inline-block glass rounded-full mt-8"
-            style={{ padding: '8px 16px', fontSize: '0.75rem', color: '#8E9BA7' }}
-          >
-            ID: {id}
-          </div>
-        </div>
-      </div>
-    )
-  }
+  if (diagnostic.status === 'rejected') return <ReportRejected id={id} r={r} />
 
   const score = diagnostic.overall_score ?? 0
   const dims = diagnostic.dimension_scores
@@ -301,7 +56,7 @@ export default function ResultsContent({
   const dashOffset = circumference * (1 - score / 100)
 
   return (
-    <div style={{ background: '#1B2229', minHeight: '100vh' }}>
+    <div style={{ background: 'var(--bg)', minHeight: '100vh' }}>
       <div className="max-w-3xl mx-auto px-4 py-16">
         {/* Section 1 — Hero score */}
         <div
@@ -311,7 +66,7 @@ export default function ResultsContent({
           }}
         >
           <div className="text-center animate-fade-up" style={{ paddingBottom: '64px' }}>
-            <p className="animate-fade-up" style={{ color: '#A9B6C1', fontSize: '1.125rem' }}>
+            <p className="animate-fade-up" style={{ color: 'var(--text2)', fontSize: '1.125rem' }}>
               {r.greeting} {displayName.split(' ')[0]}.
             </p>
 
@@ -319,11 +74,11 @@ export default function ResultsContent({
               <svg width="180" height="180" viewBox="0 0 120 120">
                 <defs>
                   <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#FFC20E" />
-                    <stop offset="100%" stopColor="#FFC20E" />
+                    <stop offset="0%" stopColor="var(--accent)" />
+                    <stop offset="100%" stopColor="var(--accent)" />
                   </linearGradient>
                 </defs>
-                <circle cx="60" cy="60" r="54" fill="none" stroke="#232D36" strokeWidth="8" />
+                <circle cx="60" cy="60" r="54" fill="none" stroke="var(--bg2)" strokeWidth="8" />
                 <circle
                   cx="60"
                   cy="60"
@@ -341,7 +96,7 @@ export default function ResultsContent({
                   y="56"
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fill="#F4F6F8"
+                  fill="var(--text)"
                   fontSize="22"
                   fontWeight="700"
                   fontFamily="system-ui"
@@ -353,7 +108,7 @@ export default function ResultsContent({
                   y="74"
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fill="#A9B6C1"
+                  fill="var(--text2)"
                   fontSize="11"
                   fontFamily="system-ui"
                 >
@@ -369,7 +124,7 @@ export default function ResultsContent({
               <p className="font-bold text-2xl mt-2" style={{ color, letterSpacing: '-0.02em' }}>
                 {label}
               </p>
-              <p className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
+              <p className="text-sm mt-1" style={{ color: 'var(--text2)' }}>
                 {sub}
               </p>
             </div>
@@ -377,13 +132,13 @@ export default function ResultsContent({
             {report.summary && (
               <p
                 className="mx-auto mt-6 leading-relaxed animate-fade-up delay-3"
-                style={{ color: '#A9B6C1', fontSize: '1.0625rem', maxWidth: '560px' }}
+                style={{ color: 'var(--text2)', fontSize: '1.0625rem', maxWidth: '560px' }}
               >
                 {report.summary}
               </p>
             )}
             {(translation || translating) && (
-              <p className="mx-auto mt-3" style={{ color: '#8E9BA7', fontSize: '0.8125rem', maxWidth: '560px' }}>
+              <p className="mx-auto mt-3" style={{ color: 'var(--text3)', fontSize: '0.8125rem', maxWidth: '560px' }}>
                 {translation ? r.translatedNote : r.translating}
               </p>
             )}
@@ -399,7 +154,7 @@ export default function ResultsContent({
                   alignItems: 'center',
                   gap: '8px',
                   background: 'var(--accent)',
-                  color: '#0D2440',
+                  color: 'var(--ink)',
                   padding: '12px 28px',
                   borderRadius: 4,
                   fontWeight: 600,
@@ -418,7 +173,7 @@ export default function ResultsContent({
                     gap: '8px',
                     background: 'rgba(245,158,87,0.12)',
                     border: '1px solid rgba(245,158,87,0.35)',
-                    color: '#F59E57',
+                    color: 'var(--amber)',
                     padding: '12px 28px',
                     borderRadius: '9999px',
                     fontWeight: 600,
@@ -444,7 +199,7 @@ export default function ResultsContent({
           <div style={{ paddingBottom: '64px' }}>
             <h2
               className="font-bold mb-8 animate-fade-up delay-2"
-              style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
+              style={{ fontSize: '1.5rem', color: 'var(--text)', letterSpacing: '-0.02em' }}
             >
               {r.yourScores}
             </h2>
@@ -469,10 +224,13 @@ export default function ResultsContent({
                     <div className="font-bold mt-2" style={{ fontSize: '1.875rem', color: c }}>
                       {val}
                     </div>
-                    <div className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
+                    <div className="text-sm mt-1" style={{ color: 'var(--text2)' }}>
                       {dimLabel}
                     </div>
-                    <div className="rounded-full overflow-hidden mt-3" style={{ height: '6px', background: '#232D36' }}>
+                    <div
+                      className="rounded-full overflow-hidden mt-3"
+                      style={{ height: '6px', background: 'var(--bg2)' }}
+                    >
                       <div
                         style={
                           {
@@ -499,11 +257,11 @@ export default function ResultsContent({
           <div style={{ paddingBottom: '64px' }}>
             <h2
               className="font-bold mb-2 animate-fade-up"
-              style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
+              style={{ fontSize: '1.5rem', color: 'var(--text)', letterSpacing: '-0.02em' }}
             >
               {r.yourRoadmap}
             </h2>
-            <p className="mb-8 animate-fade-up" style={{ color: '#A9B6C1' }}>
+            <p className="mb-8 animate-fade-up" style={{ color: 'var(--text2)' }}>
               {r.roadmapSub}
             </p>
 
@@ -522,7 +280,7 @@ export default function ResultsContent({
                         top: '28px',
                         bottom: 0,
                         width: '2px',
-                        background: '#232D36',
+                        background: 'var(--bg2)',
                       }}
                     />
                   )}
@@ -537,7 +295,7 @@ export default function ResultsContent({
                       height: '24px',
                       borderRadius: '9999px',
                       background: 'var(--accent)',
-                      color: '#0D2440',
+                      color: 'var(--ink)',
                       fontSize: '0.65rem',
                     }}
                   >
@@ -547,20 +305,20 @@ export default function ResultsContent({
                   <div className="glass rounded-xl" style={{ padding: '20px' }}>
                     <div
                       className="uppercase tracking-wider"
-                      style={{ fontSize: '0.6875rem', color: '#8E9BA7', marginBottom: '4px' }}
+                      style={{ fontSize: '0.6875rem', color: 'var(--text3)', marginBottom: '4px' }}
                     >
                       Month {step.month}
                     </div>
-                    <h3 className="font-semibold" style={{ color: '#F4F6F8', fontSize: '1.0625rem' }}>
+                    <h3 className="font-semibold" style={{ color: 'var(--text)', fontSize: '1.0625rem' }}>
                       {step.title}
                     </h3>
-                    <p className="mt-2 leading-relaxed" style={{ color: '#A9B6C1', fontSize: '0.9375rem' }}>
+                    <p className="mt-2 leading-relaxed" style={{ color: 'var(--text2)', fontSize: '0.9375rem' }}>
                       {step.description}
                     </p>
                     {step.action_items && step.action_items.length > 0 && (
                       <ul className="mt-3 space-y-1">
                         {step.action_items.map((item, j) => (
-                          <li key={j} className="flex gap-2 text-sm" style={{ color: '#A9B6C1' }}>
+                          <li key={j} className="flex gap-2 text-sm" style={{ color: 'var(--text2)' }}>
                             <span
                               style={{
                                 width: '6px',
@@ -588,14 +346,14 @@ export default function ResultsContent({
           <div style={{ paddingBottom: '64px' }}>
             <h2
               className="font-bold mb-8 animate-fade-up"
-              style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
+              style={{ fontSize: '1.5rem', color: 'var(--text)', letterSpacing: '-0.02em' }}
             >
               {r.recommended}
             </h2>
             <p
               style={{
                 fontSize: '0.8125rem',
-                color: '#8E9BA7',
+                color: 'var(--text3)',
                 marginBottom: '20px',
                 lineHeight: 1.6,
               }}
@@ -620,10 +378,10 @@ export default function ResultsContent({
                   >
                     {rec.type}
                   </span>
-                  <h3 className="font-semibold" style={{ color: '#F4F6F8', fontSize: '1rem' }}>
+                  <h3 className="font-semibold" style={{ color: 'var(--text)', fontSize: '1rem' }}>
                     {rec.name}
                   </h3>
-                  <p className="mt-2 leading-relaxed flex-1" style={{ color: '#A9B6C1', fontSize: '0.875rem' }}>
+                  <p className="mt-2 leading-relaxed flex-1" style={{ color: 'var(--text2)', fontSize: '0.875rem' }}>
                     {rec.description}
                   </p>
                   {rec.url && (
@@ -645,10 +403,10 @@ export default function ResultsContent({
 
         {/* Section 5 — CTA */}
         <div className="text-center animate-fade-up" style={{ paddingTop: '48px', paddingBottom: '48px' }}>
-          <h2 className="font-bold" style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}>
+          <h2 className="font-bold" style={{ fontSize: '1.5rem', color: 'var(--text)', letterSpacing: '-0.02em' }}>
             {r.ctaTitle}
           </h2>
-          <p className="mt-2 mb-6" style={{ color: '#A9B6C1' }}>
+          <p className="mt-2 mb-6" style={{ color: 'var(--text2)' }}>
             {report.next_step_message ?? r.ctaBody}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -660,7 +418,7 @@ export default function ResultsContent({
               className="font-semibold rounded transition-all cta-button"
               style={{
                 background: 'var(--accent)',
-                color: '#0D2440',
+                color: 'var(--ink)',
                 padding: '12px 24px',
                 textDecoration: 'none',
               }}
@@ -671,7 +429,7 @@ export default function ResultsContent({
           </div>
         </div>
 
-        <p className="text-xs text-center mt-8 pb-8" style={{ color: '#8E9BA7' }}>
+        <p className="text-xs text-center mt-8 pb-8" style={{ color: 'var(--text3)' }}>
           {r.disclaimer}
         </p>
       </div>
