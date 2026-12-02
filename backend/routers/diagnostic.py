@@ -36,7 +36,7 @@ from services.rate_limiter import limiter
 from services.redaction import mask_email_for_log
 from services.request_id import get_request_id, set_request_id
 import httpx
-from services.email_templates import approval_email
+from services.email_templates import approval_email, consultant_review_email
 from services.report_translations import SUPPORTED_LANGUAGES, get_or_create_translation
 import logging
 import os
@@ -169,9 +169,17 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
         # Capture request_id now — contextvars don't auto-propagate into BackgroundTasks.
         req_id = get_request_id()
 
-        # Notify n8n in background
+        # Tell the consultant a report is waiting (email; optional n8n webhook too).
         background_tasks.add_task(
-            notify_n8n, diagnostic_id, student.name, student.email, student.pathway, req_id
+            notify_review_pending, diagnostic_id, student.name, student.email, student.pathway, req_id,
+            {
+                "pathway": student.pathway,
+                "country": student.country,
+                "german_level": student.german_level,
+                "target_occupation": getattr(student, "target_occupation", None),
+                "preferred_language": getattr(student, "preferred_language", "en"),
+                "overall_score": output.get("overall_score"),
+            },
         )
 
         # Trigger position matching in background for ausbildung pathway
@@ -774,22 +782,57 @@ async def notify_student_approved(
         logger.warning("Approval email failed: %s", exc)
 
 
-async def notify_n8n(
+async def notify_review_pending(
     diagnostic_id: str,
     name: str,
     email: str,
     pathway: str,
     request_id: str | None = None,
+    details: dict | None = None,
 ) -> None:
+    """Tell the consultant a new report is waiting for approval.
+
+    Sends an email through Resend to CONSULTANT_EMAIL (default hello@klaradvisory.de).
+    If N8N_WEBHOOK_URL is set, the old webhook is called as well; it is optional
+    and its failure never affects the email.
+    """
     if request_id:
         set_request_id(request_id)
+    details = {"pathway": pathway, **(details or {})}
+    review_url = os.getenv("ADMIN_URL", "https://www.klaradvisory.de").rstrip("/") + "/admin"
+
+    resend_key = os.getenv("RESEND_API_KEY")
+    to_addr = os.getenv("CONSULTANT_EMAIL", "hello@klaradvisory.de")
+    if not resend_key:
+        logger.warning("RESEND_API_KEY not set; consultant not emailed for diagnostic %s", diagnostic_id)
+    else:
+        first = (name or "").split()[0] if (name or "").strip() else ""
+        message = consultant_review_email(
+            diagnostic_id=diagnostic_id, first_name=first, details=details, review_url=review_url
+        )
+        try:
+            async with httpx.AsyncClient(timeout=10) as http:
+                resp = await http.post(
+                    "https://api.resend.com/emails",
+                    headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
+                    json={
+                        "from": f"Klar <{os.getenv('RESEND_FROM_EMAIL', 'hello@klaradvisory.de')}>",
+                        "to": [to_addr],
+                        "subject": message.subject,
+                        "html": message.html,
+                        "text": message.text,
+                    },
+                )
+            if resp.status_code >= 400:
+                logger.warning("Consultant email failed for %s: %s", diagnostic_id, resp.status_code)
+            else:
+                logger.info("Consultant notified by email for diagnostic %s", diagnostic_id)
+        except Exception as exc:
+            logger.error("Consultant email error for %s: %s", diagnostic_id, type(exc).__name__)
+
     webhook = os.getenv("N8N_WEBHOOK_URL")
-    logger.info("notify_n8n called for diagnostic %s", diagnostic_id)
-
     if not webhook:
-        logger.warning("N8N_WEBHOOK_URL not set — skipping n8n notification for diagnostic %s", diagnostic_id)
         return
-
     try:
         async with httpx.AsyncClient(timeout=10) as c:
             response = await c.post(webhook, json={
@@ -797,15 +840,9 @@ async def notify_n8n(
                 "student_name": name,
                 "student_email": email,
                 "pathway": pathway,
-                "review_url": os.getenv("ADMIN_URL", "http://localhost:3001") + "/admin"
+                "review_url": review_url,
             })
         if response.status_code >= 400:
-            logger.warning(
-                "n8n webhook returned %s for diagnostic %s",
-                response.status_code,
-                diagnostic_id,
-            )
-        else:
-            logger.info("n8n webhook succeeded for diagnostic %s (status %s)", diagnostic_id, response.status_code)
+            logger.warning("n8n webhook returned %s for diagnostic %s", response.status_code, diagnostic_id)
     except Exception as exc:
-        logger.error("n8n webhook failed for diagnostic %s: %s", diagnostic_id, exc, exc_info=True)
+        logger.warning("Optional n8n webhook failed for diagnostic %s: %s", diagnostic_id, type(exc).__name__)

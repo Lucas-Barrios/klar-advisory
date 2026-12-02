@@ -177,7 +177,7 @@ def _submit(client, payload, db):
     with (
         patch.object(diagnostic_router, "get_supabase", return_value=db),
         patch.object(diagnostic_router, "run_diagnostic", return_value=MOCK_OUTPUT) as agent,
-        patch.object(diagnostic_router, "notify_n8n"),
+        patch.object(diagnostic_router, "notify_review_pending"),
         patch.object(diagnostic_router, "run_ausbildung_matching"),
     ):
         resp = client.post("/api/diagnostic/", json=payload)

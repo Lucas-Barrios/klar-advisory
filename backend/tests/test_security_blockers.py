@@ -449,7 +449,7 @@ class DiagnosticRateLimitTests(unittest.TestCase):
         with (
             patch.object(diagnostic_router, "get_supabase", return_value=supabase_mock),
             patch.object(diagnostic_router, "run_diagnostic", return_value=self._MOCK_DIAGNOSTIC_OUTPUT),
-            patch.object(diagnostic_router, "notify_n8n"),
+            patch.object(diagnostic_router, "notify_review_pending"),
             patch.object(diagnostic_router, "run_ausbildung_matching"),
         ):
             for i in range(5):
@@ -611,7 +611,7 @@ class DiagnosticSerializationTests(unittest.TestCase):
         with (
             patch.object(diagnostic_router, "get_supabase", return_value=fake_supa),
             patch.object(diagnostic_router, "run_diagnostic", return_value=self._MOCK_DIAGNOSTIC_OUTPUT),
-            patch.object(diagnostic_router, "notify_n8n"),
+            patch.object(diagnostic_router, "notify_review_pending"),
             patch.object(diagnostic_router, "run_ausbildung_matching"),
         ):
             resp = self.client.post("/api/diagnostic/", json=self._BASE_PAYLOAD)
@@ -632,7 +632,7 @@ class DiagnosticSerializationTests(unittest.TestCase):
         with (
             patch.object(diagnostic_router, "get_supabase", return_value=fake_supa),
             patch.object(diagnostic_router, "run_diagnostic", return_value=self._MOCK_DIAGNOSTIC_OUTPUT),
-            patch.object(diagnostic_router, "notify_n8n"),
+            patch.object(diagnostic_router, "notify_review_pending"),
             patch.object(diagnostic_router, "run_ausbildung_matching"),
         ):
             resp = self.client.post("/api/diagnostic/", json=payload)

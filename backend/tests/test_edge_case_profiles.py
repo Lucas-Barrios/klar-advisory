@@ -245,7 +245,7 @@ class EdgeCaseProfileTests(unittest.TestCase):
         with (
             patch("routers.diagnostic.get_supabase", return_value=fake_db),
             patch("routers.diagnostic.run_diagnostic", return_value=ai_output),
-            patch("routers.diagnostic.notify_n8n"),
+            patch("routers.diagnostic.notify_review_pending"),
             patch("routers.diagnostic.run_ausbildung_matching"),
         ):
             # Validate consent check passes

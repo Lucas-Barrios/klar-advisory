@@ -264,3 +264,55 @@ def regulatory_update_email(*, summary: str) -> Email:
         html=_layout(preheader="A reviewed change to the rules for your pathway.", tag="Update", body=body),
         text=text,
     )
+
+
+def consultant_review_email(
+    *,
+    diagnostic_id: str,
+    first_name: str,
+    details: dict[str, Any],
+    review_url: str,
+) -> Email:
+    """Internal: tells the consultant a new report is waiting for approval.
+
+    Carries only what is needed to triage (first name, country, occupation,
+    German level, draft score, language), not contact details.
+    """
+    rows = [
+        ("Candidate", first_name or "(no name)"),
+        ("Country", details.get("country") or "-"),
+        ("Pathway", details.get("pathway") or "-"),
+        ("Occupation", details.get("target_occupation") or "-"),
+        ("German", details.get("german_level") or "-"),
+        ("Draft score", str(details.get("overall_score")) if details.get("overall_score") is not None else "-"),
+        ("Language", (details.get("preferred_language") or "en").upper()),
+    ]
+    table = "".join(
+        f'<tr><td style="padding:6px 16px 6px 0;font:14px/1.5 {FONT_TEXT};color:{MUTED};white-space:nowrap;">{escape(k)}</td>'
+        f'<td style="padding:6px 0;font:14px/1.5 {FONT_TEXT};color:{INK};">{escape(str(v))}</td></tr>'
+        for k, v in rows
+    )
+    body = f"""
+      <tr><td style="padding:32px 28px 28px;">
+        <h1 style="margin:0 0 12px;font:700 28px/1.15 {FONT_DISPLAY};color:{INK};">A report is waiting for your review.</h1>
+        <p style="margin:0 0 16px;font:16px/1.6 {FONT_TEXT};color:{INK};">
+          The candidate gets nothing until you approve it.
+        </p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">{table}</table>
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td style="background:{SIGNAL};border-radius:2px;">
+            <a href="{escape(review_url)}" style="display:inline-block;padding:14px 26px;font:700 16px {FONT_TEXT};color:{INK};text-decoration:none;">Open the review queue</a>
+          </td>
+        </tr></table>
+        <p style="margin:16px 0 0;font:12px/1.6 {FONT_TEXT};color:{MUTED};">Report ID {escape(diagnostic_id)}</p>
+      </td></tr>"""
+    text = (
+        "A report is waiting for your review. The candidate gets nothing until you approve it.\n\n"
+        + "\n".join(f"{k}: {v}" for k, v in rows)
+        + f"\n\nReview queue: {review_url}\nReport ID {diagnostic_id}\n"
+    )
+    return Email(
+        subject=f"Review needed: {first_name or 'new candidate'} ({details.get('country') or 'unknown country'})",
+        html=_layout(preheader="A new Klar report is pending approval.", tag="Pending", body=body),
+        text=text,
+    )

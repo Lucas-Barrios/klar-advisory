@@ -41,7 +41,7 @@ Live and pre-revenue (December 2026). The candidate check, review dashboard, emp
 | Email | Resend from `hello@klaradvisory.de` (SPF, DKIM, DMARC on the domain); replies go to the same inbox |
 | Observability | LangSmith tracing (EU endpoint) with PII redaction, plus `ai_usage_events` cost/token telemetry |
 | Reliability | Rate limiting, request IDs, per-call timeouts, bounded input length |
-| Testing | 305 passing, 6 skipped (backend, offline); 74% coverage; ruff lint clean; frontend production build (incl. type-check) clean — see [Testing](#testing) |
+| Testing | 309 passing, 6 skipped (backend, offline); 74% coverage; ruff lint clean; frontend production build (incl. type-check) clean — see [Testing](#testing) |
 | Evaluation evidence | Methodology and measured/not-measured boundaries documented in [docs/evaluation.md](docs/evaluation.md) |
 
 ---
@@ -95,7 +95,7 @@ Live and pre-revenue (December 2026). The candidate check, review dashboard, emp
 - Vercel (frontend hosting)
 - Render (backend hosting)
 - Supabase (PostgreSQL, EU, Dublin `eu-west-1`)
-- n8n (internal consultant notification only — "new report pending review"; candidate emails go through Resend directly, not n8n)
+- Consultant alerts ("new report pending review") go by email through Resend to `CONSULTANT_EMAIL`; an n8n webhook is optional (`N8N_WEBHOOK_URL`)
 - Resend (transactional email from `hello@klaradvisory.de`)
 - Cal.com (intro calls for training companies)
 - LangSmith (AI tracing, EU endpoint)
@@ -122,7 +122,7 @@ klar-advisory/
 │   │   └── employer.py             # employer portal API (invite-token auth)
 │   ├── services/                   # Business logic
 │   ├── models/                     # Pydantic schemas
-│   ├── tests/                      # pytest suite (305 passing, 6 skipped)
+│   ├── tests/                      # pytest suite (309 passing, 6 skipped)
 │   ├── pyproject.toml              # ruff + coverage configuration
 │   ├── requirements.txt            # runtime dependencies
 │   └── requirements-dev.txt        # lint + coverage tooling
@@ -192,7 +192,7 @@ Being explicit about evidence, since a repository can easily imply more than it 
 
 | Claim | Status |
 | --- | --- |
-| Backend test suite passes offline | **Measured** — 305 passed, 6 skipped, this repo, 2 December 2026 (Python 3.13) |
+| Backend test suite passes offline | **Measured** — 309 passed, 6 skipped, this repo, 2 December 2026 (Python 3.13) |
 | Frontend type-checks and builds | **Measured** — clean `next build` + `tsc --noEmit` |
 | Human-review gate is enforced in code | **Measured** — covered by the test suite |
 | PII redaction before third-party tracing | **Measured** — covered by `tests/test_trace_redaction.py` |
@@ -221,7 +221,7 @@ Every check below runs offline. None requires provider credentials, and none cal
 ```bash
 cd backend
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pytest tests/ -v          # 305 passed, 6 skipped
+python -m pytest tests/ -v          # 309 passed, 6 skipped
 python scripts/check_prompt_drift.py # 5/5 prompts unchanged
 ruff check .                         # clean
 python -m coverage run -m pytest tests/ && python -m coverage report   # 74%

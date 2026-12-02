@@ -235,8 +235,8 @@ class RequestIdFilterTests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class BackgroundTaskPropagationTests(unittest.TestCase):
-    def test_notify_n8n_sets_request_id_before_logging(self):
-        from routers.diagnostic import notify_n8n
+    def test_notify_review_pending_sets_request_id_before_logging(self):
+        from routers.diagnostic import notify_review_pending
 
         captured = {}
 
@@ -244,7 +244,7 @@ class BackgroundTaskPropagationTests(unittest.TestCase):
             # Simulate: request_id NOT in contextvar (background context)
             set_request_id("-")
             # The explicit request_id arg simulates what create_diagnostic passes
-            await notify_n8n(
+            await notify_review_pending(
                 "diag-bg-1", "Test", "t@example.com", "university", "bg-task-rid-42"
             )
             captured["rid"] = get_request_id()
