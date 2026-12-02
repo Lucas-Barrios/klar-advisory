@@ -86,3 +86,22 @@ def test_review_email_escapes_and_handles_missing_fields():
     msg = consultant_review_email(diagnostic_id="d1", first_name="<b>x</b>", details={}, review_url="https://k/admin")
     assert "<b>x</b>" not in msg.html and "&lt;b&gt;" in msg.html
     assert "Draft score" in msg.text
+
+
+def test_review_email_shows_occupation_name_not_slug():
+    msg = consultant_review_email(
+        diagnostic_id="d1",
+        first_name="Ana",
+        details={"target_occupation": "koch", "occupation": "Cook (Koch/Köchin)"},
+        review_url="https://k/admin",
+    )
+    assert "Cook (Koch/Köchin)" in msg.text
+    assert "koch\n" not in msg.text
+
+
+def test_occupation_display_name():
+    from services.candidate_intake import occupation_display_name
+
+    assert occupation_display_name({"slug": "koch", "label_en": "Cook", "beruf": "Koch/Köchin"}) == "Cook (Koch/Köchin)"
+    assert occupation_display_name({"slug": "x", "label_en": None, "beruf": "Bäcker/in"}) == "Bäcker/in"
+    assert occupation_display_name(None) is None

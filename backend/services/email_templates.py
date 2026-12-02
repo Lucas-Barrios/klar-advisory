@@ -286,7 +286,7 @@ def consultant_review_email(
         ("Candidate", first_name or "(no name)"),
         ("Country", details.get("country") or "-"),
         ("Pathway", details.get("pathway") or "-"),
-        ("Occupation", details.get("target_occupation") or "-"),
+        ("Occupation", details.get("occupation") or details.get("target_occupation") or "-"),
         ("German", details.get("german_level") or "-"),
         ("Draft score", str(details.get("overall_score")) if details.get("overall_score") is not None else "-"),
         ("Language", (details.get("preferred_language") or "en").upper()),
