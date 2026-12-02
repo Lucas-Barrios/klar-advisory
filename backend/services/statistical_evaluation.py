@@ -218,8 +218,7 @@ def cohen_d(
     if pooled_degrees <= 0:
         return None
     pooled_standard_deviation = math.sqrt(
-        ((len(baseline) - 1) * baseline_variance + (len(challenger) - 1) * challenger_variance)
-        / pooled_degrees
+        ((len(baseline) - 1) * baseline_variance + (len(challenger) - 1) * challenger_variance) / pooled_degrees
     )
     mean_difference = _mean(challenger) - _mean(baseline)
     if pooled_standard_deviation == 0:
@@ -254,9 +253,7 @@ def welch_t_test(
 
     baseline_variance = _sample_variance(baseline)
     challenger_variance = _sample_variance(challenger)
-    standard_error = math.sqrt(
-        baseline_variance / len(baseline) + challenger_variance / len(challenger)
-    )
+    standard_error = math.sqrt(baseline_variance / len(baseline) + challenger_variance / len(challenger))
 
     if standard_error == 0:
         p_value = 1.0 if difference == 0 else 0.0
@@ -356,10 +353,7 @@ def _is_binary(values: Sequence[float]) -> bool:
 def cohen_h(baseline_rate: float, challenger_rate: float) -> float:
     baseline_rate = min(max(baseline_rate, 0.0), 1.0)
     challenger_rate = min(max(challenger_rate, 0.0), 1.0)
-    return (
-        2 * math.asin(math.sqrt(challenger_rate))
-        - 2 * math.asin(math.sqrt(baseline_rate))
-    )
+    return 2 * math.asin(math.sqrt(challenger_rate)) - 2 * math.asin(math.sqrt(baseline_rate))
 
 
 def _proportion_difference_confidence_interval(
@@ -372,8 +366,7 @@ def _proportion_difference_confidence_interval(
     challenger_rate = _mean(challenger)
     difference = challenger_rate - baseline_rate
     standard_error = math.sqrt(
-        baseline_rate * (1 - baseline_rate) / len(baseline)
-        + challenger_rate * (1 - challenger_rate) / len(challenger)
+        baseline_rate * (1 - baseline_rate) / len(baseline) + challenger_rate * (1 - challenger_rate) / len(challenger)
     )
     if standard_error == 0:
         return difference, difference
@@ -529,22 +522,13 @@ def detect_paired_runs(
     baseline_results: Sequence[dict[str, Any]],
     challenger_results: Sequence[dict[str, Any]],
 ) -> dict[str, Any]:
-    baseline_by_example = {
-        str(row["example_id"]): row
-        for row in baseline_results
-        if row.get("example_id") is not None
-    }
-    challenger_by_example = {
-        str(row["example_id"]): row
-        for row in challenger_results
-        if row.get("example_id") is not None
-    }
+    baseline_by_example = {str(row["example_id"]): row for row in baseline_results if row.get("example_id") is not None}
+    challenger_by_example = {str(row["example_id"]): row for row in challenger_results if row.get("example_id") is not None}
 
     common_example_ids = [
         str(row["example_id"])
         for row in baseline_results
-        if row.get("example_id") is not None
-        and str(row["example_id"]) in challenger_by_example
+        if row.get("example_id") is not None and str(row["example_id"]) in challenger_by_example
     ]
     baseline_only = sorted(set(baseline_by_example) - set(challenger_by_example))
     challenger_only = sorted(set(challenger_by_example) - set(baseline_by_example))
@@ -557,10 +541,7 @@ def detect_paired_runs(
         "common_example_ids": common_example_ids,
         "baseline_only_example_ids": baseline_only,
         "challenger_only_example_ids": challenger_only,
-        "paired_rows": [
-            (baseline_by_example[example_id], challenger_by_example[example_id])
-            for example_id in common_example_ids
-        ],
+        "paired_rows": [(baseline_by_example[example_id], challenger_by_example[example_id]) for example_id in common_example_ids],
         "warnings": warnings,
     }
 
@@ -579,11 +560,7 @@ def _normalize_flags(value: Any) -> set[str]:
         normalized = _normalize_text(value)
         return {normalized} if normalized else set()
     if isinstance(value, dict):
-        return {
-            _normalize_text(key) or ""
-            for key, enabled in value.items()
-            if enabled
-        }
+        return {_normalize_text(key) or "" for key, enabled in value.items() if enabled}
     if isinstance(value, list):
         flags = set()
         for item in value:
@@ -739,10 +716,7 @@ def compare_metric_values(
     warnings: list[str] = []
 
     if paired:
-        pairs = [
-            (baseline_value, challenger_value)
-            for baseline_value, challenger_value in zip(baseline, challenger)
-        ]
+        pairs = [(baseline_value, challenger_value) for baseline_value, challenger_value in zip(baseline, challenger)]
         baseline = [pair[0] for pair in pairs]
         challenger = [pair[1] for pair in pairs]
     elif paired_possible:
@@ -751,11 +725,7 @@ def compare_metric_values(
     if metric_name in BINARY_METRICS and comparison_type not in {"auto", "binary"}:
         warnings.append("Binary metric evaluated with non-binary test; use Fisher exact where possible.")
 
-    metric_type = (
-        infer_metric_type(metric_name, baseline, challenger)
-        if comparison_type == "auto"
-        else comparison_type
-    )
+    metric_type = infer_metric_type(metric_name, baseline, challenger) if comparison_type == "auto" else comparison_type
 
     if metric_type == "binary":
         test_result = fisher_exact_test(baseline, challenger)
@@ -829,20 +799,20 @@ def compare_metric_values(
 
 
 def _mean_metric(rows: Sequence[dict[str, Any]], metric_name: str) -> float | None:
-    values = [
-        value
-        for value in (extract_metric_value(row, metric_name) for row in rows)
-        if value is not None
-    ]
+    values = [value for value in (extract_metric_value(row, metric_name) for row in rows) if value is not None]
     return _mean(values) if values else None
 
 
 def _fetch_run(supabase: Any, run_id: str) -> dict[str, Any]:
     run = _first_row(
-        supabase.table("evaluation_runs").select("*").eq(
+        supabase.table("evaluation_runs")
+        .select("*")
+        .eq(
             "id",
             run_id,
-        ).single().execute()
+        )
+        .single()
+        .execute()
     )
     if not run:
         raise ValueError("evaluation run not found")
@@ -918,16 +888,8 @@ def compare_evaluation_runs(
     else:
         baseline_rows = baseline_results
         challenger_rows = challenger_results
-        baseline_values = [
-            value
-            for value in (extract_metric_value(row, metric_name) for row in baseline_rows)
-            if value is not None
-        ]
-        challenger_values = [
-            value
-            for value in (extract_metric_value(row, metric_name) for row in challenger_rows)
-            if value is not None
-        ]
+        baseline_values = [value for value in (extract_metric_value(row, metric_name) for row in baseline_rows) if value is not None]
+        challenger_values = [value for value in (extract_metric_value(row, metric_name) for row in challenger_rows) if value is not None]
         warnings.append("Runs are unpaired; comparison uses independent samples.")
         paired = False
 
@@ -954,15 +916,16 @@ def compare_evaluation_runs(
 
     if experiment_id and correction_method == "none":
         try:
-            existing = supabase.table("evaluation_comparisons").select("metric_name").eq(
-                "experiment_id",
-                experiment_id,
-            ).execute()
-            metric_names = {
-                row.get("metric_name")
-                for row in existing.data or []
-                if row.get("metric_name")
-            }
+            existing = (
+                supabase.table("evaluation_comparisons")
+                .select("metric_name")
+                .eq(
+                    "experiment_id",
+                    experiment_id,
+                )
+                .execute()
+            )
+            metric_names = {row.get("metric_name") for row in existing.data or [] if row.get("metric_name")}
             metric_names.add(metric_name)
             multiple_warning = detect_multiple_comparisons_without_correction(
                 sorted(metric_names),
@@ -990,11 +953,7 @@ def compare_evaluation_runs(
     comparison["warnings"] = list(dict.fromkeys(comparison["warnings"]))
 
     if persist and experiment_id:
-        inserted = _first_row(
-            supabase.table("evaluation_comparisons").insert(
-                _comparison_row(comparison, experiment_id)
-            ).execute()
-        )
+        inserted = _first_row(supabase.table("evaluation_comparisons").insert(_comparison_row(comparison, experiment_id)).execute())
         summary = {
             "latest_comparison_id": inserted.get("id"),
             "metric_name": metric_name,
@@ -1005,11 +964,13 @@ def compare_evaluation_runs(
             "recommendation": comparison["recommendation"],
             "warnings": comparison["warnings"],
         }
-        supabase.table("evaluation_experiments").update({
-            "status": "completed",
-            "completed_at": utc_now_iso(),
-            "summary": summary,
-        }).eq("id", experiment_id).execute()
+        supabase.table("evaluation_experiments").update(
+            {
+                "status": "completed",
+                "completed_at": utc_now_iso(),
+                "summary": summary,
+            }
+        ).eq("id", experiment_id).execute()
         return {**comparison, **inserted}
 
     return comparison
@@ -1045,27 +1006,42 @@ def create_evaluation_experiment(
 
 
 def list_evaluation_experiments(supabase: Any) -> list[dict[str, Any]]:
-    result = supabase.table("evaluation_experiments").select("*").order(
-        "created_at",
-        desc=True,
-    ).execute()
+    result = (
+        supabase.table("evaluation_experiments")
+        .select("*")
+        .order(
+            "created_at",
+            desc=True,
+        )
+        .execute()
+    )
     return result.data or []
 
 
 def get_evaluation_experiment(supabase: Any, experiment_id: str) -> dict[str, Any]:
     experiment = _first_row(
-        supabase.table("evaluation_experiments").select("*").eq(
+        supabase.table("evaluation_experiments")
+        .select("*")
+        .eq(
             "id",
             experiment_id,
-        ).single().execute()
+        )
+        .single()
+        .execute()
     )
     if not experiment:
         raise ValueError("evaluation experiment not found")
 
-    comparisons = supabase.table("evaluation_comparisons").select("*").eq(
-        "experiment_id",
-        experiment_id,
-    ).order("created_at", desc=True).execute()
+    comparisons = (
+        supabase.table("evaluation_comparisons")
+        .select("*")
+        .eq(
+            "experiment_id",
+            experiment_id,
+        )
+        .order("created_at", desc=True)
+        .execute()
+    )
     experiment["comparisons"] = comparisons.data or []
     return experiment
 
@@ -1077,9 +1053,11 @@ def run_evaluation_experiment_comparison(
 ) -> dict[str, Any]:
     experiment = get_evaluation_experiment(supabase, experiment_id)
     override_data = overrides or {}
-    supabase.table("evaluation_experiments").update({
-        "status": "running",
-    }).eq("id", experiment_id).execute()
+    supabase.table("evaluation_experiments").update(
+        {
+            "status": "running",
+        }
+    ).eq("id", experiment_id).execute()
 
     try:
         return compare_evaluation_runs(
@@ -1101,10 +1079,12 @@ def run_evaluation_experiment_comparison(
             persist=True,
         )
     except Exception as exc:
-        supabase.table("evaluation_experiments").update({
-            "status": "failed",
-            "summary": {"error": str(exc)},
-        }).eq("id", experiment_id).execute()
+        supabase.table("evaluation_experiments").update(
+            {
+                "status": "failed",
+                "summary": {"error": str(exc)},
+            }
+        ).eq("id", experiment_id).execute()
         raise
 
 
@@ -1113,14 +1093,28 @@ def get_latest_statistical_comparison_for_run(
     run_id: str,
 ) -> dict[str, Any] | None:
     try:
-        baseline_matches = supabase.table("evaluation_comparisons").select("*").eq(
-            "baseline_run_id",
-            run_id,
-        ).order("created_at", desc=True).limit(1).execute()
-        challenger_matches = supabase.table("evaluation_comparisons").select("*").eq(
-            "challenger_run_id",
-            run_id,
-        ).order("created_at", desc=True).limit(1).execute()
+        baseline_matches = (
+            supabase.table("evaluation_comparisons")
+            .select("*")
+            .eq(
+                "baseline_run_id",
+                run_id,
+            )
+            .order("created_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        challenger_matches = (
+            supabase.table("evaluation_comparisons")
+            .select("*")
+            .eq(
+                "challenger_run_id",
+                run_id,
+            )
+            .order("created_at", desc=True)
+            .limit(1)
+            .execute()
+        )
     except Exception:
         return None
 
@@ -1136,10 +1130,14 @@ def get_latest_statistical_comparison_for_run(
     if experiment_id:
         try:
             experiment = _first_row(
-                supabase.table("evaluation_experiments").select("*").eq(
+                supabase.table("evaluation_experiments")
+                .select("*")
+                .eq(
                     "id",
                     experiment_id,
-                ).single().execute()
+                )
+                .single()
+                .execute()
             )
             comparison["experiment"] = experiment
         except Exception:
@@ -1150,10 +1148,14 @@ def get_latest_statistical_comparison_for_run(
 def get_latest_experiment_summary(supabase: Any) -> dict[str, Any] | None:
     try:
         latest = _first_row(
-            supabase.table("evaluation_experiments").select("*").order(
+            supabase.table("evaluation_experiments")
+            .select("*")
+            .order(
                 "created_at",
                 desc=True,
-            ).limit(1).execute()
+            )
+            .limit(1)
+            .execute()
         )
     except Exception:
         return None
@@ -1162,10 +1164,15 @@ def get_latest_experiment_summary(supabase: Any) -> dict[str, Any] | None:
 
     try:
         comparison = _first_row(
-            supabase.table("evaluation_comparisons").select("*").eq(
+            supabase.table("evaluation_comparisons")
+            .select("*")
+            .eq(
                 "experiment_id",
                 latest.get("id"),
-            ).order("created_at", desc=True).limit(1).execute()
+            )
+            .order("created_at", desc=True)
+            .limit(1)
+            .execute()
         )
     except Exception:
         comparison = {}

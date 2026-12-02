@@ -24,7 +24,6 @@ export default function Nav() {
   // No 'start your check' button while you're already doing it.
   const showCta = !toolRoute && !pathname.startsWith('/diagnostic')
 
-
   const links = [
     { href: onHome ? '#route' : '/#route', label: c.howItWorks },
     { href: '/employers', label: c.forCompanies },

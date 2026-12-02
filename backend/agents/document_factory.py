@@ -27,6 +27,7 @@ class DocumentAIError(RuntimeError):
         super().__init__(message)
         self.error_type = error_type
 
+
 _TARGET_LANGUAGE_LABELS = {"en": "English", "es": "Spanish", "fr": "French", "pt": "Portuguese"}
 
 DOCUMENT_PROMPT = """You are Klar's German Document Factory.
@@ -97,13 +98,13 @@ def generate_documents(
     lang_label = _TARGET_LANGUAGE_LABELS.get(target_language, "English")
     user_message = f"""Generate bilingual German + {lang_label} CV and cover letter for:
 
-Name: {student_data['name']}
-Pathway: {student_data['pathway']}
-Education: {student_data['education_level']} in {student_data.get('field_of_study', 'General Studies')}
-Work experience: {student_data['work_experience_years']} years
-German level: {student_data['german_level']}
-English level: {student_data.get('english_level', 'Not specified')}
-Country: {student_data['country']}
+Name: {student_data["name"]}
+Pathway: {student_data["pathway"]}
+Education: {student_data["education_level"]} in {student_data.get("field_of_study", "General Studies")}
+Work experience: {student_data["work_experience_years"]} years
+German level: {student_data["german_level"]}
+English level: {student_data.get("english_level", "Not specified")}
+Country: {student_data["country"]}
 Target translation language: {lang_label}
 
 Return the four-field JSON structure specified (cv_de, anschreiben_de, cv_target, anschreiben_target)."""

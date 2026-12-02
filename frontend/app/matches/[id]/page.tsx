@@ -9,7 +9,7 @@ async function fetchJson<T>(url: string): Promise<T | null> {
   try {
     const res = await fetch(url, { cache: 'no-store', signal: controller.signal })
     if (!res.ok) return null
-    return await res.json() as T
+    return (await res.json()) as T
   } catch {
     return null
   } finally {
@@ -37,9 +37,7 @@ type MatchesResult = {
   locked_count?: number
 }
 
-export default async function MatchesPage(props: {
-  params: Promise<{ id: string }>
-}) {
+export default async function MatchesPage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params
 
   const [diagnostic, matches] = await Promise.all([
@@ -49,34 +47,37 @@ export default async function MatchesPage(props: {
 
   if (!diagnostic || diagnostic.status !== 'approved') {
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: '#1B2229',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-        textAlign: 'center',
-        padding: '24px',
-      }}>
+      <div
+        style={{
+          minHeight: '100vh',
+          background: '#1B2229',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          textAlign: 'center',
+          padding: '24px',
+        }}
+      >
         <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
-          Positions not yet available
-        </h2>
+        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>Positions not yet available</h2>
         <p style={{ color: '#A9B6C1', marginTop: '12px', maxWidth: '400px', lineHeight: 1.6 }}>
           Matched positions are only available once your diagnostic has been approved.
         </p>
-        <a href={`/results/${id}`} style={{
-          marginTop: '32px',
-          background: 'rgba(255,255,255,0.06)',
-          border: '1px solid rgba(255,255,255,0.1)',
-          color: '#F4F6F8',
-          padding: '12px 28px',
-          borderRadius: '9999px',
-          fontWeight: 600,
-          textDecoration: 'none',
-          fontSize: '15px',
-        }}>
+        <a
+          href={`/results/${id}`}
+          style={{
+            marginTop: '32px',
+            background: 'rgba(255,255,255,0.06)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            color: '#F4F6F8',
+            padding: '12px 28px',
+            borderRadius: '9999px',
+            fontWeight: 600,
+            textDecoration: 'none',
+            fontSize: '15px',
+          }}
+        >
           ← Back to results
         </a>
       </div>
@@ -85,11 +86,5 @@ export default async function MatchesPage(props: {
 
   const studentName = diagnostic.students?.name ?? 'Student'
 
-  return (
-    <MatchesClient
-      id={id}
-      studentName={studentName}
-      matches={matches}
-    />
-  )
+  return <MatchesClient id={id} studentName={studentName} matches={matches} />
 }

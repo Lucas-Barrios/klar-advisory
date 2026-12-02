@@ -55,12 +55,7 @@ export type Diagnostic = {
 }
 
 function studentDisplayName(diagnostic: Diagnostic): string {
-  return (
-    diagnostic.students?.name
-    ?? diagnostic.students?.full_name
-    ?? diagnostic.student?.name
-    ?? 'Student'
-  )
+  return diagnostic.students?.name ?? diagnostic.students?.full_name ?? diagnostic.student?.name ?? 'Student'
 }
 
 function scoreColor(score: number): string {
@@ -87,7 +82,14 @@ function scoreLabel(score: number, r: ResultsCopy): { label: string; sub: string
   return { label: r.tierHigh, sub: r.tierHighSub }
 }
 
-const DIMENSION_KEYS: (keyof DimensionScores)[] = ['language', 'education', 'pathway_fit', 'timeline', 'financial', 'documentation']
+const DIMENSION_KEYS: (keyof DimensionScores)[] = [
+  'language',
+  'education',
+  'pathway_fit',
+  'timeline',
+  'financial',
+  'documentation',
+]
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 type TranslatedReport = Pick<Diagnostic, 'summary' | 'next_step_message' | 'roadmap' | 'recommendations'> & {
@@ -131,43 +133,46 @@ export default function ResultsContent({
 
   if (notFound || !diagnostic) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: '#1B2229',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-        textAlign: 'center',
-        padding: '24px'
-      }}>
+      <div
+        style={{
+          minHeight: '100vh',
+          background: '#1B2229',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          textAlign: 'center',
+          padding: '24px',
+        }}
+      >
         <div style={{ marginBottom: '16px' }}>
           <Rocket size={48} color="#8E9BA7" />
         </div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
-          {r.notFoundTitle}
-        </h2>
-        <p style={{
-          color: '#A9B6C1',
-          marginTop: '12px',
-          marginBottom: '8px',
-          maxWidth: '360px',
-          lineHeight: 1.6
-        }}>
+        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>{r.notFoundTitle}</h2>
+        <p
+          style={{
+            color: '#A9B6C1',
+            marginTop: '12px',
+            marginBottom: '8px',
+            maxWidth: '360px',
+            lineHeight: 1.6,
+          }}
+        >
           {r.notFoundBody}
         </p>
-        <p style={{ color: '#8E9BA7', fontSize: '12px', marginBottom: '32px', fontFamily: 'monospace' }}>
-          ID: {id}
-        </p>
-        <a href="/diagnostic" style={{
-          background: 'var(--accent)',
-          color: '#0D2440',
-          padding: '12px 28px',
-          borderRadius: 4,
-          fontWeight: 600,
-          textDecoration: 'none',
-          fontSize: '15px'
-        }}>
+        <p style={{ color: '#8E9BA7', fontSize: '12px', marginBottom: '32px', fontFamily: 'monospace' }}>ID: {id}</p>
+        <a
+          href="/diagnostic"
+          style={{
+            background: 'var(--accent)',
+            color: '#0D2440',
+            padding: '12px 28px',
+            borderRadius: 4,
+            fontWeight: 600,
+            textDecoration: 'none',
+            fontSize: '15px',
+          }}
+        >
           {r.startNew}
         </a>
       </div>
@@ -176,10 +181,7 @@ export default function ResultsContent({
 
   if (diagnostic.status === 'pending') {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#1B2229' }}
-      >
+      <div className="min-h-screen flex items-center justify-center px-4" style={{ background: '#1B2229' }}>
         <div className="text-center" style={{ maxWidth: '420px' }}>
           <div
             className="mx-auto mb-6 flex items-center justify-center"
@@ -206,10 +208,7 @@ export default function ResultsContent({
             {r.pendingTitle}
           </h1>
 
-          <p
-            className="mt-4 leading-relaxed"
-            style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}
-          >
+          <p className="mt-4 leading-relaxed" style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}>
             {r.pendingBody}
           </p>
 
@@ -242,10 +241,7 @@ export default function ResultsContent({
 
   if (diagnostic.status === 'rejected') {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#1B2229' }}
-      >
+      <div className="min-h-screen flex items-center justify-center px-4" style={{ background: '#1B2229' }}>
         <div className="text-center" style={{ maxWidth: '420px' }}>
           <div
             className="mx-auto mb-6 flex items-center justify-center"
@@ -272,10 +268,7 @@ export default function ResultsContent({
             Results not available
           </h1>
 
-          <p
-            className="mt-4 leading-relaxed"
-            style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}
-          >
+          <p className="mt-4 leading-relaxed" style={{ color: '#A9B6C1', fontSize: '0.9375rem', maxWidth: '420px' }}>
             This diagnostic was reviewed and cannot be released as a completed report.
           </p>
 
@@ -310,142 +303,140 @@ export default function ResultsContent({
   return (
     <div style={{ background: '#1B2229', minHeight: '100vh' }}>
       <div className="max-w-3xl mx-auto px-4 py-16">
-
         {/* Section 1 — Hero score */}
-        <div style={{
-          background: 'radial-gradient(circle at 50% 0%, rgba(255,194,14,0.07) 0%, transparent 55%)',
-          padding: '40px 0',
-        }}>
-        <div className="text-center animate-fade-up" style={{ paddingBottom: '64px' }}>
-          <p className="animate-fade-up" style={{ color: '#A9B6C1', fontSize: '1.125rem' }}>
-            {r.greeting} {displayName.split(' ')[0]}.
-          </p>
+        <div
+          style={{
+            background: 'radial-gradient(circle at 50% 0%, rgba(255,194,14,0.07) 0%, transparent 55%)',
+            padding: '40px 0',
+          }}
+        >
+          <div className="text-center animate-fade-up" style={{ paddingBottom: '64px' }}>
+            <p className="animate-fade-up" style={{ color: '#A9B6C1', fontSize: '1.125rem' }}>
+              {r.greeting} {displayName.split(' ')[0]}.
+            </p>
 
-          <div className="flex justify-center mt-8 animate-fade-up delay-1">
-            <svg width="180" height="180" viewBox="0 0 120 120">
-              <defs>
-                <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FFC20E" />
-                  <stop offset="100%" stopColor="#FFC20E" />
-                </linearGradient>
-              </defs>
-              <circle cx="60" cy="60" r="54" fill="none" stroke="#232D36" strokeWidth="8" />
-              <circle
-                cx="60"
-                cy="60"
-                r="54"
-                fill="none"
-                stroke="url(#scoreGradient)"
-                strokeWidth="8"
-                strokeLinecap="round"
-                strokeDasharray={`${circumference}`}
-                strokeDashoffset={`${dashOffset}`}
-                style={{ transform: 'rotate(-90deg)', transformOrigin: '60px 60px' }}
-              />
-              <text
-                x="60"
-                y="56"
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fill="#F4F6F8"
-                fontSize="22"
-                fontWeight="700"
-                fontFamily="system-ui"
-              >
-                {score}
-              </text>
-              <text
-                x="60"
-                y="74"
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fill="#A9B6C1"
-                fontSize="11"
-                fontFamily="system-ui"
-              >
-                /100
-              </text>
-            </svg>
-          </div>
-
-          <div className="mt-4 animate-fade-up delay-2">
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}>
-              <ScoreTierIcon score={score} />
+            <div className="flex justify-center mt-8 animate-fade-up delay-1">
+              <svg width="180" height="180" viewBox="0 0 120 120">
+                <defs>
+                  <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#FFC20E" />
+                    <stop offset="100%" stopColor="#FFC20E" />
+                  </linearGradient>
+                </defs>
+                <circle cx="60" cy="60" r="54" fill="none" stroke="#232D36" strokeWidth="8" />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="54"
+                  fill="none"
+                  stroke="url(#scoreGradient)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={`${circumference}`}
+                  strokeDashoffset={`${dashOffset}`}
+                  style={{ transform: 'rotate(-90deg)', transformOrigin: '60px 60px' }}
+                />
+                <text
+                  x="60"
+                  y="56"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill="#F4F6F8"
+                  fontSize="22"
+                  fontWeight="700"
+                  fontFamily="system-ui"
+                >
+                  {score}
+                </text>
+                <text
+                  x="60"
+                  y="74"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill="#A9B6C1"
+                  fontSize="11"
+                  fontFamily="system-ui"
+                >
+                  /100
+                </text>
+              </svg>
             </div>
-            <p className="font-bold text-2xl mt-2" style={{ color, letterSpacing: '-0.02em' }}>
-              {label}
-            </p>
-            <p className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
-              {sub}
-            </p>
-          </div>
 
-          {report.summary && (
-            <p
-              className="mx-auto mt-6 leading-relaxed animate-fade-up delay-3"
-              style={{ color: '#A9B6C1', fontSize: '1.0625rem', maxWidth: '560px' }}
-            >
-              {report.summary}
-            </p>
-          )}
-          {(translation || translating) && (
-            <p className="mx-auto mt-3" style={{ color: '#8E9BA7', fontSize: '0.8125rem', maxWidth: '560px' }}>
-              {translation ? r.translatedNote : r.translating}
-            </p>
-          )}
+            <div className="mt-4 animate-fade-up delay-2">
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}>
+                <ScoreTierIcon score={score} />
+              </div>
+              <p className="font-bold text-2xl mt-2" style={{ color, letterSpacing: '-0.02em' }}>
+                {label}
+              </p>
+              <p className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
+                {sub}
+              </p>
+            </div>
 
-          <div
-            className="animate-fade-up delay-3"
-            style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '20px' }}
-          >
-            <a
-              href={`/tracker/${id}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                background: 'var(--accent)',
-                color: '#0D2440',
-                padding: '12px 28px',
-                borderRadius: 4,
-                fontWeight: 600,
-                textDecoration: 'none',
-                fontSize: '14px',
-              }}
+            {report.summary && (
+              <p
+                className="mx-auto mt-6 leading-relaxed animate-fade-up delay-3"
+                style={{ color: '#A9B6C1', fontSize: '1.0625rem', maxWidth: '560px' }}
+              >
+                {report.summary}
+              </p>
+            )}
+            {(translation || translating) && (
+              <p className="mx-auto mt-3" style={{ color: '#8E9BA7', fontSize: '0.8125rem', maxWidth: '560px' }}>
+                {translation ? r.translatedNote : r.translating}
+              </p>
+            )}
+
+            <div
+              className="animate-fade-up delay-3"
+              style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '20px' }}
             >
-              <ClipboardList size={18} /> Open my tracker →
-            </a>
-            {diagnostic.students?.pathway === 'ausbildung' && (
               <a
-                href={`/matches/${id}`}
+                href={`/tracker/${id}`}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  background: 'rgba(245,158,87,0.12)',
-                  border: '1px solid rgba(245,158,87,0.35)',
-                  color: '#F59E57',
+                  background: 'var(--accent)',
+                  color: '#0D2440',
                   padding: '12px 28px',
-                  borderRadius: '9999px',
+                  borderRadius: 4,
                   fontWeight: 600,
                   textDecoration: 'none',
                   fontSize: '14px',
                 }}
               >
-                <Target size={18} /> View matched positions →
+                <ClipboardList size={18} /> Open my tracker →
               </a>
+              {diagnostic.students?.pathway === 'ausbildung' && (
+                <a
+                  href={`/matches/${id}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    background: 'rgba(245,158,87,0.12)',
+                    border: '1px solid rgba(245,158,87,0.35)',
+                    color: '#F59E57',
+                    padding: '12px 28px',
+                    borderRadius: '9999px',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    fontSize: '14px',
+                  }}
+                >
+                  <Target size={18} /> View matched positions →
+                </a>
+              )}
+            </div>
+
+            {diagnostic.students?.pathway === 'ausbildung' && (
+              <PoolConsentCard diagnosticId={id} initialConsent={diagnostic.employer_sharing_consent ?? false} />
             )}
+
+            <DocumentFactoryClient diagnosticId={id} />
           </div>
-
-          {diagnostic.students?.pathway === 'ausbildung' && (
-            <PoolConsentCard
-              diagnosticId={id}
-              initialConsent={diagnostic.employer_sharing_consent ?? false}
-            />
-          )}
-
-          <DocumentFactoryClient diagnosticId={id} />
-        </div>
         </div>
 
         {/* Section 2 — Dimension scores */}
@@ -464,7 +455,7 @@ export default function ResultsContent({
                 const val = dims[key] ?? 0
                 const c = scoreColor(val)
                 const delayClass = `delay-${index + 1}` as
-                  | 'delay-1' | 'delay-2' | 'delay-3' | 'delay-4' | 'delay-5' | 'delay-6'
+                  'delay-1' | 'delay-2' | 'delay-3' | 'delay-4' | 'delay-5' | 'delay-6'
                 return (
                   <div
                     key={key}
@@ -475,19 +466,13 @@ export default function ResultsContent({
                       borderRadius: '0 12px 12px 0',
                     }}
                   >
-                    <div
-                      className="font-bold mt-2"
-                      style={{ fontSize: '1.875rem', color: c }}
-                    >
+                    <div className="font-bold mt-2" style={{ fontSize: '1.875rem', color: c }}>
                       {val}
                     </div>
                     <div className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
                       {dimLabel}
                     </div>
-                    <div
-                      className="rounded-full overflow-hidden mt-3"
-                      style={{ height: '6px', background: '#232D36' }}
-                    >
+                    <div className="rounded-full overflow-hidden mt-3" style={{ height: '6px', background: '#232D36' }}>
                       <div
                         style={
                           {
@@ -566,26 +551,16 @@ export default function ResultsContent({
                     >
                       Month {step.month}
                     </div>
-                    <h3
-                      className="font-semibold"
-                      style={{ color: '#F4F6F8', fontSize: '1.0625rem' }}
-                    >
+                    <h3 className="font-semibold" style={{ color: '#F4F6F8', fontSize: '1.0625rem' }}>
                       {step.title}
                     </h3>
-                    <p
-                      className="mt-2 leading-relaxed"
-                      style={{ color: '#A9B6C1', fontSize: '0.9375rem' }}
-                    >
+                    <p className="mt-2 leading-relaxed" style={{ color: '#A9B6C1', fontSize: '0.9375rem' }}>
                       {step.description}
                     </p>
                     {step.action_items && step.action_items.length > 0 && (
                       <ul className="mt-3 space-y-1">
                         {step.action_items.map((item, j) => (
-                          <li
-                            key={j}
-                            className="flex gap-2 text-sm"
-                            style={{ color: '#A9B6C1' }}
-                          >
+                          <li key={j} className="flex gap-2 text-sm" style={{ color: '#A9B6C1' }}>
                             <span
                               style={{
                                 width: '6px',
@@ -648,10 +623,7 @@ export default function ResultsContent({
                   <h3 className="font-semibold" style={{ color: '#F4F6F8', fontSize: '1rem' }}>
                     {rec.name}
                   </h3>
-                  <p
-                    className="mt-2 leading-relaxed flex-1"
-                    style={{ color: '#A9B6C1', fontSize: '0.875rem' }}
-                  >
+                  <p className="mt-2 leading-relaxed flex-1" style={{ color: '#A9B6C1', fontSize: '0.875rem' }}>
                     {rec.description}
                   </p>
                   {rec.url && (
@@ -672,14 +644,8 @@ export default function ResultsContent({
         )}
 
         {/* Section 5 — CTA */}
-        <div
-          className="text-center animate-fade-up"
-          style={{ paddingTop: '48px', paddingBottom: '48px' }}
-        >
-          <h2
-            className="font-bold"
-            style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
-          >
+        <div className="text-center animate-fade-up" style={{ paddingTop: '48px', paddingBottom: '48px' }}>
+          <h2 className="font-bold" style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}>
             {r.ctaTitle}
           </h2>
           <p className="mt-2 mb-6" style={{ color: '#A9B6C1' }}>
@@ -701,17 +667,11 @@ export default function ResultsContent({
             >
               {r.bookBtn}
             </a>
-            <DownloadPdfButton
-              studentName={displayName}
-              diagnostic={diagnostic}
-            />
+            <DownloadPdfButton studentName={displayName} diagnostic={diagnostic} />
           </div>
         </div>
 
-        <p
-          className="text-xs text-center mt-8 pb-8"
-          style={{ color: '#8E9BA7' }}
-        >
+        <p className="text-xs text-center mt-8 pb-8" style={{ color: '#8E9BA7' }}>
           {r.disclaimer}
         </p>
       </div>

@@ -11,6 +11,7 @@ The router must NOT return 500 for a DiagnosticAIError. That would mean the
 except-chain fell through to the generic handler, which means the typed error
 isn't being caught — a silent protocol breach.
 """
+
 import json
 import unittest
 from types import SimpleNamespace
@@ -21,6 +22,7 @@ from fastapi.testclient import TestClient
 
 def _make_refusal_client(text: str):
     """Return a FakeAnthropicClient whose single response is `text`."""
+
     class FakeMessages:
         def create(self, **kwargs):
             return SimpleNamespace(
@@ -36,6 +38,7 @@ def _make_refusal_client(text: str):
 
 def _make_supabase_stub(student_id="fake-student-id"):
     """Minimal Supabase stub that satisfies the router's inserts."""
+
     class FakeQuery:
         def __init__(self):
             self._val = None
@@ -104,9 +107,7 @@ class RefusalBehaviorHTTPTests(unittest.TestCase):
 
     def test_plain_text_refusal_returns_502(self):
         """A plain-English refusal from the AI must produce HTTP 502, not 500."""
-        response = self._post_with_fake_ai(
-            "I'm sorry, I cannot assist with that request."
-        )
+        response = self._post_with_fake_ai("I'm sorry, I cannot assist with that request.")
         self.assertEqual(
             response.status_code,
             502,
@@ -125,19 +126,21 @@ class RefusalBehaviorHTTPTests(unittest.TestCase):
 
     def test_valid_ai_response_returns_200(self):
         """Sanity check: a structurally valid AI response must return 200."""
-        valid_body = json.dumps({
-            "overall_score": 62,
-            "language_score": 55,
-            "education_score": 65,
-            "pathway_fit_score": 60,
-            "timeline_score": 60,
-            "financial_score": 50,
-            "documentation_score": 55,
-            "summary": "Good candidate.",
-            "next_step_message": "Hi Refusal Test, book a consultation.",
-            "roadmap": [{"month": 1, "title": "Start", "description": "Begin German", "action_items": []}],
-            "recommendations": [{"name": "DAAD", "type": "organization", "description": "Funding", "url": None}],
-        })
+        valid_body = json.dumps(
+            {
+                "overall_score": 62,
+                "language_score": 55,
+                "education_score": 65,
+                "pathway_fit_score": 60,
+                "timeline_score": 60,
+                "financial_score": 50,
+                "documentation_score": 55,
+                "summary": "Good candidate.",
+                "next_step_message": "Hi Refusal Test, book a consultation.",
+                "roadmap": [{"month": 1, "title": "Start", "description": "Begin German", "action_items": []}],
+                "recommendations": [{"name": "DAAD", "type": "organization", "description": "Funding", "url": None}],
+            }
+        )
         response = self._post_with_fake_ai(valid_body)
         self.assertEqual(
             response.status_code,

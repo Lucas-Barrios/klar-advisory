@@ -35,6 +35,7 @@ class MatchingAIError(RuntimeError):
         super().__init__(message)
         self.error_type = error_type
 
+
 MATCH_PROMPT = """You are Klar's Ausbildung Position Matcher.
 
 You receive a student profile and a list of real, currently open German apprenticeship
@@ -112,13 +113,7 @@ def match_positions(
     persist_usage_event(supabase, sector_usage)
     sector = sector_response.content[0].text.strip().lower()
 
-    candidates = (
-        supabase.table("ausbildung_positions")
-        .select("*")
-        .eq("sector_keyword", sector)
-        .limit(15)
-        .execute()
-    )
+    candidates = supabase.table("ausbildung_positions").select("*").eq("sector_keyword", sector).limit(15).execute()
 
     if not candidates.data:
         return {

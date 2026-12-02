@@ -37,9 +37,7 @@ def trigger_regulatory_check():
 def list_pending_changes():
     supabase = get_supabase()
     with supabase_guard("fetching pending regulatory changes"):
-        result = supabase.table("regulatory_changes").select("*").eq(
-            "review_status", "pending"
-        ).order("detected_at", desc=True).execute()
+        result = supabase.table("regulatory_changes").select("*").eq("review_status", "pending").order("detected_at", desc=True).execute()
     return result.data
 
 
@@ -53,9 +51,7 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
     now = datetime.now(timezone.utc).isoformat()
 
     with supabase_guard("fetching regulatory change for review"):
-        result = supabase.table("regulatory_changes").select("*").eq(
-            "id", change_id
-        ).single().execute()
+        result = supabase.table("regulatory_changes").select("*").eq("id", change_id).single().execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="Regulatory change not found")
 
@@ -63,20 +59,24 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
 
     if body.action == "reject":
         with supabase_guard("rejecting regulatory change"):
-            supabase.table("regulatory_changes").update({
-                "review_status": "rejected",
-                "reviewed_by": "admin",
-                "reviewed_at": now,
-            }).eq("id", change_id).execute()
+            supabase.table("regulatory_changes").update(
+                {
+                    "review_status": "rejected",
+                    "reviewed_by": "admin",
+                    "reviewed_at": now,
+                }
+            ).eq("id", change_id).execute()
         return {"status": "ok", "action": "rejected"}
 
     # approve
     with supabase_guard("approving regulatory change"):
-        supabase.table("regulatory_changes").update({
-            "review_status": "approved",
-            "reviewed_by": "admin",
-            "reviewed_at": now,
-        }).eq("id", change_id).execute()
+        supabase.table("regulatory_changes").update(
+            {
+                "review_status": "approved",
+                "reviewed_by": "admin",
+                "reviewed_at": now,
+            }
+        ).eq("id", change_id).execute()
 
     pathway_tag = change.get("pathway_tag")
     summary = change.get("summary", "")
@@ -84,9 +84,9 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
     # Query diagnostics whose student pathway matches the change's pathway_tag.
     # students!inner forces an inner join so rows without a linked student are excluded.
     with supabase_guard("fetching diagnostics matching pathway for regulatory alert"):
-        diag_result = supabase.table("diagnostics").select(
-            "id, students!inner(email, name, pathway)"
-        ).eq("students.pathway", pathway_tag).execute()
+        diag_result = (
+            supabase.table("diagnostics").select("id, students!inner(email, name, pathway)").eq("students.pathway", pathway_tag).execute()
+        )
     diagnostics = diag_result.data or []
 
     resend_key = os.getenv("RESEND_API_KEY")
@@ -145,12 +145,14 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
             continue
 
         try:
-            supabase.table("alerts_sent").insert({
-                "change_id": change_id,
-                "diagnostic_id": diagnostic_id,
-                "sent_at": now,
-                "request_id": req_id,
-            }).execute()
+            supabase.table("alerts_sent").insert(
+                {
+                    "change_id": change_id,
+                    "diagnostic_id": diagnostic_id,
+                    "sent_at": now,
+                    "request_id": req_id,
+                }
+            ).execute()
             alerts_sent += 1
         except Exception as exc:
             logger.warning(

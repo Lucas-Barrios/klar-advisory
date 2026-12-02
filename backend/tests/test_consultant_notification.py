@@ -38,10 +38,16 @@ def run(monkeypatch, env):
     for k, v in env.items():
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(diag.httpx, "AsyncClient", FakeClient)
-    asyncio.run(diag.notify_review_pending(
-        "d1", "Ana Lopez", "ana@example.com", "ausbildung", "rid",
-        {"country": "Brazil", "german_level": "B1", "overall_score": 63, "preferred_language": "pt"},
-    ))
+    asyncio.run(
+        diag.notify_review_pending(
+            "d1",
+            "Ana Lopez",
+            "ana@example.com",
+            "ausbildung",
+            "rid",
+            {"country": "Brazil", "german_level": "B1", "overall_score": 63, "preferred_language": "pt"},
+        )
+    )
     return FakeClient.calls
 
 
@@ -70,8 +76,6 @@ def test_consultant_address_is_configurable(monkeypatch):
 
 
 def test_review_email_escapes_and_handles_missing_fields():
-    msg = consultant_review_email(
-        diagnostic_id="d1", first_name="<b>x</b>", details={}, review_url="https://k/admin"
-    )
+    msg = consultant_review_email(diagnostic_id="d1", first_name="<b>x</b>", details={}, review_url="https://k/admin")
     assert "<b>x</b>" not in msg.html and "&lt;b&gt;" in msg.html
     assert "Draft score" in msg.text

@@ -21,6 +21,7 @@ Usage:
     # Insert into Supabase and print verbose per-row output
     python scripts/seed_eval_examples.py --insert-db --verbose
 """
+
 import argparse
 import json
 import os
@@ -557,14 +558,13 @@ def _get_or_create_dataset(supabase) -> str:
         return rows[0]["id"]
 
     from services.evaluation import create_evaluation_dataset
+
     row = create_evaluation_dataset(supabase, DATASET_PAYLOAD)
     return row["id"]
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Seed evaluation examples for Klar UC-01 diagnostic prompt testing."
-    )
+    parser = argparse.ArgumentParser(description="Seed evaluation examples for Klar UC-01 diagnostic prompt testing.")
     parser.add_argument("--output", metavar="FILE", help="Write JSONL to this file instead of stdout.")
     parser.add_argument("--insert-db", action="store_true", help="Insert into Supabase via add_evaluation_example().")
     parser.add_argument("--verbose", action="store_true", help="Print per-row output when inserting.")
@@ -588,8 +588,7 @@ def main() -> None:
                 inserted += 1
                 if args.verbose:
                     print(
-                        f"  [{i:02d}] OK  id={row.get('id')} pathway={ex.get('expected_pathway')} "
-                        f"german={ex.get('expected_german_level')}"
+                        f"  [{i:02d}] OK  id={row.get('id')} pathway={ex.get('expected_pathway')} german={ex.get('expected_german_level')}"
                     )
             except Exception as e:
                 failed += 1

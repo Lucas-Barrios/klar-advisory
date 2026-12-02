@@ -18,7 +18,7 @@ export default function LevelIndicator({ icon: Icon, filled, total }: LevelIndic
               width: '14px',
               height: '4px',
               borderRadius: '2px',
-              background: i < filled ? 'var(--accent)' : 'var(--bg3)'
+              background: i < filled ? 'var(--accent)' : 'var(--bg3)',
             }}
           />
         ))}

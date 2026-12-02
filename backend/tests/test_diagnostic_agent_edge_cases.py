@@ -15,6 +15,7 @@ Edge cases covered:
   - financial_situation at exactly max_length (1000 chars)
   - Deliberately malformed AI response triggers ITEM 3 schema gate
 """
+
 import json
 import unittest
 from types import SimpleNamespace
@@ -25,6 +26,7 @@ from agents.germany_diagnostic import DiagnosticAIError, run_diagnostic
 # ---------------------------------------------------------------------------
 # Fake Anthropic client
 # ---------------------------------------------------------------------------
+
 
 def _fake_response(body: dict) -> SimpleNamespace:
     return SimpleNamespace(
@@ -93,6 +95,7 @@ def _base_profile(**overrides) -> dict:
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
+
 
 class WhitespaceFieldTests(unittest.TestCase):
     """Optional free-text fields containing only whitespace must not crash the agent."""

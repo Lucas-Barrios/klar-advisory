@@ -7,6 +7,7 @@ Scenarios covered:
 - one Resend call fails, second succeeds → both attempted, only 1 alerts_sent row, no crash
 - unauthenticated request → 401 (no token) / 403 (wrong token)
 """
+
 import os
 import unittest
 from types import SimpleNamespace
@@ -16,6 +17,7 @@ from unittest.mock import MagicMock, patch
 # ---------------------------------------------------------------------------
 # Fake Supabase infrastructure
 # ---------------------------------------------------------------------------
+
 
 class _FakeQuery:
     """Chainable stub that records inserts/updates and returns configured data."""
@@ -85,6 +87,7 @@ class _FakeSupabase:
 # Shared helpers
 # ---------------------------------------------------------------------------
 
+
 def _change(pathway_tag="student_visa"):
     return {
         "id": "change-1",
@@ -118,6 +121,7 @@ def _fail_resend_resp():
 # 1. Approve with 0 matching diagnostics
 # ---------------------------------------------------------------------------
 
+
 class TestApproveZeroDiagnostics(unittest.TestCase):
     """Approve with 0 matching diagnostics → change approved, 0 alerts_sent rows, no crash."""
 
@@ -148,6 +152,7 @@ class TestApproveZeroDiagnostics(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # 2. Approve with 2 matching diagnostics
 # ---------------------------------------------------------------------------
+
 
 class TestApproveTwoDiagnostics(unittest.TestCase):
     """Approve with 2 matching diagnostics → 2 emails attempted, 2 alerts_sent rows."""
@@ -204,6 +209,7 @@ class TestApproveTwoDiagnostics(unittest.TestCase):
 # 3. Reject
 # ---------------------------------------------------------------------------
 
+
 class TestReject(unittest.TestCase):
     """Reject → review_status='rejected', 0 emails, 0 alerts_sent rows."""
 
@@ -234,6 +240,7 @@ class TestReject(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # 4. One Resend call fails, second succeeds
 # ---------------------------------------------------------------------------
+
 
 class TestPartialResendFailure(unittest.TestCase):
     """One Resend call fails, second succeeds → both attempted, only 1 logged, no crash."""
@@ -297,6 +304,7 @@ class TestPartialResendFailure(unittest.TestCase):
 # 5. Unauthenticated requests
 # ---------------------------------------------------------------------------
 
+
 class TestUnauthenticated(unittest.TestCase):
     """Missing or wrong token must match the 401/403 admin.py already returns."""
 
@@ -305,6 +313,7 @@ class TestUnauthenticated(unittest.TestCase):
         self.env_patch.start()
         from fastapi.testclient import TestClient
         from main import app
+
         self.client = TestClient(app)
 
     def tearDown(self):
@@ -341,6 +350,7 @@ class TestUnauthenticated(unittest.TestCase):
 # 6. POST /regulatory/check-now
 # ---------------------------------------------------------------------------
 
+
 class TestCheckNow(unittest.TestCase):
     """POST /admin/regulatory/check-now endpoint."""
 
@@ -349,6 +359,7 @@ class TestCheckNow(unittest.TestCase):
         self.env_patch.start()
         from fastapi.testclient import TestClient
         from main import app
+
         self.client = TestClient(app)
 
     def tearDown(self):

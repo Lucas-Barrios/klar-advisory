@@ -18,8 +18,14 @@ import { getErrorMessage } from '@/lib/errors'
 import { storeProgressToken } from '@/lib/progressToken'
 import { countryList } from '@/lib/countries'
 import {
-  fetchPrecheck, fetchTrades, germanIndex, joinWaitlist,
-  type GermanLevel, type Precheck, type Trade, type TradeCluster,
+  fetchPrecheck,
+  fetchTrades,
+  germanIndex,
+  joinWaitlist,
+  type GermanLevel,
+  type Precheck,
+  type Trade,
+  type TradeCluster,
 } from '@/lib/intake'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
@@ -50,8 +56,22 @@ type Answers = {
 }
 
 type StepId =
-  | 'goal' | 'about' | 'cert' | 'german' | 'certified' | 'trade' | 'start' | 'verdict'
-  | 'course' | 'licence' | 'region' | 'passport' | 'money' | 'education' | 'experience' | 'contact'
+  | 'goal'
+  | 'about'
+  | 'cert'
+  | 'german'
+  | 'certified'
+  | 'trade'
+  | 'start'
+  | 'verdict'
+  | 'course'
+  | 'licence'
+  | 'region'
+  | 'passport'
+  | 'money'
+  | 'education'
+  | 'experience'
+  | 'contact'
 
 type View = 'steps' | 'unsure' | 'exit' | 'too_young' | 'submitting'
 
@@ -110,8 +130,7 @@ export default function DiagnosticPage() {
     if (view === 'steps') headingRef.current?.focus()
   }, [step, view])
 
-  const set = <K extends keyof Answers>(key: K, value: Answers[K]) =>
-    setAnswers((prev) => ({ ...prev, [key]: value }))
+  const set = <K extends keyof Answers>(key: K, value: Answers[K]) => setAnswers((prev) => ({ ...prev, [key]: value }))
 
   const next = useCallback(() => {
     setTouched(false)
@@ -133,7 +152,7 @@ export default function DiagnosticPage() {
       age: current.age ? Number(current.age) : null,
       has_school_leaving_certificate: current.cert ?? null,
       german_level: current.german ?? 'none',
-      german_certified: current.german === 'none' ? null : current.certified ?? null,
+      german_certified: current.german === 'none' ? null : (current.certified ?? null),
       target_occupation: trade?.slug ?? null,
     })
     setChecking(false)
@@ -168,8 +187,9 @@ export default function DiagnosticPage() {
     setView('submitting')
     setError('')
     const country = countries.find((co) => co.code === answers.countryCode)
-    const cluster: TradeCluster | null = selectedTrade?.trade_cluster
-      ?? (answers.trade?.startsWith('cluster:') ? (answers.trade.slice(8) as TradeCluster) : null)
+    const cluster: TradeCluster | null =
+      selectedTrade?.trade_cluster ??
+      (answers.trade?.startsWith('cluster:') ? (answers.trade.slice(8) as TradeCluster) : null)
     const payload = {
       name: answers.name.trim(),
       email: answers.email!.trim(),
@@ -192,9 +212,9 @@ export default function DiagnosticPage() {
       german_course_enrolled: answers.course ?? null,
       intake_version: 'v2',
       target_occupation: selectedTrade?.slug ?? null,
-      german_certified: answers.german === 'none' ? null : answers.certified ?? null,
+      german_certified: answers.german === 'none' ? null : (answers.certified ?? null),
       region_flexibility: answers.region ?? null,
-      driving_licence: selectedTrade?.needs_driving_licence ? answers.licence ?? null : null,
+      driving_licence: selectedTrade?.needs_driving_licence ? (answers.licence ?? null) : null,
       passport_valid: answers.passport ?? null,
       preferred_language: lang,
     }
@@ -221,11 +241,13 @@ export default function DiagnosticPage() {
     return (
       <Shell stage={2} labels={[c.stageCheck, c.stageDetails, c.stageSend]}>
         <div className="k-dark rounded-xl p-8" aria-live="polite">
-          <StagedProgress stages={[
-            { label: c.loading1, durationMs: 3000 },
-            { label: c.loading2, durationMs: 9000 },
-            { label: c.loading3, durationMs: 0 },
-          ]} />
+          <StagedProgress
+            stages={[
+              { label: c.loading1, durationMs: 3000 },
+              { label: c.loading2, durationMs: 9000 },
+              { label: c.loading3, durationMs: 0 },
+            ]}
+          />
         </div>
       </Shell>
     )
@@ -236,7 +258,9 @@ export default function DiagnosticPage() {
       <Shell stage={0} labels={[c.stageCheck, c.stageDetails, c.stageSend]}>
         <Heading>{c.verdict_too_young}</Heading>
         <p className="m-0 mb-8 max-w-[36em] text-[19px]">{c.verdict_too_youngBody}</p>
-        <Link className="k-btn k-btn-secondary" href="/">{c.homeLink}</Link>
+        <Link className="k-btn k-btn-secondary" href="/">
+          {c.homeLink}
+        </Link>
       </Shell>
     )
   }
@@ -249,7 +273,10 @@ export default function DiagnosticPage() {
           lang={lang}
           pathway={answers.goal ?? 'other'}
           countryCode={answers.countryCode}
-          onBack={() => { set('goal', undefined); setView('steps') }}
+          onBack={() => {
+            set('goal', undefined)
+            setView('steps')
+          }}
         />
       </Shell>
     )
@@ -260,15 +287,31 @@ export default function DiagnosticPage() {
       <Shell stage={0} labels={[c.stageCheck, c.stageDetails, c.stageSend]}>
         <Heading>{c.unsureTitle}</Heading>
         <ul className="m-0 mb-8 grid max-w-[36em] gap-2 pl-5 text-[19px]">
-          <li>{c.unsure1}</li><li>{c.unsure2}</li><li>{c.unsure3}</li><li>{c.unsure4}</li>
+          <li>{c.unsure1}</li>
+          <li>{c.unsure2}</li>
+          <li>{c.unsure3}</li>
+          <li>{c.unsure4}</li>
         </ul>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className="k-btn k-btn-primary"
-            onClick={() => { set('goal', 'ausbildung'); setView('steps'); next() }}>
+          <button
+            type="button"
+            className="k-btn k-btn-primary"
+            onClick={() => {
+              set('goal', 'ausbildung')
+              setView('steps')
+              next()
+            }}
+          >
             {c.unsureYes}
           </button>
-          <button type="button" className="k-btn k-btn-secondary"
-            onClick={() => { set('goal', 'unsure'); setView('exit') }}>
+          <button
+            type="button"
+            className="k-btn k-btn-secondary"
+            onClick={() => {
+              set('goal', 'unsure')
+              setView('exit')
+            }}
+          >
             {c.unsureNo}
           </button>
         </div>
@@ -279,12 +322,19 @@ export default function DiagnosticPage() {
   // ---------------------------------------------------------------- steps
   const position = steps.indexOf(step) + 1
   const level = (l: GermanLevel) => c[`level_${l}` as const]
-  const yesNo = (key: 'cert' | 'certified' | 'course' | 'licence' | 'passport', yesLabel = c.yes, noLabel = c.notYet) => (
+  const yesNo = (
+    key: 'cert' | 'certified' | 'course' | 'licence' | 'passport',
+    yesLabel = c.yes,
+    noLabel = c.notYet,
+  ) => (
     <Options
       labelledBy="q-title"
       value={answers[key] === undefined ? undefined : String(answers[key])}
       onSelect={(v) => choose(key, v === 'true')}
-      options={[{ value: 'true', label: yesLabel }, { value: 'false', label: noLabel }]}
+      options={[
+        { value: 'true', label: yesLabel },
+        { value: 'false', label: noLabel },
+      ]}
     />
   )
 
@@ -296,14 +346,20 @@ export default function DiagnosticPage() {
 
   switch (step) {
     case 'goal':
-      title = c.goalQ; hint = c.goalHint
+      title = c.goalQ
+      hint = c.goalHint
       body = (
-        <Options labelledBy="q-title" value={answers.goal} onSelect={(v) => choose('goal', v as Goal)} options={[
-          { value: 'ausbildung', label: c.goalYes, description: c.goalYesDesc },
-          { value: 'university', label: c.goalUni },
-          { value: 'work_visa', label: c.goalWork },
-          { value: 'unsure', label: c.goalUnsure, description: c.goalUnsureDesc },
-        ]} />
+        <Options
+          labelledBy="q-title"
+          value={answers.goal}
+          onSelect={(v) => choose('goal', v as Goal)}
+          options={[
+            { value: 'ausbildung', label: c.goalYes, description: c.goalYesDesc },
+            { value: 'university', label: c.goalUni },
+            { value: 'work_visa', label: c.goalWork },
+            { value: 'unsure', label: c.goalUnsure, description: c.goalUnsureDesc },
+          ]}
+        />
       )
       canContinue = answers.goal === 'ausbildung'
       break
@@ -313,52 +369,90 @@ export default function DiagnosticPage() {
       const ageOk = Boolean(answers.age) && Number.isInteger(ageNum) && ageNum >= 10 && ageNum <= 80
       const countryOk = Boolean(answers.countryCode)
       canContinue = ageOk && countryOk
-      onContinue = () => { setTouched(true); if (ageOk && countryOk) next() }
+      onContinue = () => {
+        setTouched(true)
+        if (ageOk && countryOk) next()
+      }
       body = (
         <div className="grid max-w-[480px] gap-6">
           <div className="k-field">
             <label htmlFor="age">{c.ageLabel}</label>
-            <input id="age" type="number" inputMode="numeric" min={10} max={80} value={answers.age ?? ''}
-              aria-invalid={touched && !ageOk} aria-describedby={touched && !ageOk ? 'age-err' : undefined}
-              onChange={(e) => set('age', e.target.value)} style={{ maxWidth: 140 }} />
-            {touched && !ageOk && <p id="age-err" className="k-error">{c.ageError}</p>}
+            <input
+              id="age"
+              type="number"
+              inputMode="numeric"
+              min={10}
+              max={80}
+              value={answers.age ?? ''}
+              aria-invalid={touched && !ageOk}
+              aria-describedby={touched && !ageOk ? 'age-err' : undefined}
+              onChange={(e) => set('age', e.target.value)}
+              style={{ maxWidth: 140 }}
+            />
+            {touched && !ageOk && (
+              <p id="age-err" className="k-error">
+                {c.ageError}
+              </p>
+            )}
           </div>
           <div className="k-field">
             <label htmlFor="country">{c.countryLabel}</label>
-            <select id="country" value={answers.countryCode ?? ''} aria-invalid={touched && !countryOk}
+            <select
+              id="country"
+              value={answers.countryCode ?? ''}
+              aria-invalid={touched && !countryOk}
               aria-describedby={touched && !countryOk ? 'country-err' : undefined}
-              onChange={(e) => set('countryCode', e.target.value || undefined)}>
+              onChange={(e) => set('countryCode', e.target.value || undefined)}
+            >
               <option value="">{c.countryPlaceholder}</option>
-              {countries.map((co) => <option key={co.code} value={co.code}>{co.name}</option>)}
+              {countries.map((co) => (
+                <option key={co.code} value={co.code}>
+                  {co.name}
+                </option>
+              ))}
             </select>
-            {touched && !countryOk && <p id="country-err" className="k-error">{c.countryError}</p>}
+            {touched && !countryOk && (
+              <p id="country-err" className="k-error">
+                {c.countryError}
+              </p>
+            )}
           </div>
         </div>
       )
       break
     }
     case 'cert':
-      title = c.certQ; hint = c.certHint
+      title = c.certQ
+      hint = c.certHint
       body = yesNo('cert', c.certYes)
       canContinue = answers.cert !== undefined
       break
     case 'german':
-      title = c.germanQ; hint = c.germanHint
+      title = c.germanQ
+      hint = c.germanHint
       body = (
-        <Options labelledBy="q-title" value={answers.german} onSelect={(v) => choose('german', v as GermanLevel)}
+        <Options
+          labelledBy="q-title"
+          value={answers.german}
+          onSelect={(v) => choose('german', v as GermanLevel)}
           options={(['none', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as GermanLevel[]).map((l) => ({
-            value: l, label: l === 'none' ? level(l) : l, description: l === 'none' ? undefined : level(l),
-          }))} />
+            value: l,
+            label: l === 'none' ? level(l) : l,
+            description: l === 'none' ? undefined : level(l),
+          }))}
+        />
       )
       canContinue = answers.german !== undefined
       break
     case 'certified':
-      title = c.certifiedQ; hint = c.certifiedHint
+      title = c.certifiedQ
+      hint = c.certifiedHint
       body = yesNo('certified')
       canContinue = answers.certified !== undefined
       break
     case 'trade': {
-      title = c.tradeQ; hint = c.tradeHint
+      title = c.tradeQ
+      hint = c.tradeHint
       const options = trades
         ? trades.map((tr) => ({
             value: tr.slug,
@@ -373,20 +467,30 @@ export default function DiagnosticPage() {
             description: c[`cluster_${cl}Desc` as const],
           }))
       body = (
-        <Options labelledBy="q-title" value={answers.trade} onSelect={(v) => choose('trade', v)}
-          options={[...options, { value: 'unsure', label: c.tradeUnsure, description: c.tradeUnsureDesc }]} />
+        <Options
+          labelledBy="q-title"
+          value={answers.trade}
+          onSelect={(v) => choose('trade', v)}
+          options={[...options, { value: 'unsure', label: c.tradeUnsure, description: c.tradeUnsureDesc }]}
+        />
       )
       canContinue = answers.trade !== undefined
       break
     }
     case 'start':
-      title = c.startQ; hint = c.startHint
+      title = c.startQ
+      hint = c.startHint
       body = (
-        <Options labelledBy="q-title" value={answers.start} onSelect={(v) => choose('start', v as Timeline)} options={[
-          { value: '6_months', label: c.start6 },
-          { value: '1_year', label: c.start1y },
-          { value: '2_years_plus', label: c.start2y },
-        ]} />
+        <Options
+          labelledBy="q-title"
+          value={answers.start}
+          onSelect={(v) => choose('start', v as Timeline)}
+          options={[
+            { value: '6_months', label: c.start6 },
+            { value: '1_year', label: c.start1y },
+            { value: '2_years_plus', label: c.start2y },
+          ]}
+        />
       )
       canContinue = answers.start !== undefined
       onContinue = answers.start ? () => runPrecheck(answers) : null
@@ -399,8 +503,11 @@ export default function DiagnosticPage() {
       body = (
         <ul className="m-0 grid max-w-[560px] list-none gap-0 p-0" aria-label={c.stageCheck}>
           {precheck?.items.map((item) => (
-            <li key={item.code} className="flex items-center justify-between gap-4 py-3"
-              style={{ borderTop: '1px solid var(--k-hairline)' }}>
+            <li
+              key={item.code}
+              className="flex items-center justify-between gap-4 py-3"
+              style={{ borderTop: '1px solid var(--k-hairline)' }}
+            >
               <span className="font-bold">{c[`item_${item.code}` as const].replace('{level}', target)}</span>
               <span className={`k-tag ${TAG_CLASS[item.status]}`}>{c[`status_${item.status}` as const]}</span>
             </li>
@@ -416,57 +523,80 @@ export default function DiagnosticPage() {
       canContinue = answers.course !== undefined
       break
     case 'licence':
-      title = c.licenceQ; hint = c.licenceHint
+      title = c.licenceQ
+      hint = c.licenceHint
       body = yesNo('licence', c.yes, c.notYet)
       canContinue = answers.licence !== undefined
       break
     case 'region':
       title = c.regionQ
       body = (
-        <Options labelledBy="q-title" value={answers.region} onSelect={(v) => choose('region', v as Region)} options={[
-          { value: 'anywhere', label: c.regionAnywhere, description: c.regionAnywhereDesc },
-          { value: 'prefer_region', label: c.regionPrefer },
-          { value: 'fixed_city', label: c.regionFixed, description: c.regionFixedDesc },
-        ]} />
+        <Options
+          labelledBy="q-title"
+          value={answers.region}
+          onSelect={(v) => choose('region', v as Region)}
+          options={[
+            { value: 'anywhere', label: c.regionAnywhere, description: c.regionAnywhereDesc },
+            { value: 'prefer_region', label: c.regionPrefer },
+            { value: 'fixed_city', label: c.regionFixed, description: c.regionFixedDesc },
+          ]}
+        />
       )
       canContinue = answers.region !== undefined
       break
     case 'passport':
-      title = c.passportQ; hint = c.passportHint
+      title = c.passportQ
+      hint = c.passportHint
       body = yesNo('passport', c.yes, c.passportNo)
       canContinue = answers.passport !== undefined
       break
     case 'money':
-      title = c.moneyQ; hint = c.moneyHint
+      title = c.moneyQ
+      hint = c.moneyHint
       body = (
-        <Options labelledBy="q-title" value={answers.money} onSelect={(v) => choose('money', v as Money)} options={[
-          { value: 'savings', label: c.moneySavings },
-          { value: 'some', label: c.moneySome },
-          { value: 'none', label: c.moneyNone },
-        ]} />
+        <Options
+          labelledBy="q-title"
+          value={answers.money}
+          onSelect={(v) => choose('money', v as Money)}
+          options={[
+            { value: 'savings', label: c.moneySavings },
+            { value: 'some', label: c.moneySome },
+            { value: 'none', label: c.moneyNone },
+          ]}
+        />
       )
       canContinue = answers.money !== undefined
       break
     case 'education':
       title = c.educationQ
       body = (
-        <Options labelledBy="q-title" value={answers.education} onSelect={(v) => choose('education', v)}
+        <Options
+          labelledBy="q-title"
+          value={answers.education}
+          onSelect={(v) => choose('education', v)}
           options={(['high_school', 'vocational', 'bachelor', 'master'] as const).map((e) => ({
-            value: e, label: c[`edu_${e}` as const],
-          }))} />
+            value: e,
+            label: c[`edu_${e}` as const],
+          }))}
+        />
       )
       canContinue = answers.education !== undefined
       break
     case 'experience':
       title = c.experienceQ
       body = (
-        <Options labelledBy="q-title" value={answers.experience} onSelect={(v) => choose('experience', v)}
-          options={(['0', '1', '3', '5'] as const).map((e) => ({ value: e, label: c[`exp_${e}` as const] }))} />
+        <Options
+          labelledBy="q-title"
+          value={answers.experience}
+          onSelect={(v) => choose('experience', v)}
+          options={(['0', '1', '3', '5'] as const).map((e) => ({ value: e, label: c[`exp_${e}` as const] }))}
+        />
       )
       canContinue = answers.experience !== undefined
       break
     case 'contact': {
-      title = c.contactQ; hint = c.contactHint
+      title = c.contactQ
+      hint = c.contactHint
       const nameOk = Boolean(answers.name?.trim())
       const emailOk = EMAIL_RE.test(answers.email ?? '')
       onContinue = submit
@@ -474,27 +604,57 @@ export default function DiagnosticPage() {
         <div className="grid max-w-[480px] gap-6">
           <div className="k-field">
             <label htmlFor="name">{c.nameLabel}</label>
-            <input id="name" type="text" autoComplete="name" value={answers.name ?? ''}
-              aria-invalid={touched && !nameOk} aria-describedby="name-hint"
-              onChange={(e) => set('name', e.target.value)} />
-            <p id="name-hint" className="k-muted m-0 mt-1.5 text-[16px]">{c.nameHint}</p>
+            <input
+              id="name"
+              type="text"
+              autoComplete="name"
+              value={answers.name ?? ''}
+              aria-invalid={touched && !nameOk}
+              aria-describedby="name-hint"
+              onChange={(e) => set('name', e.target.value)}
+            />
+            <p id="name-hint" className="k-muted m-0 mt-1.5 text-[16px]">
+              {c.nameHint}
+            </p>
             {touched && !nameOk && <p className="k-error">{c.nameError}</p>}
           </div>
           <div className="k-field">
             <label htmlFor="email">{c.emailLabel}</label>
-            <input id="email" type="email" autoComplete="email" value={answers.email ?? ''}
-              aria-invalid={touched && !emailOk} onChange={(e) => set('email', e.target.value)} />
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={answers.email ?? ''}
+              aria-invalid={touched && !emailOk}
+              onChange={(e) => set('email', e.target.value)}
+            />
             {touched && !emailOk && <p className="k-error">{c.emailError}</p>}
           </div>
           <label className="flex items-start gap-3 text-[16px]">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}
-              className="mt-1 h-5 w-5 shrink-0" style={{ accentColor: 'var(--k-ink)' }} />
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              className="mt-1 h-5 w-5 shrink-0"
+              style={{ accentColor: 'var(--k-ink)' }}
+            />
             <span>
-              {c.consentPre}<a className="k-link" href="/terms" target="_blank">{c.consentTerms}</a>
-              {c.consentMid}<a className="k-link" href="/privacy" target="_blank">{c.consentPrivacy}</a>{c.consentPost}
+              {c.consentPre}
+              <a className="k-link" href="/terms" target="_blank">
+                {c.consentTerms}
+              </a>
+              {c.consentMid}
+              <a className="k-link" href="/privacy" target="_blank">
+                {c.consentPrivacy}
+              </a>
+              {c.consentPost}
             </span>
           </label>
-          {touched && !consent && <p className="k-error m-0" role="alert" style={{ color: '#B4471A' }}>{c.consentError}</p>}
+          {touched && !consent && (
+            <p className="k-error m-0" role="alert" style={{ color: '#B4471A' }}>
+              {c.consentError}
+            </p>
+          )}
         </div>
       )
       break
@@ -504,22 +664,40 @@ export default function DiagnosticPage() {
   return (
     <Shell stage={stage} labels={[c.stageCheck, c.stageDetails, c.stageSend]} progress={position / steps.length}>
       {step === 'goal' && <p className="k-muted m-0 mb-6 max-w-[40em] text-[16px]">{c.aiDisclosure}</p>}
-      <Heading ref={headingRef} id="q-title">{title}</Heading>
+      <Heading ref={headingRef} id="q-title">
+        {title}
+      </Heading>
       {hint && <p className="k-muted m-0 mb-6 max-w-[38em] text-[18px]">{hint}</p>}
       {!hint && <div className="mb-6" />}
       {body}
-      {checking && <p className="k-muted mt-4" aria-live="polite">{c.checking}</p>}
-      {error && <div className="mt-6 max-w-[560px]"><ErrorMessage message={error} onDismiss={() => setError('')} /></div>}
+      {checking && (
+        <p className="k-muted mt-4" aria-live="polite">
+          {c.checking}
+        </p>
+      )}
+      {error && (
+        <div className="mt-6 max-w-[560px]">
+          <ErrorMessage message={error} onDismiss={() => setError('')} />
+        </div>
+      )}
       <div className="mt-10 flex max-w-[560px] items-center justify-between gap-4">
-        {index > 0
-          ? <button type="button" className="k-btn k-btn-secondary" onClick={back}>{c.back}</button>
-          : <span />}
+        {index > 0 ? (
+          <button type="button" className="k-btn k-btn-secondary" onClick={back}>
+            {c.back}
+          </button>
+        ) : (
+          <span />
+        )}
         {(onContinue || canContinue) && step !== 'goal' && (
-          <button type="button" className="k-btn k-btn-primary" disabled={checking}
+          <button
+            type="button"
+            className="k-btn k-btn-primary"
+            disabled={checking}
             onClick={() => {
               if (onContinue) return onContinue()
               if (canContinue) next()
-            }}>
+            }}
+          >
             {step === 'contact' ? c.submit : step === 'verdict' ? c.verdictCta : c.continue}
           </button>
         )}
@@ -537,8 +715,16 @@ const TAG_CLASS = {
 
 // ---------------------------------------------------------------- pieces
 
-function Shell({ stage, labels, children, progress }: {
-  stage: number; labels: string[]; children: ReactNode; progress?: number
+function Shell({
+  stage,
+  labels,
+  children,
+  progress,
+}: {
+  stage: number
+  labels: string[]
+  children: ReactNode
+  progress?: number
 }) {
   return (
     <div className="k-light min-h-screen">
@@ -546,21 +732,35 @@ function Shell({ stage, labels, children, progress }: {
         <ol className="mx-auto m-0 flex max-w-[680px] list-none gap-6 px-0 md:px-4" aria-label="Progress">
           {labels.map((label, i) => (
             <li key={label} className="flex items-center gap-2" aria-current={i === stage ? 'step' : undefined}>
-              <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center rounded-full font-bold"
+              <span
+                aria-hidden="true"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full font-bold"
                 style={{
                   background: i <= stage ? 'var(--k-signal)' : 'transparent',
                   color: i <= stage ? 'var(--k-ink)' : 'var(--k-flap-muted)',
                   border: i <= stage ? 'none' : '2px solid var(--k-board-line)',
                   fontSize: 15,
-                }}>{i + 1}</span>
-              <span className={i === stage ? 'font-bold' : 'k-muted hidden sm:inline'} style={{ fontSize: 16 }}>{label}</span>
+                }}
+              >
+                {i + 1}
+              </span>
+              <span className={i === stage ? 'font-bold' : 'k-muted hidden sm:inline'} style={{ fontSize: 16 }}>
+                {label}
+              </span>
             </li>
           ))}
         </ol>
       </div>
       {progress !== undefined && (
         <div aria-hidden="true" style={{ height: 4, background: 'var(--k-hairline)' }}>
-          <div style={{ height: 4, width: `${Math.round(progress * 100)}%`, background: 'var(--k-ink)', transition: 'width 300ms ease-out' }} />
+          <div
+            style={{
+              height: 4,
+              width: `${Math.round(progress * 100)}%`,
+              background: 'var(--k-ink)',
+              transition: 'width 300ms ease-out',
+            }}
+          />
         </div>
       )}
       <div className="mx-auto max-w-[680px] px-4 pb-24 pt-12 md:pt-16">{children}</div>
@@ -570,8 +770,13 @@ function Shell({ stage, labels, children, progress }: {
 
 function Heading({ children, id, ref }: { children: ReactNode; id?: string; ref?: React.Ref<HTMLHeadingElement> }) {
   return (
-    <h1 ref={ref} id={id} tabIndex={-1} className="k-display m-0 mb-3 text-[40px] md:text-[52px]"
-      style={{ lineHeight: 1, outline: 'none' }}>
+    <h1
+      ref={ref}
+      id={id}
+      tabIndex={-1}
+      className="k-display m-0 mb-3 text-[40px] md:text-[52px]"
+      style={{ lineHeight: 1, outline: 'none' }}
+    >
       {children}
     </h1>
   )
@@ -579,21 +784,39 @@ function Heading({ children, id, ref }: { children: ReactNode; id?: string; ref?
 
 type Option = { value: string; label: string; description?: string; lang?: 'de'; meta?: string }
 
-function Options({ options, value, onSelect, labelledBy }: {
-  options: Option[]; value?: string; onSelect: (value: string) => void; labelledBy: string
+function Options({
+  options,
+  value,
+  onSelect,
+  labelledBy,
+}: {
+  options: Option[]
+  value?: string
+  onSelect: (value: string) => void
+  labelledBy: string
 }) {
   return (
     <div role="radiogroup" aria-labelledby={labelledBy} className="grid max-w-[560px] gap-3">
       {options.map((opt) => {
         const checked = value === opt.value
         return (
-          <button key={opt.value} type="button" role="radio" aria-checked={checked} className="k-option"
-            onClick={() => onSelect(opt.value)}>
-            <span className="k-option-mark" aria-hidden="true">{checked ? '✓' : ''}</span>
+          <button
+            key={opt.value}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            className="k-option"
+            onClick={() => onSelect(opt.value)}
+          >
+            <span className="k-option-mark" aria-hidden="true">
+              {checked ? '✓' : ''}
+            </span>
             <span className="flex flex-col">
               <span className="font-bold">{opt.label}</span>
               {opt.description && (
-                <span className="k-muted text-[16px]" lang={opt.lang}>{opt.description}</span>
+                <span className="k-muted text-[16px]" lang={opt.lang}>
+                  {opt.description}
+                </span>
               )}
               {opt.meta && <span className="k-muted text-[15px]">{opt.meta}</span>}
             </span>
@@ -604,7 +827,13 @@ function Options({ options, value, onSelect, labelledBy }: {
   )
 }
 
-function ExitScreen({ c, lang, pathway, countryCode, onBack }: {
+function ExitScreen({
+  c,
+  lang,
+  pathway,
+  countryCode,
+  onBack,
+}: {
   c: ReturnType<typeof useLanguage>['t']['intake']
   lang: string
   pathway: string
@@ -626,29 +855,51 @@ function ExitScreen({ c, lang, pathway, countryCode, onBack }: {
     <>
       <Heading>{c.exitTitle}</Heading>
       <p className="m-0 mb-6 max-w-[36em] text-[19px]">{c.exitBody}</p>
-      <a className="k-btn k-btn-primary" href={portal} target="_blank" rel="noopener noreferrer">{c.exitLink}</a>
+      <a className="k-btn k-btn-primary" href={portal} target="_blank" rel="noopener noreferrer">
+        {c.exitLink}
+      </a>
 
-      <section className="mt-12 max-w-[480px] rounded-xl p-6" style={{ background: 'var(--k-ground-raised)', border: '1px solid var(--k-hairline)' }}>
+      <section
+        className="mt-12 max-w-[480px] rounded-xl p-6"
+        style={{ background: 'var(--k-ground-raised)', border: '1px solid var(--k-hairline)' }}
+      >
         <h2 className="m-0 mb-4 text-[20px] font-bold">{c.exitWaitTitle}</h2>
         {state === 'done' ? (
-          <p className="m-0" role="status">{c.exitDone}</p>
+          <p className="m-0" role="status">
+            {c.exitDone}
+          </p>
         ) : (
           <div className="k-field">
             <label htmlFor="wait-email">{c.exitEmailLabel}</label>
             <div className="flex flex-wrap gap-3">
-              <input id="wait-email" type="email" autoComplete="email" value={email} style={{ flex: '1 1 220px' }}
-                aria-invalid={state === 'error'} onChange={(e) => setEmail(e.target.value)} />
+              <input
+                id="wait-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                style={{ flex: '1 1 220px' }}
+                aria-invalid={state === 'error'}
+                onChange={(e) => setEmail(e.target.value)}
+              />
               <button type="button" className="k-btn k-btn-secondary" disabled={state === 'sending'} onClick={send}>
                 {c.exitSubmit}
               </button>
             </div>
-            {state === 'error' && <p className="k-error" role="alert">{c.exitError}</p>}
+            {state === 'error' && (
+              <p className="k-error" role="alert">
+                {c.exitError}
+              </p>
+            )}
           </div>
         )}
       </section>
 
-      <button type="button" className="k-link mt-10 border-0 bg-transparent p-0" style={{ font: 'inherit', cursor: 'pointer' }}
-        onClick={onBack}>
+      <button
+        type="button"
+        className="k-link mt-10 border-0 bg-transparent p-0"
+        style={{ font: 'inherit', cursor: 'pointer' }}
+        onClick={onBack}
+      >
         {c.exitBack}
       </button>
     </>

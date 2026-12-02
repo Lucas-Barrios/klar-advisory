@@ -157,18 +157,18 @@ def _intake_v2_lines(student_data: dict) -> str:
 def build_user_message(student_data: dict) -> str:
     return f"""Assess this student's Germany readiness:
 
-Name: {student_data['name']}
-Country: {student_data['country']}
-Age: {student_data.get('age', 'Not provided')}
-Target Pathway: {student_data['pathway']}
-German Level: {student_data['german_level']}
-English Level: {student_data.get('english_level', 'Not provided')}
-Education Level: {student_data['education_level']}
-Field of Study: {student_data.get('field_of_study', 'Not provided')}
-Work Experience: {student_data['work_experience_years']} years
-Timeline: {student_data['timeline']}
-Financial Situation: {student_data.get('financial_situation', 'Not provided')}
-Current Location: {student_data.get('current_location', 'Not provided')}
+Name: {student_data["name"]}
+Country: {student_data["country"]}
+Age: {student_data.get("age", "Not provided")}
+Target Pathway: {student_data["pathway"]}
+German Level: {student_data["german_level"]}
+English Level: {student_data.get("english_level", "Not provided")}
+Education Level: {student_data["education_level"]}
+Field of Study: {student_data.get("field_of_study", "Not provided")}
+Work Experience: {student_data["work_experience_years"]} years
+Timeline: {student_data["timeline"]}
+Financial Situation: {student_data.get("financial_situation", "Not provided")}
+Current Location: {student_data.get("current_location", "Not provided")}
 {_intake_v2_lines(student_data)}
 Return exactly this JSON structure:
 {{

@@ -131,8 +131,7 @@ const demoRoadmap: RoadmapStep[] = [
   {
     month: 6,
     title: 'Visa application preparation',
-    description:
-      'Once you have an Ausbildung offer, begin the visa application process immediately.',
+    description: 'Once you have an Ausbildung offer, begin the visa application process immediately.',
     action_items: [
       'Schedule appointment at German embassy in Bogotá',
       'Gather all required documents: offer letter, B1 certificate, credential recognition, blocked account proof',
@@ -142,8 +141,7 @@ const demoRoadmap: RoadmapStep[] = [
   {
     month: 7,
     title: 'Submit visa application',
-    description:
-      'Attend your embassy appointment with all documents. Processing typically takes 6-12 weeks.',
+    description: 'Attend your embassy appointment with all documents. Processing typically takes 6-12 weeks.',
     action_items: [
       'Attend embassy appointment',
       'Pay visa fee (~€75)',
@@ -197,26 +195,27 @@ export default function DemoResultsPage() {
   return (
     <div style={{ background: '#1B2229', minHeight: '100vh' }}>
       {/* Demo banner */}
-      <div style={{
-        background: 'rgba(245,158,87,0.1)',
-        borderBottom: '1px solid rgba(245,158,87,0.2)',
-        paddingTop: '8px',
-        paddingBottom: '8px',
-        paddingLeft: '16px',
-        paddingRight: '16px',
-        textAlign: 'center',
-        fontSize: '14px',
-        color: '#F59E57',
-      }}>
+      <div
+        style={{
+          background: 'rgba(245,158,87,0.1)',
+          borderBottom: '1px solid rgba(245,158,87,0.2)',
+          paddingTop: '8px',
+          paddingBottom: '8px',
+          paddingLeft: '16px',
+          paddingRight: '16px',
+          textAlign: 'center',
+          fontSize: '14px',
+          color: '#F59E57',
+        }}
+      >
         This is a sample result.{' '}
         <Link href="/diagnostic" style={{ color: '#F59E57', textDecoration: 'underline' }}>
           Start your free diagnostic
-        </Link>
-        {' '}to get your personalised score →
+        </Link>{' '}
+        to get your personalised score →
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-16">
-
         {/* Section 1 — Hero score */}
         <div className="text-center animate-fade-up" style={{ paddingBottom: '64px' }}>
           <p className="animate-fade-up" style={{ color: '#A9B6C1', fontSize: '1.125rem' }}>
@@ -286,10 +285,9 @@ export default function DemoResultsPage() {
             className="mx-auto mt-6 leading-relaxed animate-fade-up delay-3"
             style={{ color: '#A9B6C1', fontSize: '1.0625rem', maxWidth: '560px' }}
           >
-            Carlos has a strong educational background and a good fit for the Ausbildung pathway,
-            particularly in healthcare and engineering sectors. His main focus for the next 3 months
-            should be improving his German from A2 to B1, which will unlock the majority of
-            Ausbildung positions in his target field.
+            Carlos has a strong educational background and a good fit for the Ausbildung pathway, particularly in
+            healthcare and engineering sectors. His main focus for the next 3 months should be improving his German from
+            A2 to B1, which will unlock the majority of Ausbildung positions in his target field.
           </p>
         </div>
 
@@ -307,7 +305,7 @@ export default function DemoResultsPage() {
               const val = dims[key] ?? 0
               const c = scoreColor(val)
               const delayClass = `delay-${index + 1}` as
-                | 'delay-1' | 'delay-2' | 'delay-3' | 'delay-4' | 'delay-5' | 'delay-6'
+                'delay-1' | 'delay-2' | 'delay-3' | 'delay-4' | 'delay-5' | 'delay-6'
               return (
                 <div
                   key={key}
@@ -320,10 +318,7 @@ export default function DemoResultsPage() {
                   <div className="text-sm mt-1" style={{ color: '#A9B6C1' }}>
                     {dimLabel}
                   </div>
-                  <div
-                    className="rounded-full overflow-hidden mt-3"
-                    style={{ height: '6px', background: '#232D36' }}
-                  >
+                  <div className="rounded-full overflow-hidden mt-3" style={{ height: '6px', background: '#232D36' }}>
                     <div
                       style={
                         {
@@ -480,14 +475,8 @@ export default function DemoResultsPage() {
         </div>
 
         {/* Section 5 — CTA */}
-        <div
-          className="text-center animate-fade-up"
-          style={{ paddingTop: '48px', paddingBottom: '48px' }}
-        >
-          <h2
-            className="font-bold"
-            style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}
-          >
+        <div className="text-center animate-fade-up" style={{ paddingTop: '48px', paddingBottom: '48px' }}>
+          <h2 className="font-bold" style={{ fontSize: '1.5rem', color: '#F4F6F8', letterSpacing: '-0.02em' }}>
             Ready to take the next step?
           </h2>
           <p className="mt-2 mb-6" style={{ color: '#A9B6C1' }}>
@@ -512,8 +501,7 @@ export default function DemoResultsPage() {
         </div>
 
         <p className="text-xs text-center mt-8 pb-8" style={{ color: '#8E9BA7' }}>
-          Results are reviewed by a human consultant and are for guidance only. Not legal or
-          immigration advice.
+          Results are reviewed by a human consultant and are for guidance only. Not legal or immigration advice.
         </p>
       </div>
     </div>

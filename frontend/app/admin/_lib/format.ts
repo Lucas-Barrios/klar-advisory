@@ -10,14 +10,37 @@ export const DIMENSION_LABELS: { key: keyof DimensionScores; label: string }[] =
 ]
 
 export const COUNTRY_FLAGS: Record<string, string> = {
-  Brazil: '🇧🇷', India: '🇮🇳', China: '🇨🇳', Mexico: '🇲🇽',
-  Pakistan: '🇵🇰', Bangladesh: '🇧🇩', Morocco: '🇲🇦', Egypt: '🇪🇬',
-  Turkey: '🇹🇷', Colombia: '🇨🇴', Philippines: '🇵🇭', Vietnam: '🇻🇳',
-  Indonesia: '🇮🇩', Nigeria: '🇳🇬', Ukraine: '🇺🇦', Peru: '🇵🇪',
-  Ethiopia: '🇪🇹', Ghana: '🇬🇭', Kenya: '🇰🇪', Argentina: '🇦🇷',
-  Syria: '🇸🇾', Afghanistan: '🇦🇫', Iran: '🇮🇷', Iraq: '🇮🇶',
-  'Saudi Arabia': '🇸🇦', Nepal: '🇳🇵', 'Sri Lanka': '🇱🇰',
-  Romania: '🇷🇴', Poland: '🇵🇱', Serbia: '🇷🇸', Albania: '🇦🇱',
+  Brazil: '🇧🇷',
+  India: '🇮🇳',
+  China: '🇨🇳',
+  Mexico: '🇲🇽',
+  Pakistan: '🇵🇰',
+  Bangladesh: '🇧🇩',
+  Morocco: '🇲🇦',
+  Egypt: '🇪🇬',
+  Turkey: '🇹🇷',
+  Colombia: '🇨🇴',
+  Philippines: '🇵🇭',
+  Vietnam: '🇻🇳',
+  Indonesia: '🇮🇩',
+  Nigeria: '🇳🇬',
+  Ukraine: '🇺🇦',
+  Peru: '🇵🇪',
+  Ethiopia: '🇪🇹',
+  Ghana: '🇬🇭',
+  Kenya: '🇰🇪',
+  Argentina: '🇦🇷',
+  Syria: '🇸🇾',
+  Afghanistan: '🇦🇫',
+  Iran: '🇮🇷',
+  Iraq: '🇮🇶',
+  'Saudi Arabia': '🇸🇦',
+  Nepal: '🇳🇵',
+  'Sri Lanka': '🇱🇰',
+  Romania: '🇷🇴',
+  Poland: '🇵🇱',
+  Serbia: '🇷🇸',
+  Albania: '🇦🇱',
 }
 
 export function countryFlag(country: string | null | undefined): string {
@@ -56,8 +79,10 @@ export function timeAgo(dateStr: string): string {
 
 export function formatUsd(value: number): string {
   return new Intl.NumberFormat('en-US', {
-    style: 'currency', currency: 'USD',
-    minimumFractionDigits: 2, maximumFractionDigits: 4,
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
   }).format(value)
 }
 

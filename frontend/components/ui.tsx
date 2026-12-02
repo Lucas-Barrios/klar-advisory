@@ -45,11 +45,19 @@ export function Card({ children, style }: { children: ReactNode; style?: CSSProp
 }
 
 export function H1({ children }: { children: ReactNode }) {
-  return <h1 style={{ fontSize: '2.75rem', fontWeight: 800, lineHeight: 1, color: colors.text, margin: '0 0 8px' }}>{children}</h1>
+  return (
+    <h1 style={{ fontSize: '2.75rem', fontWeight: 800, lineHeight: 1, color: colors.text, margin: '0 0 8px' }}>
+      {children}
+    </h1>
+  )
 }
 
 export function H2({ children }: { children: ReactNode }) {
-  return <h2 style={{ fontSize: '1.625rem', fontWeight: 800, lineHeight: 1.05, color: colors.text, margin: '0 0 12px' }}>{children}</h2>
+  return (
+    <h2 style={{ fontSize: '1.625rem', fontWeight: 800, lineHeight: 1.05, color: colors.text, margin: '0 0 12px' }}>
+      {children}
+    </h2>
+  )
 }
 
 export function Muted({ children, style }: { children: ReactNode; style?: CSSProperties }) {
@@ -181,7 +189,7 @@ export async function apiFetch<T>(path: string, token: string | null, init?: Req
     let detail = `HTTP ${res.status}`
     try {
       const body = await res.json()
-      detail = typeof body.detail === 'string' ? body.detail : body.detail?.message ?? detail
+      detail = typeof body.detail === 'string' ? body.detail : (body.detail?.message ?? detail)
     } catch {
       /* not JSON */
     }

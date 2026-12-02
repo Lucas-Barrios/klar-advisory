@@ -15,7 +15,7 @@ export default function StagedProgress({ stages }: { stages: ProgressStage[] }) 
 
   useEffect(() => {
     if (current >= stages.length - 1) return
-    const timer = setTimeout(() => setCurrent(c => c + 1), stages[current].durationMs)
+    const timer = setTimeout(() => setCurrent((c) => c + 1), stages[current].durationMs)
     return () => clearTimeout(timer)
   }, [current, stages])
 

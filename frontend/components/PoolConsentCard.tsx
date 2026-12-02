@@ -56,7 +56,11 @@ export default function PoolConsentCard({
       }}
     >
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <Building2 size={22} color={consent ? 'var(--accent-light)' : '#A9B6C1'} style={{ flexShrink: 0, marginTop: 2 }} />
+        <Building2
+          size={22}
+          color={consent ? 'var(--accent-light)' : '#A9B6C1'}
+          style={{ flexShrink: 0, marginTop: 2 }}
+        />
         <div style={{ flex: 1 }}>
           <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 700, color: '#F4F6F8' }}>
             {consent ? p.inTitle : p.outTitle}
@@ -84,7 +88,9 @@ export default function PoolConsentCard({
           ) : (
             <p style={{ margin: 0, fontSize: '0.8125rem', color: '#8E9BA7' }}>
               {p.noToken}{' '}
-              <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-light)' }}>{CONTACT_EMAIL}</a>
+              <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-light)' }}>
+                {CONTACT_EMAIL}
+              </a>
             </p>
           )}
           {error && <p style={{ margin: '10px 0 0', fontSize: '0.8125rem', color: '#F87171' }}>{error}</p>}

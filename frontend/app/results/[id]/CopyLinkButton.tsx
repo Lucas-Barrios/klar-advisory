@@ -29,10 +29,14 @@ export default function CopyLinkButton() {
         transition: 'all 0.2s',
       }}
     >
-      {copied
-        ? `✓ ${t.results.copied}`
-        : <><LinkIcon size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />{t.results.copyLink}</>
-      }
+      {copied ? (
+        `✓ ${t.results.copied}`
+      ) : (
+        <>
+          <LinkIcon size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />
+          {t.results.copyLink}
+        </>
+      )}
     </button>
   )
 }

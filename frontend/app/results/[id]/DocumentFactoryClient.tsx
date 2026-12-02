@@ -52,37 +52,46 @@ type MatchedPosition = {
 const PLACEHOLDER_RE = /\[([^\]]+)\]/g
 
 // Map of known German placeholder text (inner, no brackets) → {label, factsKey}
-const KNOWN_PLACEHOLDERS: Record<string, { label: string; factsKey: keyof Omit<DocumentFacts, 'placeholder_values'> }> = {
-  'Arbeitgeber': { label: 'Employer name', factsKey: 'employer_name' },
-  'Name des Arbeitgebers': { label: 'Employer name', factsKey: 'employer_name' },
-  'Arbeitgeber], [Ort': { label: 'Employer', factsKey: 'employer_name' },
-  'Position': { label: 'Job title / Position', factsKey: 'job_title' },
-  'Stelle': { label: 'Job title / Role', factsKey: 'job_title' },
-  'Berufsbezeichnung': { label: 'Job title', factsKey: 'job_title' },
-  'Zeitraum': { label: 'Period (e.g. 2021–2023)', factsKey: 'employment_period' },
-  'Zeitraum, z.B. 2021–2023': { label: 'Period', factsKey: 'employment_period' },
-  'Zeitraum z.B. 2021–2023': { label: 'Period', factsKey: 'employment_period' },
-  'Studienzeitraum': { label: 'Study period', factsKey: 'study_period' },
-  'Name der Bildungseinrichtung': { label: 'Institution name', factsKey: 'institution_name' },
-  'Bildungseinrichtung': { label: 'Institution name', factsKey: 'institution_name' },
-  'Universität': { label: 'University name', factsKey: 'institution_name' },
-  'Schule': { label: 'School name', factsKey: 'institution_name' },
-  'Ort': { label: 'Location / City', factsKey: 'employer_location' },
-  'Ihre Adresse': { label: 'Your street address', factsKey: 'street_address' },
-  'PLZ, Ort': { label: 'Postal code & city', factsKey: 'full_address' },
-  'Ihre Telefonnummer': { label: 'Your phone number', factsKey: 'phone_number' },
-  'Telefon': { label: 'Phone number', factsKey: 'phone_number' },
-}
+const KNOWN_PLACEHOLDERS: Record<string, { label: string; factsKey: keyof Omit<DocumentFacts, 'placeholder_values'> }> =
+  {
+    Arbeitgeber: { label: 'Employer name', factsKey: 'employer_name' },
+    'Name des Arbeitgebers': { label: 'Employer name', factsKey: 'employer_name' },
+    'Arbeitgeber], [Ort': { label: 'Employer', factsKey: 'employer_name' },
+    Position: { label: 'Job title / Position', factsKey: 'job_title' },
+    Stelle: { label: 'Job title / Role', factsKey: 'job_title' },
+    Berufsbezeichnung: { label: 'Job title', factsKey: 'job_title' },
+    Zeitraum: { label: 'Period (e.g. 2021–2023)', factsKey: 'employment_period' },
+    'Zeitraum, z.B. 2021–2023': { label: 'Period', factsKey: 'employment_period' },
+    'Zeitraum z.B. 2021–2023': { label: 'Period', factsKey: 'employment_period' },
+    Studienzeitraum: { label: 'Study period', factsKey: 'study_period' },
+    'Name der Bildungseinrichtung': { label: 'Institution name', factsKey: 'institution_name' },
+    Bildungseinrichtung: { label: 'Institution name', factsKey: 'institution_name' },
+    Universität: { label: 'University name', factsKey: 'institution_name' },
+    Schule: { label: 'School name', factsKey: 'institution_name' },
+    Ort: { label: 'Location / City', factsKey: 'employer_location' },
+    'Ihre Adresse': { label: 'Your street address', factsKey: 'street_address' },
+    'PLZ, Ort': { label: 'Postal code & city', factsKey: 'full_address' },
+    'Ihre Telefonnummer': { label: 'Your phone number', factsKey: 'phone_number' },
+    Telefon: { label: 'Phone number', factsKey: 'phone_number' },
+  }
 
 function collectDocText(docs: Documents): string[] {
   const cvDe = docs.cv_de ?? docs.cv
   const texts: string[] = [cvDe.profil, docs.anschreiben_de ?? docs.anschreiben]
-  cvDe.ausbildung?.forEach(e => { texts.push(e.zeitraum, e.beschreibung) })
-  cvDe.berufserfahrung?.forEach(e => { texts.push(e.zeitraum, e.beschreibung) })
+  cvDe.ausbildung?.forEach((e) => {
+    texts.push(e.zeitraum, e.beschreibung)
+  })
+  cvDe.berufserfahrung?.forEach((e) => {
+    texts.push(e.zeitraum, e.beschreibung)
+  })
   if (docs.cv_target) {
     texts.push(docs.cv_target.profil)
-    docs.cv_target.ausbildung?.forEach(e => { texts.push(e.zeitraum, e.beschreibung) })
-    docs.cv_target.berufserfahrung?.forEach(e => { texts.push(e.zeitraum, e.beschreibung) })
+    docs.cv_target.ausbildung?.forEach((e) => {
+      texts.push(e.zeitraum, e.beschreibung)
+    })
+    docs.cv_target.berufserfahrung?.forEach((e) => {
+      texts.push(e.zeitraum, e.beschreibung)
+    })
   }
   if (docs.anschreiben_target) texts.push(docs.anschreiben_target)
   return texts
@@ -126,9 +135,11 @@ function EditablePlaceholder({
         autoFocus
         type="text"
         value={value}
-        onChange={e => setFacts(f => ({ ...f, [inner]: e.target.value }))}
+        onChange={(e) => setFacts((f) => ({ ...f, [inner]: e.target.value }))}
         onBlur={() => setEditing(false)}
-        onKeyDown={e => { if (e.key === 'Enter') setEditing(false) }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') setEditing(false)
+        }}
         style={{
           font: 'inherit',
           fontSize: 'inherit',
@@ -183,15 +194,10 @@ function HighlightedText({
     <>
       {parts.map((part, i) =>
         /^\[[^\]]*\]$/.test(part) ? (
-          <EditablePlaceholder
-            key={i}
-            inner={part.slice(1, -1)}
-            facts={facts}
-            setFacts={setFacts}
-          />
+          <EditablePlaceholder key={i} inner={part.slice(1, -1)} facts={facts} setFacts={setFacts} />
         ) : (
           part
-        )
+        ),
       )}
     </>
   )
@@ -217,24 +223,35 @@ function CVColumn({
   return (
     <div style={{ position: 'relative' }}>
       {regenerating && (
-        <div style={{
-          position: 'absolute',
-          inset: -18,
-          borderRadius: 12,
-          background: 'rgba(0,0,0,0.45)',
-          zIndex: 10,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backdropFilter: 'blur(2px)',
-          animation: 'cvPulse 1.5s ease-in-out infinite',
-        }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: -18,
+            borderRadius: 12,
+            background: 'rgba(0,0,0,0.45)',
+            zIndex: 10,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backdropFilter: 'blur(2px)',
+            animation: 'cvPulse 1.5s ease-in-out infinite',
+          }}
+        >
           <span style={{ color: '#8DB8FF', fontSize: 13, fontWeight: 500 }}>Updating your document…</span>
         </div>
       )}
 
       <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: '#8DB8FF', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 4 }}>
+        <div
+          style={{
+            fontSize: 10,
+            fontWeight: 700,
+            color: '#8DB8FF',
+            textTransform: 'uppercase',
+            letterSpacing: '0.07em',
+            marginBottom: 4,
+          }}
+        >
           Profile
         </div>
         <p style={{ fontSize: 13, color: '#C9D2DA', lineHeight: 1.65, margin: 0 }}>
@@ -243,7 +260,7 @@ function CVColumn({
       </div>
 
       <button
-        onClick={() => setOpen(o => !o)}
+        onClick={() => setOpen((o) => !o)}
         style={{
           background: 'none',
           border: '1px solid rgba(255,255,255,0.1)',
@@ -266,34 +283,91 @@ function CVColumn({
         <div style={{ fontSize: 13, color: '#C9D2DA', lineHeight: 1.65, marginBottom: 12 }}>
           {cv.ausbildung?.length > 0 && (
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontWeight: 700, color: '#A9B6C1', marginBottom: 5, fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em' }}>Education</div>
+              <div
+                style={{
+                  fontWeight: 700,
+                  color: '#A9B6C1',
+                  marginBottom: 5,
+                  fontSize: 10,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                }}
+              >
+                Education
+              </div>
               {cv.ausbildung.map((e, i) => (
-                <div key={i} style={{ marginBottom: 5, paddingLeft: 10, borderLeft: '2px solid rgba(141,184,255,0.3)' }}>
-                  <div style={{ color: '#F59E57', fontSize: 11, fontWeight: 600 }}><HighlightedText text={e.zeitraum} facts={facts} setFacts={setFacts} /></div>
-                  <div><HighlightedText text={e.beschreibung} facts={facts} setFacts={setFacts} /></div>
+                <div
+                  key={i}
+                  style={{ marginBottom: 5, paddingLeft: 10, borderLeft: '2px solid rgba(141,184,255,0.3)' }}
+                >
+                  <div style={{ color: '#F59E57', fontSize: 11, fontWeight: 600 }}>
+                    <HighlightedText text={e.zeitraum} facts={facts} setFacts={setFacts} />
+                  </div>
+                  <div>
+                    <HighlightedText text={e.beschreibung} facts={facts} setFacts={setFacts} />
+                  </div>
                 </div>
               ))}
             </div>
           )}
           {cv.berufserfahrung?.length > 0 && (
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontWeight: 700, color: '#A9B6C1', marginBottom: 5, fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em' }}>Experience</div>
+              <div
+                style={{
+                  fontWeight: 700,
+                  color: '#A9B6C1',
+                  marginBottom: 5,
+                  fontSize: 10,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                }}
+              >
+                Experience
+              </div>
               {cv.berufserfahrung.map((e, i) => (
-                <div key={i} style={{ marginBottom: 5, paddingLeft: 10, borderLeft: '2px solid rgba(141,184,255,0.3)' }}>
-                  <div style={{ color: '#F59E57', fontSize: 11, fontWeight: 600 }}><HighlightedText text={e.zeitraum} facts={facts} setFacts={setFacts} /></div>
-                  <div><HighlightedText text={e.beschreibung} facts={facts} setFacts={setFacts} /></div>
+                <div
+                  key={i}
+                  style={{ marginBottom: 5, paddingLeft: 10, borderLeft: '2px solid rgba(141,184,255,0.3)' }}
+                >
+                  <div style={{ color: '#F59E57', fontSize: 11, fontWeight: 600 }}>
+                    <HighlightedText text={e.zeitraum} facts={facts} setFacts={setFacts} />
+                  </div>
+                  <div>
+                    <HighlightedText text={e.beschreibung} facts={facts} setFacts={setFacts} />
+                  </div>
                 </div>
               ))}
             </div>
           )}
           {cv.sprachkenntnisse?.length > 0 && (
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontWeight: 700, color: '#A9B6C1', marginBottom: 5, fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em' }}>Languages</div>
+              <div
+                style={{
+                  fontWeight: 700,
+                  color: '#A9B6C1',
+                  marginBottom: 5,
+                  fontSize: 10,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                }}
+              >
+                Languages
+              </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {cv.sprachkenntnisse.map((s, i) => (
                   <span key={i} style={{ fontSize: 12, color: '#C9D2DA' }}>
                     {s.sprache}{' '}
-                    <span style={{ background: 'rgba(141,184,255,0.2)', color: '#8DB8FF', border: '1px solid rgba(141,184,255,0.3)', borderRadius: 4, padding: '1px 6px', fontSize: 10, fontWeight: 700 }}>
+                    <span
+                      style={{
+                        background: 'rgba(141,184,255,0.2)',
+                        color: '#8DB8FF',
+                        border: '1px solid rgba(141,184,255,0.3)',
+                        borderRadius: 4,
+                        padding: '1px 6px',
+                        fontSize: 10,
+                        fontWeight: 700,
+                      }}
+                    >
                       {s.niveau}
                     </span>
                   </span>
@@ -303,10 +377,31 @@ function CVColumn({
           )}
           {cv.kompetenzen?.length > 0 && (
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontWeight: 700, color: '#A9B6C1', marginBottom: 5, fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em' }}>Skills</div>
+              <div
+                style={{
+                  fontWeight: 700,
+                  color: '#A9B6C1',
+                  marginBottom: 5,
+                  fontSize: 10,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                }}
+              >
+                Skills
+              </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                 {cv.kompetenzen.map((k, i) => (
-                  <span key={i} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 9999, padding: '2px 10px', fontSize: 11, color: '#C9D2DA' }}>
+                  <span
+                    key={i}
+                    style={{
+                      background: 'rgba(255,255,255,0.05)',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      borderRadius: 9999,
+                      padding: '2px 10px',
+                      fontSize: 11,
+                      color: '#C9D2DA',
+                    }}
+                  >
                     {k}
                   </span>
                 ))}
@@ -317,19 +412,30 @@ function CVColumn({
       )}
 
       <div>
-        <div style={{ fontSize: 10, fontWeight: 700, color: '#8DB8FF', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
+        <div
+          style={{
+            fontSize: 10,
+            fontWeight: 700,
+            color: '#8DB8FF',
+            textTransform: 'uppercase',
+            letterSpacing: '0.07em',
+            marginBottom: 6,
+          }}
+        >
           Cover Letter
         </div>
-        <div style={{
-          background: 'rgba(255,255,255,0.025)',
-          border: '1px solid rgba(255,255,255,0.07)',
-          borderRadius: 8,
-          padding: '12px 14px',
-          fontSize: 12,
-          color: '#C9D2DA',
-          lineHeight: 1.7,
-          whiteSpace: 'pre-wrap',
-        }}>
+        <div
+          style={{
+            background: 'rgba(255,255,255,0.025)',
+            border: '1px solid rgba(255,255,255,0.07)',
+            borderRadius: 8,
+            padding: '12px 14px',
+            fontSize: 12,
+            color: '#C9D2DA',
+            lineHeight: 1.7,
+            whiteSpace: 'pre-wrap',
+          }}
+        >
           <HighlightedText text={anschreiben} facts={facts} setFacts={setFacts} />
         </div>
       </div>
@@ -339,11 +445,7 @@ function CVColumn({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function DocumentFactoryClient({
-  diagnosticId,
-}: {
-  diagnosticId: string
-}) {
+export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: string }) {
   const { lang: siteLang } = useLanguage()
   // German documents are always produced; a German-speaking visitor gets English as the second copy.
   const lang: 'en' | 'es' | 'fr' | 'pt' = siteLang === 'de' ? 'en' : siteLang
@@ -374,8 +476,8 @@ export default function DocumentFactoryClient({
   useEffect(() => {
     if (!documents) return
     fetch(`${API_URL}/api/diagnostic/${diagnosticId}/matches`)
-      .then(r => r.json())
-      .then(data => {
+      .then((r) => r.json())
+      .then((data) => {
         if (data?.matched_positions?.length) {
           setMatchedPositions(data.matched_positions)
         }
@@ -472,7 +574,7 @@ export default function DocumentFactoryClient({
     const cvTarget = documents.cv_target ?? null
     const anschTarget = documents.anschreiben_target ?? null
 
-    const hasFacts = Object.values(facts).some(v => v.trim().length > 0)
+    const hasFacts = Object.values(facts).some((v) => v.trim().length > 0)
 
     return (
       <div style={{ marginTop: 24 }}>
@@ -488,22 +590,28 @@ export default function DocumentFactoryClient({
 
         {/* ── Tailor to a Position ─────────────────────────────────────────── */}
         {matchedPositions.length > 0 && (
-          <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 16, marginBottom: 20 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#F4F6F8', marginBottom: 4 }}>
-              Tailor to a Position
-            </div>
+          <div
+            style={{
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              borderRadius: 12,
+              padding: 16,
+              marginBottom: 20,
+            }}
+          >
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#F4F6F8', marginBottom: 4 }}>Tailor to a Position</div>
             <div style={{ fontSize: 12, color: '#A9B6C1', marginBottom: 10 }}>
               Select a matched position and your CV will reflect relevant language from the posting.
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {matchedPositions.map(p => {
+              {matchedPositions.map((p) => {
                 const sel = selectedPositionIds.includes(p.refnr)
                 return (
                   <button
                     key={p.refnr}
-                    onClick={() => setSelectedPositionIds(ids =>
-                      sel ? ids.filter(id => id !== p.refnr) : [...ids, p.refnr]
-                    )}
+                    onClick={() =>
+                      setSelectedPositionIds((ids) => (sel ? ids.filter((id) => id !== p.refnr) : [...ids, p.refnr]))
+                    }
                     style={{
                       background: sel ? 'rgba(141,184,255,0.25)' : 'rgba(255,255,255,0.04)',
                       border: sel ? '1px solid rgba(141,184,255,0.5)' : '1px solid rgba(255,255,255,0.1)',
@@ -525,40 +633,115 @@ export default function DocumentFactoryClient({
 
         {/* ── QA gate status ───────────────────────────────────────────────── */}
         {downloadsLocked ? (
-          <div style={{ background: 'rgba(245,158,87,0.08)', border: '1px solid rgba(245,158,87,0.25)', borderRadius: 8, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#F59E57' }}>
-            <strong>{remaining.length} field{remaining.length !== 1 ? 's' : ''} still need your info before downloading:</strong>
+          <div
+            style={{
+              background: 'rgba(245,158,87,0.08)',
+              border: '1px solid rgba(245,158,87,0.25)',
+              borderRadius: 8,
+              padding: '12px 16px',
+              marginBottom: 16,
+              fontSize: 13,
+              color: '#F59E57',
+            }}
+          >
+            <strong>
+              {remaining.length} field{remaining.length !== 1 ? 's' : ''} still need your info before downloading:
+            </strong>
             <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {remaining.map(ph => (
-                <span key={ph} style={{ background: 'rgba(245,158,87,0.15)', color: '#F59E57', padding: '1px 8px', borderRadius: 4, fontSize: 12 }}>{ph}</span>
+              {remaining.map((ph) => (
+                <span
+                  key={ph}
+                  style={{
+                    background: 'rgba(245,158,87,0.15)',
+                    color: '#F59E57',
+                    padding: '1px 8px',
+                    borderRadius: 4,
+                    fontSize: 12,
+                  }}
+                >
+                  {ph}
+                </span>
               ))}
             </div>
           </div>
         ) : (
-          <div style={{ background: 'rgba(255,194,14,0.08)', border: '1px solid rgba(255,194,14,0.25)', borderRadius: 8, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#FFD34D' }}>
+          <div
+            style={{
+              background: 'rgba(255,194,14,0.08)',
+              border: '1px solid rgba(255,194,14,0.25)',
+              borderRadius: 8,
+              padding: '12px 16px',
+              marginBottom: 16,
+              fontSize: 13,
+              color: '#FFD34D',
+            }}
+          >
             All fields complete — your documents are ready to download.
           </div>
         )}
 
         {/* ── Document preview ─────────────────────────────────────────────── */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: cvTarget ? '1fr 1fr' : '1fr',
-          gap: 16,
-          marginBottom: 20,
-        }}>
-          <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 18 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#F4F6F8', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 7 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: cvTarget ? '1fr 1fr' : '1fr',
+            gap: 16,
+            marginBottom: 20,
+          }}
+        >
+          <div
+            style={{
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              borderRadius: 12,
+              padding: 18,
+            }}
+          >
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 700,
+                color: '#F4F6F8',
+                marginBottom: 14,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+              }}
+            >
               🇩🇪 <span>DE</span>
             </div>
             <CVColumn cv={cvDe} anschreiben={anschDe} facts={facts} setFacts={setFacts} regenerating={regenerating} />
           </div>
 
           {cvTarget && anschTarget && (
-            <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 18 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#F4F6F8', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 7 }}>
+            <div
+              style={{
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: 12,
+                padding: 18,
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: '#F4F6F8',
+                  marginBottom: 14,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 7,
+                }}
+              >
                 {langFlag} <span>{lang.toUpperCase()}</span>
               </div>
-              <CVColumn cv={cvTarget} anschreiben={anschTarget} facts={facts} setFacts={setFacts} regenerating={regenerating} />
+              <CVColumn
+                cv={cvTarget}
+                anschreiben={anschTarget}
+                facts={facts}
+                setFacts={setFacts}
+                regenerating={regenerating}
+              />
             </div>
           )}
         </div>
@@ -568,7 +751,9 @@ export default function DocumentFactoryClient({
           <button
             onClick={() => handleDownload(cvDe, anschDe, 'de', 'Bewerbung_DE.pdf')}
             disabled={downloadsLocked}
-            title={downloadsLocked ? `Fill all placeholders first (${remaining.length} remaining)` : 'Download German PDF'}
+            title={
+              downloadsLocked ? `Fill all placeholders first (${remaining.length} remaining)` : 'Download German PDF'
+            }
             style={{
               background: downloadsLocked ? 'rgba(255,255,255,0.04)' : 'rgba(141,184,255,0.12)',
               border: downloadsLocked ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(141,184,255,0.3)',
@@ -589,7 +774,11 @@ export default function DocumentFactoryClient({
             <button
               onClick={() => handleDownload(cvTarget, anschTarget, lang, `Bewerbung_${lang.toUpperCase()}.pdf`)}
               disabled={downloadsLocked}
-              title={downloadsLocked ? `Fill all placeholders first (${remaining.length} remaining)` : `Download ${langLabel} PDF`}
+              title={
+                downloadsLocked
+                  ? `Fill all placeholders first (${remaining.length} remaining)`
+                  : `Download ${langLabel} PDF`
+              }
               style={{
                 background: downloadsLocked ? 'rgba(255,255,255,0.04)' : 'rgba(141,184,255,0.12)',
                 border: downloadsLocked ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(141,184,255,0.3)',
@@ -665,12 +854,23 @@ export default function DocumentFactoryClient({
         <>
           <button
             onClick={generate}
-            style={{ background: 'var(--accent)', color: '#0D2440', padding: '12px 28px', borderRadius: 4, fontWeight: 600, fontSize: 14, border: 'none', cursor: 'pointer' }}
+            style={{
+              background: 'var(--accent)',
+              color: '#0D2440',
+              padding: '12px 28px',
+              borderRadius: 4,
+              fontWeight: 600,
+              fontSize: 14,
+              border: 'none',
+              cursor: 'pointer',
+            }}
           >
-            <FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Generate My CV &amp; Cover Letter
+            <FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />
+            Generate My CV &amp; Cover Letter
           </button>
           <p style={{ color: '#8E9BA7', fontSize: 12, marginTop: 8 }}>
-            Your documents will be generated in German + {langLabel} {langFlag}. Switch language in the navbar above to change.
+            Your documents will be generated in German + {langLabel} {langFlag}. Switch language in the navbar above to
+            change.
           </p>
         </>
       )}

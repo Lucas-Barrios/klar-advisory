@@ -106,6 +106,7 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
     usage_logged = False
     try:
         from datetime import datetime, timezone as _tz
+
         student_data = student.model_dump(mode="json")
         if student_data.get("consent_timestamp") is None:
             student_data["consent_timestamp"] = datetime.now(_tz.utc).isoformat()
@@ -124,26 +125,32 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
 
         # Save diagnostic
         progress_token = generate_progress_token()
-        d = supabase.table("diagnostics").insert({
-            "student_id": student_id,
-            "overall_score": output["overall_score"],
-            "language_score": output["language_score"],
-            "education_score": output["education_score"],
-            "pathway_fit_score": output["pathway_fit_score"],
-            "timeline_score": output["timeline_score"],
-            "financial_score": output["financial_score"],
-            "documentation_score": output["documentation_score"],
-            "summary": output["summary"],
-            "next_step_message": output.get("next_step_message"),
-            "roadmap": output["roadmap"],
-            "recommendations": output["recommendations"],
-            "raw_output": output.get("raw_output", ""),
-            "status": "pending",
-            "diagnostic_prompt_version": DIAGNOSTIC_PROMPT_VERSION,
-            "diagnostic_rubric_version": DIAGNOSTIC_RUBRIC_VERSION,
-            "ai_model": (ai_usage_event or {}).get("model"),
-            "progress_token_hash": hash_progress_token(progress_token),
-        }).execute()
+        d = (
+            supabase.table("diagnostics")
+            .insert(
+                {
+                    "student_id": student_id,
+                    "overall_score": output["overall_score"],
+                    "language_score": output["language_score"],
+                    "education_score": output["education_score"],
+                    "pathway_fit_score": output["pathway_fit_score"],
+                    "timeline_score": output["timeline_score"],
+                    "financial_score": output["financial_score"],
+                    "documentation_score": output["documentation_score"],
+                    "summary": output["summary"],
+                    "next_step_message": output.get("next_step_message"),
+                    "roadmap": output["roadmap"],
+                    "recommendations": output["recommendations"],
+                    "raw_output": output.get("raw_output", ""),
+                    "status": "pending",
+                    "diagnostic_prompt_version": DIAGNOSTIC_PROMPT_VERSION,
+                    "diagnostic_rubric_version": DIAGNOSTIC_RUBRIC_VERSION,
+                    "ai_model": (ai_usage_event or {}).get("model"),
+                    "progress_token_hash": hash_progress_token(progress_token),
+                }
+            )
+            .execute()
+        )
         diagnostic_id = d.data[0]["id"]
         try:
             usage_logged = record_ai_usage(
@@ -156,22 +163,29 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
             usage_logged = False
 
         # Audit log
-        supabase.table("audit_log").insert({
-            "diagnostic_id": diagnostic_id,
-            "action": "diagnostic_created",
-            "actor": "system",
-            "details": {
-                "pathway": student.pathway,
-                "employer_sharing_consent": student.employer_sharing_consent,
+        supabase.table("audit_log").insert(
+            {
+                "diagnostic_id": diagnostic_id,
+                "action": "diagnostic_created",
+                "actor": "system",
+                "details": {
+                    "pathway": student.pathway,
+                    "employer_sharing_consent": student.employer_sharing_consent,
+                },
             }
-        }).execute()
+        ).execute()
 
         # Capture request_id now — contextvars don't auto-propagate into BackgroundTasks.
         req_id = get_request_id()
 
         # Tell the consultant a report is waiting (email; optional n8n webhook too).
         background_tasks.add_task(
-            notify_review_pending, diagnostic_id, student.name, student.email, student.pathway, req_id,
+            notify_review_pending,
+            diagnostic_id,
+            student.name,
+            student.email,
+            student.pathway,
+            req_id,
             {
                 "pathway": student.pathway,
                 "country": student.country,
@@ -184,9 +198,7 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
 
         # Trigger position matching in background for ausbildung pathway
         if student.pathway == "ausbildung":
-            background_tasks.add_task(
-                run_ausbildung_matching, diagnostic_id, student_id, student_data, req_id
-            )
+            background_tasks.add_task(run_ausbildung_matching, diagnostic_id, student_id, student_data, req_id)
 
         return DiagnosticResponse(
             diagnostic_id=diagnostic_id,
@@ -198,9 +210,7 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
     except DiagnosticAIError as e:
         if student_id:
             try:
-                supabase.table("students").update(
-                    {"ai_status": "diagnostic_failed"}
-                ).eq("id", student_id).execute()
+                supabase.table("students").update({"ai_status": "diagnostic_failed"}).eq("id", student_id).execute()
             except Exception:
                 pass
             record_ai_usage(
@@ -294,9 +304,13 @@ def get_diagnostic_result(diagnostic_id: str):
         # Fetch only the student fields the public view actually uses (name + pathway).
         # Email is not returned by public_diagnostic_result; omitting it here enforces
         # data minimisation at the query layer.
-        result = supabase.table("diagnostics").select(
-            "*, students(name,full_name,pathway,employer_sharing_consent)"
-        ).eq("id", diagnostic_id).single().execute()
+        result = (
+            supabase.table("diagnostics")
+            .select("*, students(name,full_name,pathway,employer_sharing_consent)")
+            .eq("id", diagnostic_id)
+            .single()
+            .execute()
+        )
     except Exception as e:
         raise HTTPException(status_code=404, detail="Diagnostic not found") from e
 
@@ -318,9 +332,13 @@ def get_report_translation(request: Request, diagnostic_id: str, lang: str = "en
         raise HTTPException(status_code=422, detail="Unsupported language")
     supabase = get_supabase()
     try:
-        result = supabase.table("diagnostics").select(
-            "id, status, summary, next_step_message, roadmap, recommendations, report_translations"
-        ).eq("id", diagnostic_id).single().execute()
+        result = (
+            supabase.table("diagnostics")
+            .select("id, status, summary, next_step_message, roadmap, recommendations, report_translations")
+            .eq("id", diagnostic_id)
+            .single()
+            .execute()
+        )
     except Exception as e:
         raise HTTPException(status_code=404, detail="Diagnostic not found") from e
     if not result.data or result.data.get("status") != "approved":
@@ -338,9 +356,7 @@ def get_public_matches(diagnostic_id: str):
     """
     supabase = get_supabase()
     try:
-        diagnostic = supabase.table("diagnostics").select(
-            "id, status"
-        ).eq("id", diagnostic_id).single().execute()
+        diagnostic = supabase.table("diagnostics").select("id, status").eq("id", diagnostic_id).single().execute()
     except Exception as e:
         raise HTTPException(status_code=404, detail="Diagnostic not found") from e
 
@@ -348,9 +364,7 @@ def get_public_matches(diagnostic_id: str):
         raise HTTPException(status_code=404, detail="Matches not available")
 
     with supabase_guard("fetching ausbildung matches for public result page"):
-        result = supabase.table("ausbildung_matches").select("*").eq(
-            "diagnostic_id", diagnostic_id
-        ).execute()
+        result = supabase.table("ausbildung_matches").select("*").eq("diagnostic_id", diagnostic_id).execute()
 
     if not result.data:
         return None
@@ -377,9 +391,7 @@ def update_progress(
 ):
     supabase = get_supabase()
     try:
-        diagnostic = supabase.table("diagnostics").select(
-            "id, progress_token_hash"
-        ).eq("id", diagnostic_id).single().execute()
+        diagnostic = supabase.table("diagnostics").select("id, progress_token_hash").eq("id", diagnostic_id).single().execute()
 
         if not diagnostic.data:
             raise HTTPException(status_code=404, detail="Diagnostic not found")
@@ -400,9 +412,7 @@ def update_progress(
                 detail="Invalid progress authorization",
             )
 
-        result = supabase.table("diagnostics").update({
-            "completed_steps": update.completed_steps
-        }).eq("id", diagnostic_id).execute()
+        result = supabase.table("diagnostics").update({"completed_steps": update.completed_steps}).eq("id", diagnostic_id).execute()
 
         if not result.data:
             raise HTTPException(status_code=404, detail="Diagnostic not found")
@@ -443,10 +453,7 @@ def update_pool_consent(
 
     supabase = get_supabase()
     with supabase_guard("loading diagnostic for pool consent"):
-        rows = (
-            supabase.table("diagnostics").select("id, student_id, progress_token_hash")
-            .eq("id", diagnostic_id).execute()
-        ).data or []
+        rows = (supabase.table("diagnostics").select("id, student_id, progress_token_hash").eq("id", diagnostic_id).execute()).data or []
     if not rows:
         raise HTTPException(status_code=404, detail="Diagnostic not found")
     diagnostic = rows[0]
@@ -454,29 +461,33 @@ def update_pool_consent(
 
     now = datetime.now(_tz.utc).isoformat()
     with supabase_guard("updating employer sharing consent"):
-        supabase.table("students").update({
-            "employer_sharing_consent": update.employer_sharing_consent,
-            "employer_sharing_consent_at": now,
-        }).eq("id", diagnostic["student_id"]).execute()
+        supabase.table("students").update(
+            {
+                "employer_sharing_consent": update.employer_sharing_consent,
+                "employer_sharing_consent_at": now,
+            }
+        ).eq("id", diagnostic["student_id"]).execute()
 
     if not update.employer_sharing_consent:
         # Withdrawal stops any introduction that has not reached a contract.
         with supabase_guard("closing open introductions after consent withdrawal"):
-            supabase.table("introductions").update({
-                "status": "closed",
-                "closed_reason": "candidate_withdrew_consent",
-                "updated_at": now,
-            }).eq("student_id", diagnostic["student_id"]).in_(
-                "status", ["proposed", "shared", "interested", "interviewing"]
-            ).execute()
+            supabase.table("introductions").update(
+                {
+                    "status": "closed",
+                    "closed_reason": "candidate_withdrew_consent",
+                    "updated_at": now,
+                }
+            ).eq("student_id", diagnostic["student_id"]).in_("status", ["proposed", "shared", "interested", "interviewing"]).execute()
 
     try:
-        supabase.table("audit_log").insert({
-            "diagnostic_id": diagnostic_id,
-            "action": "employer_sharing_consent_" + ("given" if update.employer_sharing_consent else "withdrawn"),
-            "actor": "candidate",
-            "details": {},
-        }).execute()
+        supabase.table("audit_log").insert(
+            {
+                "diagnostic_id": diagnostic_id,
+                "action": "employer_sharing_consent_" + ("given" if update.employer_sharing_consent else "withdrawn"),
+                "actor": "candidate",
+                "details": {},
+            }
+        ).execute()
     except Exception:
         logger.warning("Audit insert for consent change failed (non-blocking)", exc_info=True)
     return {"status": "ok", "employer_sharing_consent": update.employer_sharing_consent}
@@ -578,9 +589,7 @@ def _run_document_op(
 def generate_documents_endpoint(request: Request, diagnostic_id: str, body: DocumentFactoryRequest = DocumentFactoryRequest()):
     supabase = get_supabase()
     try:
-        diagnostic = supabase.table("diagnostics").select(
-            "*, students(*)"
-        ).eq("id", diagnostic_id).single().execute()
+        diagnostic = supabase.table("diagnostics").select("*, students(*)").eq("id", diagnostic_id).single().execute()
     except Exception as e:
         raise HTTPException(status_code=404, detail="Diagnostic not found") from e
 
@@ -592,12 +601,14 @@ def generate_documents_endpoint(request: Request, diagnostic_id: str, body: Docu
 
     def _call():
         from agents.document_factory import generate_documents
+
         return generate_documents(
             student_data,
             diagnostic_id=diagnostic_id,
             student_id=doc_student_id,
             target_language=body.target_language,
         )
+
     return _run_document_op(
         _call,
         supabase=supabase,
@@ -615,9 +626,7 @@ def generate_documents_endpoint(request: Request, diagnostic_id: str, body: Docu
 def regenerate_documents_endpoint(request: Request, diagnostic_id: str, body: DocumentFactoryRequest = DocumentFactoryRequest()):
     supabase = get_supabase()
     try:
-        diagnostic = supabase.table("diagnostics").select(
-            "*, students(*)"
-        ).eq("id", diagnostic_id).single().execute()
+        diagnostic = supabase.table("diagnostics").select("*, students(*)").eq("id", diagnostic_id).single().execute()
     except Exception as e:
         raise HTTPException(status_code=404, detail="Diagnostic not found") from e
 
@@ -630,15 +639,16 @@ def regenerate_documents_endpoint(request: Request, diagnostic_id: str, body: Do
     target_keywords: list[dict] = []
     if body.target_position_ids:
         try:
-            pos_result = supabase.table("ausbildung_positions").select(
-                "refnr, beruf, titel"
-            ).in_("refnr", body.target_position_ids).execute()
+            pos_result = (
+                supabase.table("ausbildung_positions").select("refnr, beruf, titel").in_("refnr", body.target_position_ids).execute()
+            )
             target_keywords = pos_result.data or []
         except Exception:
             pass
 
         if target_keywords:
             from services.ausbildung_cache import fetch_job_description
+
             for pos in target_keywords:
                 refnr = pos.get("refnr")
                 if refnr:
@@ -646,6 +656,7 @@ def regenerate_documents_endpoint(request: Request, diagnostic_id: str, body: Do
 
     def _call():
         from agents.document_factory import regenerate_documents
+
         return regenerate_documents(
             student_data,
             facts=body.facts,
@@ -654,6 +665,7 @@ def regenerate_documents_endpoint(request: Request, diagnostic_id: str, body: Do
             diagnostic_id=diagnostic_id,
             student_id=doc_student_id,
         )
+
     return _run_document_op(
         _call,
         supabase=supabase,
@@ -673,33 +685,39 @@ def run_ausbildung_matching(
     request_id: str | None = None,
 ) -> None:
     import logging as _logging
+
     _logger = _logging.getLogger(__name__)
     if request_id:
         set_request_id(request_id)
     supabase = get_supabase()
     try:
         from agents.ausbildung_matcher import match_positions
+
         match_result = match_positions(
             student_data,
             diagnostic_id=diagnostic_id,
             student_id=student_id,
         )
-        supabase.table("ausbildung_matches").insert({
-            "diagnostic_id": diagnostic_id,
-            "matched_positions": match_result.get("matches", []),
-            "reasoning_summary": match_result.get("overall_summary", ""),
-            "status": "pending",
-            "match_prompt_version": MATCH_PROMPT_VERSION,
-        }).execute()
+        supabase.table("ausbildung_matches").insert(
+            {
+                "diagnostic_id": diagnostic_id,
+                "matched_positions": match_result.get("matches", []),
+                "reasoning_summary": match_result.get("overall_summary", ""),
+                "status": "pending",
+                "match_prompt_version": MATCH_PROMPT_VERSION,
+            }
+        ).execute()
     except Exception as e:
         _logger.warning("Position matching failed (non-blocking): %s", type(e).__name__)
         try:
-            supabase.table("audit_log").insert({
-                "diagnostic_id": diagnostic_id,
-                "action": "ausbildung_matching_failed",
-                "actor": "system",
-                "details": {"error_type": type(e).__name__},
-            }).execute()
+            supabase.table("audit_log").insert(
+                {
+                    "diagnostic_id": diagnostic_id,
+                    "action": "ausbildung_matching_failed",
+                    "actor": "system",
+                    "details": {"error_type": type(e).__name__},
+                }
+            ).execute()
         except Exception:
             pass
 
@@ -709,9 +727,13 @@ async def _prewarm_translation(diagnostic_id: str, lang: str) -> None:
 
     def _run() -> None:
         supabase = get_supabase()
-        result = supabase.table("diagnostics").select(
-            "id, status, summary, next_step_message, roadmap, recommendations, report_translations"
-        ).eq("id", diagnostic_id).single().execute()
+        result = (
+            supabase.table("diagnostics")
+            .select("id, status, summary, next_step_message, roadmap, recommendations, report_translations")
+            .eq("id", diagnostic_id)
+            .single()
+            .execute()
+        )
         if result.data and result.data.get("status") == "approved":
             get_or_create_translation(supabase, result.data, lang)
 
@@ -807,9 +829,7 @@ async def notify_review_pending(
         logger.warning("RESEND_API_KEY not set; consultant not emailed for diagnostic %s", diagnostic_id)
     else:
         first = (name or "").split()[0] if (name or "").strip() else ""
-        message = consultant_review_email(
-            diagnostic_id=diagnostic_id, first_name=first, details=details, review_url=review_url
-        )
+        message = consultant_review_email(diagnostic_id=diagnostic_id, first_name=first, details=details, review_url=review_url)
         try:
             async with httpx.AsyncClient(timeout=10) as http:
                 resp = await http.post(
@@ -835,13 +855,16 @@ async def notify_review_pending(
         return
     try:
         async with httpx.AsyncClient(timeout=10) as c:
-            response = await c.post(webhook, json={
-                "diagnostic_id": diagnostic_id,
-                "student_name": name,
-                "student_email": email,
-                "pathway": pathway,
-                "review_url": review_url,
-            })
+            response = await c.post(
+                webhook,
+                json={
+                    "diagnostic_id": diagnostic_id,
+                    "student_name": name,
+                    "student_email": email,
+                    "pathway": pathway,
+                    "review_url": review_url,
+                },
+            )
         if response.status_code >= 400:
             logger.warning("n8n webhook returned %s for diagnostic %s", response.status_code, diagnostic_id)
     except Exception as exc:

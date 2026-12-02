@@ -38,62 +38,110 @@ export class PlaceholderError extends Error {
 
 // ─── Localization ─────────────────────────────────────────────────────────────
 
-const L10N: Record<PdfLang, {
-  cvTitle: string
-  personal: string
-  profile: string
-  experience: string
-  education: string
-  languages: string
-  skills: string
-  signature: string
-  addressLabel: string
-  phoneLabel: string
-  emailLabel: string
-  subjectPrefix: string
-  subjectFallback: string
-  salutation: string
-  closing: string
-}> = {
+const L10N: Record<
+  PdfLang,
+  {
+    cvTitle: string
+    personal: string
+    profile: string
+    experience: string
+    education: string
+    languages: string
+    skills: string
+    signature: string
+    addressLabel: string
+    phoneLabel: string
+    emailLabel: string
+    subjectPrefix: string
+    subjectFallback: string
+    salutation: string
+    closing: string
+  }
+> = {
   de: {
-    cvTitle: 'Lebenslauf', personal: 'Persönliche Daten', profile: 'Profil',
-    experience: 'Berufserfahrung', education: 'Ausbildung', languages: 'Sprachkenntnisse',
-    skills: 'Kompetenzen', signature: 'Unterschrift', addressLabel: 'Anschrift',
-    phoneLabel: 'Telefon', emailLabel: 'E-Mail',
-    subjectPrefix: 'Bewerbung als', subjectFallback: 'Bewerbung',
-    salutation: 'Sehr geehrte Damen und Herren,', closing: 'Mit freundlichen Grüßen',
+    cvTitle: 'Lebenslauf',
+    personal: 'Persönliche Daten',
+    profile: 'Profil',
+    experience: 'Berufserfahrung',
+    education: 'Ausbildung',
+    languages: 'Sprachkenntnisse',
+    skills: 'Kompetenzen',
+    signature: 'Unterschrift',
+    addressLabel: 'Anschrift',
+    phoneLabel: 'Telefon',
+    emailLabel: 'E-Mail',
+    subjectPrefix: 'Bewerbung als',
+    subjectFallback: 'Bewerbung',
+    salutation: 'Sehr geehrte Damen und Herren,',
+    closing: 'Mit freundlichen Grüßen',
   },
   en: {
-    cvTitle: 'Curriculum Vitae', personal: 'Personal Details', profile: 'Profile',
-    experience: 'Work Experience', education: 'Education', languages: 'Languages',
-    skills: 'Skills', signature: 'Signature', addressLabel: 'Address',
-    phoneLabel: 'Phone', emailLabel: 'Email',
-    subjectPrefix: 'Application for the position of', subjectFallback: 'Job Application',
-    salutation: 'Dear Sir or Madam,', closing: 'Yours sincerely',
+    cvTitle: 'Curriculum Vitae',
+    personal: 'Personal Details',
+    profile: 'Profile',
+    experience: 'Work Experience',
+    education: 'Education',
+    languages: 'Languages',
+    skills: 'Skills',
+    signature: 'Signature',
+    addressLabel: 'Address',
+    phoneLabel: 'Phone',
+    emailLabel: 'Email',
+    subjectPrefix: 'Application for the position of',
+    subjectFallback: 'Job Application',
+    salutation: 'Dear Sir or Madam,',
+    closing: 'Yours sincerely',
   },
   es: {
-    cvTitle: 'Currículum Vitae', personal: 'Datos personales', profile: 'Perfil',
-    experience: 'Experiencia profesional', education: 'Formación', languages: 'Idiomas',
-    skills: 'Competencias', signature: 'Firma', addressLabel: 'Dirección',
-    phoneLabel: 'Teléfono', emailLabel: 'Correo electrónico',
-    subjectPrefix: 'Candidatura al puesto de', subjectFallback: 'Candidatura',
-    salutation: 'Estimados señores:', closing: 'Atentamente',
+    cvTitle: 'Currículum Vitae',
+    personal: 'Datos personales',
+    profile: 'Perfil',
+    experience: 'Experiencia profesional',
+    education: 'Formación',
+    languages: 'Idiomas',
+    skills: 'Competencias',
+    signature: 'Firma',
+    addressLabel: 'Dirección',
+    phoneLabel: 'Teléfono',
+    emailLabel: 'Correo electrónico',
+    subjectPrefix: 'Candidatura al puesto de',
+    subjectFallback: 'Candidatura',
+    salutation: 'Estimados señores:',
+    closing: 'Atentamente',
   },
   fr: {
-    cvTitle: 'Curriculum vitae', personal: 'Informations personnelles', profile: 'Profil',
-    experience: 'Expérience professionnelle', education: 'Formation', languages: 'Langues',
-    skills: 'Compétences', signature: 'Signature', addressLabel: 'Adresse',
-    phoneLabel: 'Téléphone', emailLabel: 'E-mail',
-    subjectPrefix: 'Candidature au poste de', subjectFallback: 'Candidature',
-    salutation: 'Madame, Monsieur,', closing: 'Veuillez agréer mes salutations distinguées.',
+    cvTitle: 'Curriculum vitae',
+    personal: 'Informations personnelles',
+    profile: 'Profil',
+    experience: 'Expérience professionnelle',
+    education: 'Formation',
+    languages: 'Langues',
+    skills: 'Compétences',
+    signature: 'Signature',
+    addressLabel: 'Adresse',
+    phoneLabel: 'Téléphone',
+    emailLabel: 'E-mail',
+    subjectPrefix: 'Candidature au poste de',
+    subjectFallback: 'Candidature',
+    salutation: 'Madame, Monsieur,',
+    closing: 'Veuillez agréer mes salutations distinguées.',
   },
   pt: {
-    cvTitle: 'Currículo', personal: 'Dados pessoais', profile: 'Perfil',
-    experience: 'Experiência profissional', education: 'Formação', languages: 'Idiomas',
-    skills: 'Competências', signature: 'Assinatura', addressLabel: 'Endereço',
-    phoneLabel: 'Telefone', emailLabel: 'E-mail',
-    subjectPrefix: 'Candidatura para a vaga de', subjectFallback: 'Candidatura',
-    salutation: 'Prezados senhores,', closing: 'Atenciosamente,',
+    cvTitle: 'Currículo',
+    personal: 'Dados pessoais',
+    profile: 'Perfil',
+    experience: 'Experiência profissional',
+    education: 'Formação',
+    languages: 'Idiomas',
+    skills: 'Competências',
+    signature: 'Assinatura',
+    addressLabel: 'Endereço',
+    phoneLabel: 'Telefone',
+    emailLabel: 'E-mail',
+    subjectPrefix: 'Candidatura para a vaga de',
+    subjectFallback: 'Candidatura',
+    salutation: 'Prezados senhores,',
+    closing: 'Atenciosamente,',
   },
 }
 
@@ -141,7 +189,10 @@ function cleanupArtifacts(s: string): string {
 export function toParagraphs(raw: string): string[] {
   const text = raw.replace(/\r\n?/g, '\n')
   const chunks = /\n[ \t]*\n/.test(text) ? text.split(/\n[ \t]*\n+/) : text.split(/\n+/)
-  return chunks.map(normalizeInline).map(cleanupArtifacts).filter(p => p.length > 0)
+  return chunks
+    .map(normalizeInline)
+    .map(cleanupArtifacts)
+    .filter((p) => p.length > 0)
 }
 
 /** Short inserted values get non-breaking spaces so they never wrap mid-value
@@ -171,11 +222,23 @@ function fact(facts: Record<string, string>, ...keys: string[]): string | undefi
 // ─── Letter parsing (dedup subject / salutation / closing) ────────────────────
 
 const CLOSING_PHRASES = [
-  'mit freundlichen grüßen', 'mit besten grüßen', 'freundliche grüße', 'viele grüße',
-  'beste grüße', 'herzliche grüße',
-  'yours sincerely', 'yours faithfully', 'sincerely yours', 'sincerely',
-  'kind regards', 'best regards', 'warm regards',
-  'atentamente', 'cordialmente', 'reciba un cordial saludo', 'un cordial saludo',
+  'mit freundlichen grüßen',
+  'mit besten grüßen',
+  'freundliche grüße',
+  'viele grüße',
+  'beste grüße',
+  'herzliche grüße',
+  'yours sincerely',
+  'yours faithfully',
+  'sincerely yours',
+  'sincerely',
+  'kind regards',
+  'best regards',
+  'warm regards',
+  'atentamente',
+  'cordialmente',
+  'reciba un cordial saludo',
+  'un cordial saludo',
   'saludos cordiales',
 ]
 const CLOSING_ONLY_RE = new RegExp(`^(?:${CLOSING_PHRASES.join('|')})[,.]?$`, 'i')
@@ -206,14 +269,15 @@ export function parseLetter(raw: string): ParsedLetter {
   // structurally from the collected facts, so everything before the first
   // subject/salutation is dropped — EXCEPT paragraphs still carrying [tokens],
   // which must survive into the text so the placeholder guard reports them.
-  const anchor = paragraphs.findIndex((p, i) =>
-    i < 10 && (
-      (p.length < 130 && SUBJECT_RE.test(p)) ||
-      (p.length < 90 && SALUTATION_RE.test(p)) ||
-      SALUTATION_INLINE_RE.test(p)
-    ))
+  const anchor = paragraphs.findIndex(
+    (p, i) =>
+      i < 10 &&
+      ((p.length < 130 && SUBJECT_RE.test(p)) ||
+        (p.length < 90 && SALUTATION_RE.test(p)) ||
+        SALUTATION_INLINE_RE.test(p)),
+  )
   if (anchor > 0) {
-    const unfilled = paragraphs.slice(0, anchor).filter(p => HAS_PLACEHOLDER_RE.test(p))
+    const unfilled = paragraphs.slice(0, anchor).filter((p) => HAS_PLACEHOLDER_RE.test(p))
     paragraphs.splice(0, anchor, ...unfilled)
   }
 
@@ -250,7 +314,10 @@ export function parseLetter(raw: string): ParsedLetter {
     const m = last.match(CLOSING_START_RE)
     if (m && m.index !== undefined) {
       const before = last.slice(0, m.index).trim().replace(/[,;]$/, '')
-      const after = last.slice(m.index + m[1].length).replace(/^[,.\s]+/, '').trim()
+      const after = last
+        .slice(m.index + m[1].length)
+        .replace(/^[,.\s]+/, '')
+        .trim()
       if (after && isNameLike(after) && !signatureName) signatureName = after
       if (before) paragraphs[paragraphs.length - 1] = before
       else paragraphs.pop()
@@ -310,9 +377,12 @@ function prepareContent(input: ApplicationPdfInput): PreparedContent {
     company: fact(facts, 'Unternehmensname', 'Name des Arbeitgebers', 'Arbeitgeber', 'Unternehmen'),
     companyAddress: fact(facts, 'Straße, PLZ Ort', 'Adresse des Unternehmens', 'Anschrift des Unternehmens'),
     profilParas: toParagraphs(fillPlaceholders(cv.profil ?? '', facts)),
-    berufserfahrung: (cv.berufserfahrung ?? []).map(e => ({ zeitraum: fill(e.zeitraum), beschreibung: fill(e.beschreibung) })),
-    ausbildung: (cv.ausbildung ?? []).map(e => ({ zeitraum: fill(e.zeitraum), beschreibung: fill(e.beschreibung) })),
-    sprachkenntnisse: (cv.sprachkenntnisse ?? []).map(s => ({ sprache: fill(s.sprache), niveau: fill(s.niveau) })),
+    berufserfahrung: (cv.berufserfahrung ?? []).map((e) => ({
+      zeitraum: fill(e.zeitraum),
+      beschreibung: fill(e.beschreibung),
+    })),
+    ausbildung: (cv.ausbildung ?? []).map((e) => ({ zeitraum: fill(e.zeitraum), beschreibung: fill(e.beschreibung) })),
+    sprachkenntnisse: (cv.sprachkenntnisse ?? []).map((s) => ({ sprache: fill(s.sprache), niveau: fill(s.niveau) })),
     kompetenzen: (cv.kompetenzen ?? []).map(fill).filter(Boolean),
     subject: parsed.subject ?? (position ? `${t.subjectPrefix} ${position}` : t.subjectFallback),
     salutation: parsed.salutation ?? t.salutation,
@@ -356,20 +426,29 @@ function wrapText(doc: jsPDF, text: string, maxWidth: number): string[] {
     }
   }
   if (current) lines.push(current)
-  return lines.map(l => l.replace(NBSP_RE, ' '))
+  return lines.map((l) => l.replace(NBSP_RE, ' '))
 }
 
 class PageWriter {
   y: number
   /** Every string drawn into the PDF, in draw order — the placeholder guard
    *  scans this, so all text MUST go through `draw()`. */
-  constructor(private doc: jsPDF, private drawn: string[]) {
+  constructor(
+    private doc: jsPDF,
+    private drawn: string[],
+  ) {
     this.y = MARGINS.top
   }
 
-  get left() { return MARGINS.left }
-  get right() { return PAGE_W - MARGINS.right }
-  get width() { return this.right - this.left }
+  get left() {
+    return MARGINS.left
+  }
+  get right() {
+    return PAGE_W - MARGINS.right
+  }
+  get width() {
+    return this.right - this.left
+  }
 
   /** Start a new page if `height` mm no longer fit; fresh top margin on the new page. */
   ensure(height: number) {
@@ -379,7 +458,9 @@ class PageWriter {
     }
   }
 
-  space(mm: number) { this.y += mm }
+  space(mm: number) {
+    this.y += mm
+  }
 
   setFont(size: number, style: FontStyle = 'normal', color: Rgb = DARK) {
     this.doc.setFont('helvetica', style)
@@ -565,13 +646,9 @@ function renderLetter(doc: jsPDF, c: PreparedContent, lang: PdfLang, drawn: stri
   const senderLine = w.lineAdvance(9, 1.4)
 
   // Sender block, top-left
-  const senderLines = [
-    c.person.name,
-    c.person.street,
-    c.person.postalCity,
-    c.person.phone,
-    c.person.email,
-  ].filter((l): l is string => Boolean(l))
+  const senderLines = [c.person.name, c.person.street, c.person.postalCity, c.person.phone, c.person.email].filter(
+    (l): l is string => Boolean(l),
+  )
   for (const line of senderLines) {
     w.paragraph(line, { size: 9, color: MID, leading: 1.4 })
   }

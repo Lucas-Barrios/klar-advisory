@@ -17,15 +17,30 @@ from tests.fake_db import FakeDB
 MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "20261202120000_candidate_intake_v2.sql"
 
 MOCK_OUTPUT = {
-    "overall_score": 60, "language_score": 50, "education_score": 60, "pathway_fit_score": 70,
-    "timeline_score": 60, "financial_score": 40, "documentation_score": 50,
-    "summary": "s", "next_step_message": "n", "roadmap": [], "recommendations": [], "_ai_usage": None,
+    "overall_score": 60,
+    "language_score": 50,
+    "education_score": 60,
+    "pathway_fit_score": 70,
+    "timeline_score": 60,
+    "financial_score": 40,
+    "documentation_score": 50,
+    "summary": "s",
+    "next_step_message": "n",
+    "roadmap": [],
+    "recommendations": [],
+    "_ai_usage": None,
 }
 
 V1_PAYLOAD = {
-    "name": "Ana Pérez", "email": "ana@example.com", "country": "Colombia", "pathway": "ausbildung",
-    "german_level": "A2", "education_level": "high_school", "work_experience_years": 0,
-    "timeline": "1_year", "consent_given": True,
+    "name": "Ana Pérez",
+    "email": "ana@example.com",
+    "country": "Colombia",
+    "pathway": "ausbildung",
+    "german_level": "A2",
+    "education_level": "high_school",
+    "work_experience_years": 0,
+    "timeline": "1_year",
+    "consent_given": True,
 }
 
 
@@ -35,6 +50,7 @@ def statuses(result) -> dict:
 
 # --- precheck rules ---------------------------------------------------------
 
+
 def test_precheck_under_18_stops_everything():
     r = evaluate_intake_precheck(age=17, has_school_leaving_certificate=True, german_level="B2", german_certified=True)
     assert r.verdict == "too_young"
@@ -42,15 +58,17 @@ def test_precheck_under_18_stops_everything():
 
 
 def test_precheck_ready_when_all_met():
-    r = evaluate_intake_precheck(age=21, has_school_leaving_certificate=True, german_level="B1",
-                                 german_certified=True, trade_min_german_level="B1")
+    r = evaluate_intake_precheck(
+        age=21, has_school_leaving_certificate=True, german_level="B1", german_certified=True, trade_min_german_level="B1"
+    )
     assert r.verdict == "ready"
     assert set(statuses(r).values()) == {"met"}
 
 
 def test_precheck_on_track_when_german_between_pool_min_and_trade_level():
-    r = evaluate_intake_precheck(age=21, has_school_leaving_certificate=True, german_level="A2",
-                                 german_certified=True, trade_min_german_level="B1")
+    r = evaluate_intake_precheck(
+        age=21, has_school_leaving_certificate=True, german_level="A2", german_certified=True, trade_min_german_level="B1"
+    )
     assert r.verdict == "on_track"
     assert statuses(r)["german_level"] == "in_progress"
 
@@ -81,6 +99,7 @@ def test_precheck_defaults_target_to_b1():
 
 # --- trades -----------------------------------------------------------------
 
+
 def test_migration_seed_matches_default_trades():
     sql = MIGRATION.read_text(encoding="utf-8")
     row_pattern = (
@@ -89,8 +108,16 @@ def test_migration_seed_matches_default_trades():
     )
     rows = re.findall(row_pattern, sql)
     seeded = {
-        r[0]: {"beruf": r[1], "trade_cluster": r[2], "label_en": r[3], "label_es": r[4], "min_german_level": r[5],
-               "needs_driving_licence": r[6] == "true", "demand_rank": int(r[7]), "active": r[8] == "true"}
+        r[0]: {
+            "beruf": r[1],
+            "trade_cluster": r[2],
+            "label_en": r[3],
+            "label_es": r[4],
+            "min_german_level": r[5],
+            "needs_driving_licence": r[6] == "true",
+            "demand_rank": int(r[7]),
+            "active": r[8] == "true",
+        }
         for r in rows
     }
     defaults = {t["slug"]: {k: v for k, v in t.items() if k != "slug"} for t in DEFAULT_TRADES}
@@ -103,8 +130,9 @@ def test_active_trades_falls_back_and_sorts_by_demand():
             raise RuntimeError("relation public.trades does not exist")
 
     trades = active_trades(Broken())
-    assert [t["slug"] for t in trades] == [t["slug"] for t in sorted(
-        (t for t in DEFAULT_TRADES if t["active"]), key=lambda t: t["demand_rank"])]
+    assert [t["slug"] for t in trades] == [
+        t["slug"] for t in sorted((t for t in DEFAULT_TRADES if t["active"]), key=lambda t: t["demand_rank"])
+    ]
     assert all(t["trade_cluster"] != "care" for t in trades), "care stays inactive by default"
 
 
@@ -118,9 +146,18 @@ def test_active_trades_prefers_database_rows():
 
 # --- submission normalisation ----------------------------------------------
 
+
 def test_apply_intake_v2_drops_unset_fields_for_v1_payloads():
-    data = {"name": "x", "intake_version": None, "target_occupation": None, "german_certified": None,
-            "region_flexibility": None, "driving_licence": None, "passport_valid": None, "trade_interests": []}
+    data = {
+        "name": "x",
+        "intake_version": None,
+        "target_occupation": None,
+        "german_certified": None,
+        "region_flexibility": None,
+        "driving_licence": None,
+        "passport_valid": None,
+        "trade_interests": [],
+    }
     assert apply_intake_v2(data, None) is None
     assert set(data) == {"name", "trade_interests"}
 
@@ -141,6 +178,7 @@ def test_apply_intake_v2_discards_unknown_or_inactive_occupation():
 
 # --- API ----------------------------------------------------------------------
 
+
 @pytest.fixture
 def client():
     return TestClient(app)
@@ -157,9 +195,16 @@ def test_precheck_endpoint_uses_trade_german_level(client):
     db = FakeDB()
     db.table("trades").insert({**DEFAULT_TRADES[0], "min_german_level": "B2"}).execute()
     with patch("routers.intake.get_supabase", return_value=db):
-        resp = client.post("/api/intake/precheck", json={
-            "age": 20, "has_school_leaving_certificate": True, "german_level": "B1",
-            "german_certified": True, "target_occupation": "hotelfachmann"})
+        resp = client.post(
+            "/api/intake/precheck",
+            json={
+                "age": 20,
+                "has_school_leaving_certificate": True,
+                "german_level": "B1",
+                "german_certified": True,
+                "target_occupation": "hotelfachmann",
+            },
+        )
     assert resp.status_code == 200
     body = resp.json()
     assert body["target_german_level"] == "B2"
@@ -189,15 +234,24 @@ def test_v1_submission_stores_no_v2_columns(client):
     resp, _ = _submit(client, V1_PAYLOAD, db)
     assert resp.status_code == 200, resp.text
     student = db.rows("students")[0]
-    assert not {"intake_version", "target_occupation", "german_certified", "region_flexibility",
-                "driving_licence", "passport_valid"} & set(student)
+    assert not {"intake_version", "target_occupation", "german_certified", "region_flexibility", "driving_licence", "passport_valid"} & set(
+        student
+    )
 
 
 def test_v2_submission_stores_fields_and_briefs_the_agent(client):
     db = FakeDB()
-    payload = {**V1_PAYLOAD, "age": 22, "intake_version": "v2", "target_occupation": "elektroniker",
-               "german_certified": True, "region_flexibility": "anywhere", "passport_valid": True,
-               "has_school_leaving_certificate": True, "trade_interests": ["hospitality"]}
+    payload = {
+        **V1_PAYLOAD,
+        "age": 22,
+        "intake_version": "v2",
+        "target_occupation": "elektroniker",
+        "german_certified": True,
+        "region_flexibility": "anywhere",
+        "passport_valid": True,
+        "has_school_leaving_certificate": True,
+        "trade_interests": ["hospitality"],
+    }
     resp, agent = _submit(client, payload, db)
     assert resp.status_code == 200, resp.text
     student = db.rows("students")[0]
@@ -211,8 +265,9 @@ def test_v2_submission_stores_fields_and_briefs_the_agent(client):
 def test_waitlist_accepts_email_only_from_intake_exit(client):
     db = FakeDB()
     with patch("routers.early_access.get_supabase", return_value=db):
-        ok = client.post("/api/early-access", json={
-            "email": "luis@example.com", "pathway": "university", "source": "intake_exit", "country": "PE"})
+        ok = client.post(
+            "/api/early-access", json={"email": "luis@example.com", "pathway": "university", "source": "intake_exit", "country": "PE"}
+        )
         no_name = client.post("/api/early-access", json={"email": "luis@example.com", "pathway": "university"})
     assert ok.status_code == 200
     assert db.rows("early_access_requests")[0]["source"] == "intake_exit"
@@ -222,9 +277,12 @@ def test_waitlist_accepts_email_only_from_intake_exit(client):
 def test_pending_result_offers_pool_choice_without_contact_data():
     from routers.diagnostic import public_diagnostic_result
 
-    record = {"id": "d1", "status": "pending", "summary": "hidden until approved",
-              "students": {"name": "Ana Pérez", "email": "ana@example.com", "pathway": "ausbildung",
-                           "employer_sharing_consent": False}}
+    record = {
+        "id": "d1",
+        "status": "pending",
+        "summary": "hidden until approved",
+        "students": {"name": "Ana Pérez", "email": "ana@example.com", "pathway": "ausbildung", "employer_sharing_consent": False},
+    }
     out = public_diagnostic_result(record)
     assert out["students"] == {"pathway": "ausbildung"}
     assert out["employer_sharing_consent"] is False

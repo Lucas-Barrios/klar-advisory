@@ -12,13 +12,25 @@ export default function SiteFooter() {
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-6">
         <KlarLogo size="lg" />
         <nav aria-label="Footer" className="flex flex-wrap gap-6">
-          <Link className="k-link" href="/#route">{c.nav.howItWorks}</Link>
-          <Link className="k-link" href="/employers">{c.nav.forCompanies}</Link>
-          <Link className="k-link" href="/portal">{c.footer.portal}</Link>
-          <Link className="k-link" href="/privacy">{c.footer.privacy}</Link>
-          <Link className="k-link" href="/terms">{c.footer.terms}</Link>
+          <Link className="k-link" href="/#route">
+            {c.nav.howItWorks}
+          </Link>
+          <Link className="k-link" href="/employers">
+            {c.nav.forCompanies}
+          </Link>
+          <Link className="k-link" href="/portal">
+            {c.footer.portal}
+          </Link>
+          <Link className="k-link" href="/privacy">
+            {c.footer.privacy}
+          </Link>
+          <Link className="k-link" href="/terms">
+            {c.footer.terms}
+          </Link>
         </nav>
-        <p className="k-muted m-0 basis-full" style={{ maxWidth: '52em' }}>{c.footer.note}</p>
+        <p className="k-muted m-0 basis-full" style={{ maxWidth: '52em' }}>
+          {c.footer.note}
+        </p>
       </div>
     </footer>
   )

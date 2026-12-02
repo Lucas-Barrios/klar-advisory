@@ -14,6 +14,7 @@ Usage:
     python scripts/check_prompt_drift.py          # check mode (default)
     python scripts/check_prompt_drift.py --update  # record current hashes as baseline
 """
+
 import argparse
 import hashlib
 import json
@@ -51,6 +52,7 @@ def _get_current_state() -> dict[str, str]:
     from agents.ausbildung_matcher import MATCH_PROMPT
     from agents.document_factory import DOCUMENT_PROMPT, REGENERATE_SYSTEM
     from agents.report_translator import TRANSLATE_PROMPT
+
     # Import *_DEFAULT constants so env overrides can't produce false pass/fail.
     # A stray DIAGNOSTIC_PROMPT_VERSION env var would mask a real drift if we
     # imported the env-resolved constant here.
@@ -116,9 +118,7 @@ def check() -> bool:
             failed = True
         elif hash_changed and version_changed:
             print(
-                f"[OK] {key}: prompt changed and version bumped "
-                f"({prev_version} → {state['version']}). "
-                f"Run --update to record new baseline."
+                f"[OK] {key}: prompt changed and version bumped ({prev_version} → {state['version']}). Run --update to record new baseline."
             )
         else:
             print(f"[OK] {key}: prompt unchanged (hash={state['prompt_hash']}, version={state['version']}).")

@@ -6,6 +6,7 @@ Acceptance criteria:
 - a failure inside alerting code does not propagate or break the calling request.
 - cost alert fires above threshold, is silent below it.
 """
+
 import os
 import unittest
 from types import SimpleNamespace
@@ -15,6 +16,7 @@ from unittest.mock import MagicMock, patch
 # ---------------------------------------------------------------------------
 # Supabase stubs
 # ---------------------------------------------------------------------------
+
 
 class _FakeTable:
     """Chainable stub that ignores filters and returns configured data."""
@@ -86,8 +88,8 @@ def _ok_http_mock():
 # Error-rate alert tests
 # ---------------------------------------------------------------------------
 
-class ErrorRateAlertTests(unittest.TestCase):
 
+class ErrorRateAlertTests(unittest.TestCase):
     def test_fires_when_threshold_crossed(self):
         from services.alerting import check_and_alert_error_rate
 
@@ -189,8 +191,8 @@ class ErrorRateAlertTests(unittest.TestCase):
 # Cost alert tests
 # ---------------------------------------------------------------------------
 
-class CostAlertTests(unittest.TestCase):
 
+class CostAlertTests(unittest.TestCase):
     def test_fires_when_daily_cost_exceeded(self):
         from services.alerting import check_and_alert_cost
 
@@ -275,16 +277,21 @@ class CostAlertTests(unittest.TestCase):
 # Integration: alerting failure must not break persist_usage_event
 # ---------------------------------------------------------------------------
 
+
 class PersistUsageEventAlertIntegrationTests(unittest.TestCase):
     """Confirm that a crash inside alert checks never propagates out of persist_usage_event."""
 
     def _ok_supabase(self):
         class _OkTable:
-            def insert(self, *a, **kw): return self
-            def execute(self): return SimpleNamespace(data=[{}], count=1)
+            def insert(self, *a, **kw):
+                return self
+
+            def execute(self):
+                return SimpleNamespace(data=[{}], count=1)
 
         class _OkSupabase:
-            def table(self, name): return _OkTable()
+            def table(self, name):
+                return _OkTable()
 
         return _OkSupabase()
 
@@ -327,23 +334,32 @@ class PersistUsageEventAlertIntegrationTests(unittest.TestCase):
         from services.ai_observability import persist_usage_event
 
         class _FailTable:
-            def insert(self, *a, **kw): return self
-            def execute(self): raise RuntimeError("DB down")
+            def insert(self, *a, **kw):
+                return self
+
+            def execute(self):
+                raise RuntimeError("DB down")
 
         class _FailPrimarySupabase:
-            def __init__(self): self.audit_inserts = []
+            def __init__(self):
+                self.audit_inserts = []
+
             def table(self, name):
                 if name == "ai_usage_events":
                     return _FailTable()
+
                 # audit_log succeeds (fallback path)
                 class _OkTable:
-                    def __init__(s): s.store = self.audit_inserts
+                    def __init__(s):
+                        s.store = self.audit_inserts
 
                     def insert(s, row, **kw):
                         s.store.append(row)
                         return s
 
-                    def execute(s): return SimpleNamespace(data=[{}], count=1)
+                    def execute(s):
+                        return SimpleNamespace(data=[{}], count=1)
+
                 return _OkTable()
 
         db = _FailPrimarySupabase()

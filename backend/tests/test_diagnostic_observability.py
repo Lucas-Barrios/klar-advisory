@@ -22,15 +22,18 @@ def _make_test_request(ip: str = "test-direct-call") -> StarletteRequest:
     type, client (for IP key), and app (for app.state.limiter).
     """
     from main import app as klar_app
-    return StarletteRequest({
-        "type": "http",
-        "method": "POST",
-        "path": "/api/diagnostic/",
-        "query_string": b"",
-        "headers": [],
-        "client": (ip, 50000),
-        "app": klar_app,
-    })
+
+    return StarletteRequest(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/diagnostic/",
+            "query_string": b"",
+            "headers": [],
+            "client": (ip, 50000),
+            "app": klar_app,
+        }
+    )
 
 
 def sample_student() -> dict:
@@ -217,9 +220,7 @@ class DiagnosticObservabilityTests(unittest.TestCase):
                 "run_diagnostic",
                 return_value=sample_diagnostic_output(),
             ):
-                response = diagnostic_router.create_diagnostic(
-                    _make_test_request("obs-success"), student, BackgroundTasks()
-                )
+                response = diagnostic_router.create_diagnostic(_make_test_request("obs-success"), student, BackgroundTasks())
 
         self.assertEqual(response.diagnostic_id, "diagnostic-1")
         self.assertTrue(response.progress_token)
@@ -270,9 +271,7 @@ class DiagnosticObservabilityTests(unittest.TestCase):
                 ),
             ):
                 with self.assertRaises(HTTPException) as ctx:
-                    diagnostic_router.create_diagnostic(
-                        _make_test_request("obs-failure"), student, BackgroundTasks()
-                    )
+                    diagnostic_router.create_diagnostic(_make_test_request("obs-failure"), student, BackgroundTasks())
 
         self.assertEqual(ctx.exception.status_code, 502)
         usage = fake_supabase.inserts["ai_usage_events"][0]

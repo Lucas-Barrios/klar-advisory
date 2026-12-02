@@ -18,9 +18,22 @@ import { useAdminDashboard } from './_lib/useAdminDashboard'
  */
 export default function AdminPage() {
   const {
-    token, loading, rows, stats, tco, latestExperiment,
-    selected, setSelected, notes, setNotes, toast, setToast,
-    signIn, signOut, review, markBooked,
+    token,
+    loading,
+    rows,
+    stats,
+    tco,
+    latestExperiment,
+    selected,
+    setSelected,
+    notes,
+    setNotes,
+    toast,
+    setToast,
+    signIn,
+    signOut,
+    review,
+    markBooked,
   } = useAdminDashboard()
   const isWide = useIsWide()
 
@@ -43,7 +56,12 @@ export default function AdminPage() {
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
-  const dateStr = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const dateStr = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
 
   if (!token) return <PasswordScreen onLogin={signIn} />
 
@@ -51,12 +69,19 @@ export default function AdminPage() {
     return (
       <>
         <NarrowAdminLayout
-          rows={rows} loadingRows={loading}
-          selected={selected} setSelected={setSelected} notes={notes} setNotes={setNotes}
+          rows={rows}
+          loadingRows={loading}
+          selected={selected}
+          setSelected={setSelected}
+          notes={notes}
+          setNotes={setNotes}
           stats={stats}
-          handleReview={review} handleMarkBooked={markBooked}
-          clearAdminSession={signOut} adminToken={token}
-          greeting={greeting} dateStr={dateStr}
+          handleReview={review}
+          handleMarkBooked={markBooked}
+          clearAdminSession={signOut}
+          adminToken={token}
+          greeting={greeting}
+          dateStr={dateStr}
         />
         {toast && <Toast message={toast.message} type={toast.type} onDone={() => setToast(null)} />}
       </>
@@ -69,33 +94,88 @@ export default function AdminPage() {
   const pendingCount = rows.filter((r) => !isReviewed(r)).length
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: '#1B2229' }}>
+    <div
+      style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: '#1B2229' }}
+    >
       {/* Top bar */}
-      <div style={{
-        flexShrink: 0, display: 'flex', alignItems: 'center', gap: '16px',
-        padding: '12px 24px', borderBottom: '1px solid #2E3842', background: '#1B2229',
-        flexWrap: 'wrap',
-      }}>
+      <div
+        style={{
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '16px',
+          padding: '12px 24px',
+          borderBottom: '1px solid #2E3842',
+          background: '#1B2229',
+          flexWrap: 'wrap',
+        }}
+      >
         <div style={{ marginRight: 'auto' }}>
           <span style={{ fontSize: '1rem', fontWeight: 700, color: '#F4F6F8' }}>{greeting}</span>
           <span style={{ fontSize: '0.8125rem', color: '#8E9BA7', marginLeft: '12px' }}>{dateStr}</span>
         </div>
         {/* Inline stats */}
         {[
-          { icon: <Inbox size={14} color="var(--accent-light)" />, value: loading ? '—' : String(stats.pending), label: 'pending' },
-          { icon: <CheckCircle2 size={14} color="var(--accent-light)" />, value: loading ? '—' : String(stats.approved_today), label: 'approved today' },
-          { icon: <Gauge size={14} color="var(--accent-light)" />, value: loading ? '—' : `${stats.conversion_rate}%`, label: 'conversion' },
+          {
+            icon: <Inbox size={14} color="var(--accent-light)" />,
+            value: loading ? '—' : String(stats.pending),
+            label: 'pending',
+          },
+          {
+            icon: <CheckCircle2 size={14} color="var(--accent-light)" />,
+            value: loading ? '—' : String(stats.approved_today),
+            label: 'approved today',
+          },
+          {
+            icon: <Gauge size={14} color="var(--accent-light)" />,
+            value: loading ? '—' : `${stats.conversion_rate}%`,
+            label: 'conversion',
+          },
         ].map((s, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '9999px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div
+            key={i}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              borderRadius: '9999px',
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid rgba(255,255,255,0.06)',
+            }}
+          >
             {s.icon}
             <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F4F6F8' }}>{s.value}</span>
             <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{s.label}</span>
           </div>
         ))}
-        <a href="/admin/pipeline" style={{ borderRadius: '9999px', padding: '6px 14px', fontSize: '0.8125rem', fontWeight: 600, color: '#8DB8FF', border: '1px solid rgba(141,184,255,0.35)', textDecoration: 'none' }}>
+        <a
+          href="/admin/pipeline"
+          style={{
+            borderRadius: '9999px',
+            padding: '6px 14px',
+            fontSize: '0.8125rem',
+            fontWeight: 600,
+            color: '#8DB8FF',
+            border: '1px solid rgba(141,184,255,0.35)',
+            textDecoration: 'none',
+          }}
+        >
           Employer pipeline →
         </a>
-        <button onClick={signOut} className="glass" style={{ borderRadius: 4, padding: '6px 14px', fontSize: '0.8125rem', color: '#8E9BA7', cursor: 'pointer', minHeight: '36px', border: 'none' }}>
+        <button
+          onClick={signOut}
+          className="glass"
+          style={{
+            borderRadius: 4,
+            padding: '6px 14px',
+            fontSize: '0.8125rem',
+            color: '#8E9BA7',
+            cursor: 'pointer',
+            minHeight: '36px',
+            border: 'none',
+          }}
+        >
           Sign out
         </button>
       </div>
@@ -103,22 +183,42 @@ export default function AdminPage() {
       {/* Two-panel layout */}
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
         {/* Left panel — queue */}
-        <div style={{
-          width: '280px', flexShrink: 0, borderRight: '1px solid #2E3842',
-          display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        }}>
+        <div
+          style={{
+            width: '280px',
+            flexShrink: 0,
+            borderRight: '1px solid #2E3842',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
           {/* Sticky header */}
-          <div style={{
-            flexShrink: 0, padding: '16px', borderBottom: '1px solid #2E3842',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            background: '#1B2229',
-          }}>
+          <div
+            style={{
+              flexShrink: 0,
+              padding: '16px',
+              borderBottom: '1px solid #2E3842',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              background: '#1B2229',
+            }}
+          >
             <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F4F6F8' }}>Review Queue</span>
             {pendingCount > 0 && (
-              <span style={{
-                background: 'var(--accent)', color: '#0D2440', borderRadius: 4,
-                fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', minWidth: '24px', textAlign: 'center',
-              }}>
+              <span
+                style={{
+                  background: 'var(--accent)',
+                  color: '#0D2440',
+                  borderRadius: 4,
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  minWidth: '24px',
+                  textAlign: 'center',
+                }}
+              >
                 {pendingCount}
               </span>
             )}
@@ -127,7 +227,9 @@ export default function AdminPage() {
           {/* Scrollable list */}
           <div style={{ flex: 1, overflowY: 'auto' }}>
             {loading ? (
-              <div style={{ padding: '24px', textAlign: 'center', color: '#8E9BA7', fontSize: '0.875rem' }}>Loading…</div>
+              <div style={{ padding: '24px', textAlign: 'center', color: '#8E9BA7', fontSize: '0.875rem' }}>
+                Loading…
+              </div>
             ) : pendingRows.length === 0 && reviewedRows.length === 0 ? (
               <div style={{ padding: '32px 16px', textAlign: 'center' }}>
                 <div style={{ fontSize: '1.5rem', marginBottom: '8px' }}>🎉</div>
@@ -137,18 +239,38 @@ export default function AdminPage() {
             ) : (
               <>
                 {pendingRows.map((row) => (
-                  <QueueItem key={row.id} row={row} selected={selected?.id === row.id} onClick={() => setSelected(row)} />
+                  <QueueItem
+                    key={row.id}
+                    row={row}
+                    selected={selected?.id === row.id}
+                    onClick={() => setSelected(row)}
+                  />
                 ))}
 
                 {reviewedRows.length > 0 && (
                   <>
                     <div style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ flex: 1, height: '1px', background: '#2E3842' }} />
-                      <span style={{ fontSize: '0.625rem', color: '#6E7C88', textTransform: 'uppercase', letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>reviewed</span>
+                      <span
+                        style={{
+                          fontSize: '0.625rem',
+                          color: '#6E7C88',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.08em',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        reviewed
+                      </span>
                       <div style={{ flex: 1, height: '1px', background: '#2E3842' }} />
                     </div>
                     {reviewedRows.map((row) => (
-                      <QueueItem key={row.id} row={row} selected={selected?.id === row.id} onClick={() => setSelected(row)} />
+                      <QueueItem
+                        key={row.id}
+                        row={row}
+                        selected={selected?.id === row.id}
+                        onClick={() => setSelected(row)}
+                      />
                     ))}
                   </>
                 )}
@@ -173,13 +295,21 @@ export default function AdminPage() {
               adminToken={token}
             />
           ) : (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', color: '#8E9BA7' }}>
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '12px',
+                color: '#8E9BA7',
+              }}
+            >
               <div style={{ fontSize: '2rem' }}>📋</div>
               <p style={{ fontSize: '1rem', fontWeight: 600, color: '#A9B6C1' }}>Select a diagnostic to review</p>
               <p style={{ fontSize: '0.875rem', color: '#8E9BA7' }}>
-                {pendingCount > 0
-                  ? `${pendingCount} pending · use ← → or J/K to navigate`
-                  : 'No pending diagnostics'}
+                {pendingCount > 0 ? `${pendingCount} pending · use ← → or J/K to navigate` : 'No pending diagnostics'}
               </p>
             </div>
           )}

@@ -167,16 +167,11 @@ class SecurityBlockerTests(unittest.TestCase):
         }
         action = ReviewAction(
             status="approved",
-            reviewer_notes=(
-                "Maria Garcia emailed maria@example.com and called +49 151 2345 6789. "
-                "Timeline is realistic."
-            ),
+            reviewer_notes=("Maria Garcia emailed maria@example.com and called +49 151 2345 6789. Timeline is realistic."),
         )
 
         with patch.object(admin_router, "get_supabase", return_value=fake_supabase):
-            result = admin_router.review_diagnostic(
-                "diagnostic-1", action, BackgroundTasks()
-            )
+            result = admin_router.review_diagnostic("diagnostic-1", action, BackgroundTasks())
 
         self.assertEqual(result["status"], "ok")
         audit_details = fake_supabase.inserts["audit_log"][0]["details"]
@@ -251,6 +246,7 @@ class NextStepMessageSafetyTests(unittest.TestCase):
             NEXT_STEP_MESSAGE_URGENCY_BLOCKLIST,
             check_next_step_message_safety,
         )
+
         self.check = check_next_step_message_safety
         self.blocklist = NEXT_STEP_MESSAGE_URGENCY_BLOCKLIST
 
@@ -387,10 +383,7 @@ class AdminAuthAuditLoggingTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
-        auth_rows = [
-            r for r in fake_supa.inserts.get("audit_log", [])
-            if r.get("action") == "admin_auth_failure"
-        ]
+        auth_rows = [r for r in fake_supa.inserts.get("audit_log", []) if r.get("action") == "admin_auth_failure"]
         self.assertEqual(len(auth_rows), 0, "Successful auth must not produce failure audit rows")
 
 
@@ -429,17 +422,14 @@ class DiagnosticRateLimitTests(unittest.TestCase):
 
     def setUp(self):
         from services.rate_limiter import limiter
+
         limiter._storage.reset()
         self.client = TestClient(app)
 
     def _make_supabase_mock(self):
         mock_supa = unittest.mock.MagicMock()
-        mock_supa.table.return_value.insert.return_value.execute.return_value = (
-            SimpleNamespace(data=[{"id": "test-uuid-001"}])
-        )
-        mock_supa.table.return_value.update.return_value.execute.return_value = (
-            SimpleNamespace(data=[])
-        )
+        mock_supa.table.return_value.insert.return_value.execute.return_value = SimpleNamespace(data=[{"id": "test-uuid-001"}])
+        mock_supa.table.return_value.update.return_value.execute.return_value = SimpleNamespace(data=[])
         return mock_supa
 
     def test_first_five_requests_succeed_sixth_is_rejected(self):
@@ -454,7 +444,7 @@ class DiagnosticRateLimitTests(unittest.TestCase):
         ):
             for i in range(5):
                 resp = self.client.post("/api/diagnostic/", json=self._VALID_PAYLOAD)
-                self.assertNotEqual(resp.status_code, 429, f"Request {i+1} should not be rate-limited")
+                self.assertNotEqual(resp.status_code, 429, f"Request {i + 1} should not be rate-limited")
 
             resp = self.client.post("/api/diagnostic/", json=self._VALID_PAYLOAD)
             self.assertEqual(resp.status_code, 429, "6th request must be rate-limited")
@@ -599,6 +589,7 @@ class DiagnosticSerializationTests(unittest.TestCase):
 
     def setUp(self):
         from services.rate_limiter import limiter
+
         limiter._storage.reset()
         self.client = TestClient(app)
 

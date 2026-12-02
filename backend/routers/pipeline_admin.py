@@ -56,13 +56,15 @@ def _one(table: str, row_id: str, label: str, select: str = "*") -> dict:
 
 def _audit(action: str, details: dict, *, employer_id=None, introduction_id=None) -> None:
     try:
-        get_supabase().table("audit_log").insert({
-            "action": action,
-            "actor": "consultant",
-            "employer_id": employer_id,
-            "introduction_id": introduction_id,
-            "details": details,
-        }).execute()
+        get_supabase().table("audit_log").insert(
+            {
+                "action": action,
+                "actor": "consultant",
+                "employer_id": employer_id,
+                "introduction_id": introduction_id,
+                "details": details,
+            }
+        ).execute()
     except Exception:
         pass
 
@@ -121,9 +123,7 @@ def issue_employer_token(employer_id: str, body: EmployerTokenCreate = EmployerT
 def revoke_employer_token(token_id: str):
     token = _one("employer_access_tokens", token_id, "token", "id, employer_id")
     with supabase_guard("revoking employer token"):
-        get_supabase().table("employer_access_tokens").update(
-            {"revoked_at": _now()}
-        ).eq("id", token_id).execute()
+        get_supabase().table("employer_access_tokens").update({"revoked_at": _now()}).eq("id", token_id).execute()
     _audit("employer_token_revoked", {"token_id": token_id}, employer_id=token.get("employer_id"))
     return {"status": "revoked"}
 
@@ -215,10 +215,7 @@ def get_position_suggestions(position_id: str, limit: int = 20):
     with supabase_guard("loading existing introductions for position"):
         existing = {
             r.get("student_id")
-            for r in (
-                get_supabase().table("introductions").select("student_id")
-                .eq("position_id", position_id).execute()
-            ).data or []
+            for r in (get_supabase().table("introductions").select("student_id").eq("position_id", position_id).execute()).data or []
         }
 
     ranked = []

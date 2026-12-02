@@ -11,6 +11,7 @@ Covers:
   - DocumentAIError surfaces as 503 (distinct from generic Exception 500) in both endpoints
   - Schema-valid output is produced with richer context block (FakeAnthropicClient)
 """
+
 import re
 import unittest
 from types import SimpleNamespace
@@ -23,9 +24,10 @@ from main import app
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
+
 def has_incomplete_placeholders(text: str) -> bool:
     """Python mirror of the frontend hasIncompletePlaceholders function."""
-    return bool(re.search(r'\[[^\]]+\]', text))
+    return bool(re.search(r"\[[^\]]+\]", text))
 
 
 SAMPLE_DOCUMENTS = {
@@ -117,6 +119,7 @@ class FakeSupabase:
 
 # ── QA gate tests ─────────────────────────────────────────────────────────────
 
+
 class QAGateTests(unittest.TestCase):
     def test_detects_bracketed_placeholder(self):
         self.assertTrue(has_incomplete_placeholders("Hello [Name]!"))
@@ -144,15 +147,18 @@ class QAGateTests(unittest.TestCase):
 
 # ── _build_facts_block tests ──────────────────────────────────────────────────
 
+
 class BuildFactsBlockTests(unittest.TestCase):
     def _run(self, **kwargs):
         from agents.document_factory import _build_facts_block
         from models.schemas import DocumentFacts
+
         facts = DocumentFacts(**kwargs)
         return _build_facts_block(facts)
 
     def test_none_facts(self):
         from agents.document_factory import _build_facts_block
+
         result = _build_facts_block(None)
         self.assertIn("No confirmed facts", result)
 
@@ -180,6 +186,7 @@ class BuildFactsBlockTests(unittest.TestCase):
 
 # ── Endpoint integration tests ────────────────────────────────────────────────
 
+
 class RegenerateDocumentsEndpointTests(unittest.TestCase):
     def setUp(self):
         self.http = TestClient(app)
@@ -206,8 +213,10 @@ class RegenerateDocumentsEndpointTests(unittest.TestCase):
         sb = self._fake_supabase(approved=True)
         mock_docs = {**SAMPLE_DOCUMENTS, "_ai_usage": None}
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch("agents.document_factory.regenerate_documents", return_value=mock_docs) as mock_fn:
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch("agents.document_factory.regenerate_documents", return_value=mock_docs) as mock_fn,
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-123/regenerate-documents",
                 json={"target_language": "en", "facts": {"employer_name": "Acme GmbH"}},
@@ -227,8 +236,10 @@ class RegenerateDocumentsEndpointTests(unittest.TestCase):
         sb = self._fake_supabase(approved=True, positions=positions)
         mock_docs = {**SAMPLE_DOCUMENTS, "_ai_usage": None}
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch("agents.document_factory.regenerate_documents", return_value=mock_docs) as mock_fn:
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch("agents.document_factory.regenerate_documents", return_value=mock_docs) as mock_fn,
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-123/regenerate-documents",
                 json={"target_language": "en", "target_position_ids": ["pos-001"]},
@@ -244,8 +255,10 @@ class RegenerateDocumentsEndpointTests(unittest.TestCase):
         sb = self._fake_supabase(approved=True, positions=[])
         mock_docs = {**SAMPLE_DOCUMENTS, "_ai_usage": None}
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch("agents.document_factory.regenerate_documents", return_value=mock_docs) as mock_fn:
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch("agents.document_factory.regenerate_documents", return_value=mock_docs) as mock_fn,
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-123/regenerate-documents",
                 json={"target_language": "en", "target_position_ids": ["nonexistent-id"]},
@@ -257,6 +270,7 @@ class RegenerateDocumentsEndpointTests(unittest.TestCase):
 
 
 # ── DocumentAIError surfacing tests ──────────────────────────────────────────
+
 
 class DocumentAIErrorSurfacingTests(unittest.TestCase):
     """Confirm DocumentAIError is caught specifically (503) not swallowed into generic 500."""
@@ -278,13 +292,16 @@ class DocumentAIErrorSurfacingTests(unittest.TestCase):
     def test_generate_document_ai_error_returns_503(self):
         """DocumentAIError from generate_documents must surface as 503, not 500."""
         from agents.document_factory import DocumentAIError
+
         sb = self._fake_supabase_unlocked()
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch(
-                 "agents.document_factory.generate_documents",
-                 side_effect=DocumentAIError("JSON parse failed", error_type="JSONDecodeError"),
-             ):
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch(
+                "agents.document_factory.generate_documents",
+                side_effect=DocumentAIError("JSON parse failed", error_type="JSONDecodeError"),
+            ),
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-123/generate-documents",
                 json={"target_language": "en"},
@@ -297,11 +314,13 @@ class DocumentAIErrorSurfacingTests(unittest.TestCase):
         """A generic unexpected exception must still return 500, not 503."""
         sb = self._fake_supabase_unlocked()
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch(
-                 "agents.document_factory.generate_documents",
-                 side_effect=RuntimeError("unexpected DB failure"),
-             ):
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch(
+                "agents.document_factory.generate_documents",
+                side_effect=RuntimeError("unexpected DB failure"),
+            ),
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-123/generate-documents",
                 json={"target_language": "en"},
@@ -315,13 +334,16 @@ class DocumentAIErrorSurfacingTests(unittest.TestCase):
     def test_regenerate_document_ai_error_returns_503(self):
         """DocumentAIError from regenerate_documents must surface as 503, not 500."""
         from agents.document_factory import DocumentAIError
+
         sb = self._fake_supabase_unlocked()
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch(
-                 "agents.document_factory.regenerate_documents",
-                 side_effect=DocumentAIError("Schema validation failed", error_type="SchemaValidationError"),
-             ):
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch(
+                "agents.document_factory.regenerate_documents",
+                side_effect=DocumentAIError("Schema validation failed", error_type="SchemaValidationError"),
+            ),
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-123/regenerate-documents",
                 json={"target_language": "en"},
@@ -334,11 +356,13 @@ class DocumentAIErrorSurfacingTests(unittest.TestCase):
         """A generic unexpected exception must still return 500, not 503."""
         sb = self._fake_supabase_unlocked()
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch(
-                 "agents.document_factory.regenerate_documents",
-                 side_effect=ValueError("unexpected serialisation error"),
-             ):
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch(
+                "agents.document_factory.regenerate_documents",
+                side_effect=ValueError("unexpected serialisation error"),
+            ),
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-123/regenerate-documents",
                 json={"target_language": "en"},
@@ -349,6 +373,7 @@ class DocumentAIErrorSurfacingTests(unittest.TestCase):
 
 
 # ── Failure observability tests ───────────────────────────────────────────────
+
 
 class RegenerateFailureObservabilityTests(unittest.TestCase):
     """Confirm that regeneration failures write a success=False ai_usage_events row."""
@@ -368,13 +393,16 @@ class RegenerateFailureObservabilityTests(unittest.TestCase):
     def test_document_ai_error_writes_failure_usage_event(self):
         """DocumentAIError in regenerate_documents must produce a success=False ai_usage_events row."""
         from agents.document_factory import DocumentAIError
+
         sb = self._fake_supabase_unlocked()
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch(
-                 "agents.document_factory.regenerate_documents",
-                 side_effect=DocumentAIError("JSON parse failed", error_type="JSONDecodeError"),
-             ):
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch(
+                "agents.document_factory.regenerate_documents",
+                side_effect=DocumentAIError("JSON parse failed", error_type="JSONDecodeError"),
+            ),
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-obs-1/regenerate-documents",
                 json={"target_language": "en"},
@@ -394,11 +422,13 @@ class RegenerateFailureObservabilityTests(unittest.TestCase):
         """An unexpected exception in regenerate_documents must also produce a success=False row."""
         sb = self._fake_supabase_unlocked()
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch(
-                 "agents.document_factory.regenerate_documents",
-                 side_effect=RuntimeError("network timeout"),
-             ):
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch(
+                "agents.document_factory.regenerate_documents",
+                side_effect=RuntimeError("network timeout"),
+            ),
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-obs-1/regenerate-documents",
                 json={"target_language": "en"},
@@ -415,14 +445,17 @@ class RegenerateFailureObservabilityTests(unittest.TestCase):
     def test_logging_failure_does_not_block_error_response(self):
         """If record_ai_usage itself raises, the HTTPException still reaches the client."""
         from agents.document_factory import DocumentAIError
+
         sb = self._fake_supabase_unlocked()
 
-        with patch("routers.diagnostic.get_supabase", return_value=sb), \
-             patch(
-                 "agents.document_factory.regenerate_documents",
-                 side_effect=DocumentAIError("Schema error", error_type="SchemaValidationError"),
-             ), \
-             patch("routers.diagnostic.record_ai_usage", side_effect=RuntimeError("db down")):
+        with (
+            patch("routers.diagnostic.get_supabase", return_value=sb),
+            patch(
+                "agents.document_factory.regenerate_documents",
+                side_effect=DocumentAIError("Schema error", error_type="SchemaValidationError"),
+            ),
+            patch("routers.diagnostic.record_ai_usage", side_effect=RuntimeError("db down")),
+        ):
             resp = self.http.post(
                 "/api/diagnostic/diag-obs-1/regenerate-documents",
                 json={"target_language": "en"},
@@ -433,9 +466,11 @@ class RegenerateFailureObservabilityTests(unittest.TestCase):
 
 # ── _build_keywords_block richer context tests ───────────────────────────────
 
+
 class BuildKeywordsBlockTests(unittest.TestCase):
     def _run(self, keywords):
         from agents.document_factory import _build_keywords_block
+
         return _build_keywords_block(keywords)
 
     def test_empty_list_returns_empty_string(self):
@@ -448,20 +483,28 @@ class BuildKeywordsBlockTests(unittest.TestCase):
         self.assertNotIn("Full posting text", result)
 
     def test_full_description_included_when_present(self):
-        result = self._run([{
-            "beruf": "Pflegefachmann/-frau",
-            "titel": "Azubi Pflege (m/w/d)",
-            "full_description": "Du lernst die Grundlagen der Pflege...",
-        }])
+        result = self._run(
+            [
+                {
+                    "beruf": "Pflegefachmann/-frau",
+                    "titel": "Azubi Pflege (m/w/d)",
+                    "full_description": "Du lernst die Grundlagen der Pflege...",
+                }
+            ]
+        )
         self.assertIn("Full posting text", result)
         self.assertIn("Du lernst die Grundlagen der Pflege...", result)
 
     def test_full_description_none_falls_back_to_title_only(self):
-        result = self._run([{
-            "beruf": "Pflegefachmann/-frau",
-            "titel": "Azubi Pflege (m/w/d)",
-            "full_description": None,
-        }])
+        result = self._run(
+            [
+                {
+                    "beruf": "Pflegefachmann/-frau",
+                    "titel": "Azubi Pflege (m/w/d)",
+                    "full_description": None,
+                }
+            ]
+        )
         self.assertIn("Pflegefachmann/-frau", result)
         self.assertNotIn("Full posting text", result)
 
@@ -501,12 +544,14 @@ _VALID_DOC_BODY = {
 class _FakeMessages:
     def __init__(self, response_body: dict):
         import json
+
         self._text = json.dumps(response_body)
         self.calls: list[dict] = []
 
     def create(self, **kwargs):
         self.calls.append(kwargs)
         from types import SimpleNamespace
+
         return SimpleNamespace(
             content=[SimpleNamespace(text=self._text)],
             usage=SimpleNamespace(input_tokens=100, output_tokens=200),
@@ -526,6 +571,7 @@ class RegenSchemaValidWithRicherContextTests(unittest.TestCase):
         fake_client = _FakeAnthropicClient(_VALID_DOC_BODY)
         with patch("agents.document_factory.client", fake_client):
             from agents.document_factory import regenerate_documents
+
             return regenerate_documents(
                 SAMPLE_STUDENT,
                 target_keywords=target_keywords,
@@ -533,12 +579,14 @@ class RegenSchemaValidWithRicherContextTests(unittest.TestCase):
             )
 
     def test_schema_valid_with_full_description_in_keywords(self):
-        keywords = [{
-            "refnr": "10000-111-S",
-            "beruf": "Pflegefachmann/-frau (Ausbildung)",
-            "titel": "Azubi Pflege (m/w/d)",
-            "full_description": "Wir suchen motivierte Auszubildende mit Sorgfalt und Empathie.",
-        }]
+        keywords = [
+            {
+                "refnr": "10000-111-S",
+                "beruf": "Pflegefachmann/-frau (Ausbildung)",
+                "titel": "Azubi Pflege (m/w/d)",
+                "full_description": "Wir suchen motivierte Auszubildende mit Sorgfalt und Empathie.",
+            }
+        ]
         result = self._run_regen(keywords)
         # regenerate_documents() returns _ai_usage; the endpoint pops it before sending to client
         self.assertIn("cv_de", result)
@@ -557,15 +605,18 @@ class RegenSchemaValidWithRicherContextTests(unittest.TestCase):
 
     def test_system_prompt_contains_full_description_when_keywords_provided(self):
         """Confirm the richer context block actually reaches the model call."""
-        keywords = [{
-            "refnr": "10000-333-S",
-            "beruf": "Pflegefachmann/-frau",
-            "titel": "Azubi Pflege",
-            "full_description": "UNIQUE_MARKER_XYZ987",
-        }]
+        keywords = [
+            {
+                "refnr": "10000-333-S",
+                "beruf": "Pflegefachmann/-frau",
+                "titel": "Azubi Pflege",
+                "full_description": "UNIQUE_MARKER_XYZ987",
+            }
+        ]
         fake_client = _FakeAnthropicClient(_VALID_DOC_BODY)
         with patch("agents.document_factory.client", fake_client):
             from agents.document_factory import regenerate_documents
+
             regenerate_documents(SAMPLE_STUDENT, target_keywords=keywords, target_language="en")
 
         call_kwargs = fake_client.messages.calls[0]

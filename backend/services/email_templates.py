@@ -233,9 +233,13 @@ def approval_email(*, name: str | None, diagnostic_id: str, lang: str = "en") ->
     plain_url = f"{_site_url()}/results/{diagnostic_id}{suffix}"
     plain_items = "\n".join("- " + line.replace("&uuml;", "ü") for line in c["items"])
     text = (
-        headline + "\n\n"
-        + c["intro"] + "\n\n" + plain_items + "\n\n"
-        + f'{c["cta"]}: {plain_url}\n\n'
+        headline
+        + "\n\n"
+        + c["intro"]
+        + "\n\n"
+        + plain_items
+        + "\n\n"
+        + f"{c['cta']}: {plain_url}\n\n"
         + (c["translated_note"] + "\n\n" if c["translated_note"] else "")
         + f"Klar - klaradvisory.de - {CONTACT_EMAIL}\n"
     )

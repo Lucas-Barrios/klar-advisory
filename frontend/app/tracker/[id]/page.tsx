@@ -49,33 +49,38 @@ export default async function TrackerPage(props: PageProps<'/tracker/[id]'>) {
 
   if (error || !data) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: '#1B2229',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-        textAlign: 'center',
-        padding: '24px',
-      }}>
-        <div style={{ marginBottom: '16px' }}><Search size={48} color="#8E9BA7" /></div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
-          Diagnostic not found
-        </h2>
+      <div
+        style={{
+          minHeight: '100vh',
+          background: '#1B2229',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          textAlign: 'center',
+          padding: '24px',
+        }}
+      >
+        <div style={{ marginBottom: '16px' }}>
+          <Search size={48} color="#8E9BA7" />
+        </div>
+        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>Diagnostic not found</h2>
         <p style={{ color: '#A9B6C1', marginTop: '12px', maxWidth: '360px', lineHeight: 1.6 }}>
           This diagnostic ID does not exist or has not been submitted yet.
         </p>
-        <a href="/diagnostic" style={{
-          marginTop: '32px',
-          background: 'var(--accent)',
-          color: '#0D2440',
-          padding: '12px 28px',
-          borderRadius: 4,
-          fontWeight: 600,
-          textDecoration: 'none',
-          fontSize: '15px',
-        }}>
+        <a
+          href="/diagnostic"
+          style={{
+            marginTop: '32px',
+            background: 'var(--accent)',
+            color: '#0D2440',
+            padding: '12px 28px',
+            borderRadius: 4,
+            fontWeight: 600,
+            textDecoration: 'none',
+            fontSize: '15px',
+          }}
+        >
           Start a new diagnostic →
         </a>
       </div>
@@ -84,46 +89,45 @@ export default async function TrackerPage(props: PageProps<'/tracker/[id]'>) {
 
   if (data.status !== 'approved') {
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: '#1B2229',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-        textAlign: 'center',
-        padding: '24px',
-      }}>
+      <div
+        style={{
+          minHeight: '100vh',
+          background: '#1B2229',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          textAlign: 'center',
+          padding: '24px',
+        }}
+      >
         <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>
-          Tracker not yet available
-        </h2>
+        <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#F4F6F8', margin: 0 }}>Tracker not yet available</h2>
         <p style={{ color: '#A9B6C1', marginTop: '12px', maxWidth: '400px', lineHeight: 1.6 }}>
-          Your tracker will be available once your diagnostic is approved. Check back after you
-          receive your results by email.
+          Your tracker will be available once your diagnostic is approved. Check back after you receive your results by
+          email.
         </p>
-        <a href={`/results/${id}`} style={{
-          marginTop: '32px',
-          background: 'rgba(255,255,255,0.06)',
-          border: '1px solid rgba(255,255,255,0.1)',
-          color: '#F4F6F8',
-          padding: '12px 28px',
-          borderRadius: '9999px',
-          fontWeight: 600,
-          textDecoration: 'none',
-          fontSize: '15px',
-        }}>
+        <a
+          href={`/results/${id}`}
+          style={{
+            marginTop: '32px',
+            background: 'rgba(255,255,255,0.06)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            color: '#F4F6F8',
+            padding: '12px 28px',
+            borderRadius: '9999px',
+            fontWeight: 600,
+            textDecoration: 'none',
+            fontSize: '15px',
+          }}
+        >
           ← Back to results
         </a>
       </div>
     )
   }
 
-  const studentName =
-    data.students?.name
-    ?? data.students?.full_name
-    ?? data.student?.name
-    ?? 'Student'
+  const studentName = data.students?.name ?? data.students?.full_name ?? data.student?.name ?? 'Student'
   const roadmap = data.roadmap ?? []
   const initialCompleted = data.completed_steps ?? []
 

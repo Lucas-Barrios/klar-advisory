@@ -15,7 +15,14 @@ export type AdminStats = {
 }
 export type ToastState = { message: string; type: 'success' | 'error' } | null
 
-const EMPTY_STATS: AdminStats = { pending: 0, approved_today: 0, total: 0, approved_count: 0, booked_count: 0, conversion_rate: 0 }
+const EMPTY_STATS: AdminStats = {
+  pending: 0,
+  approved_today: 0,
+  total: 0,
+  approved_count: 0,
+  booked_count: 0,
+  conversion_rate: 0,
+}
 
 type Snapshot = {
   rows: DiagnosticRow[]
@@ -33,7 +40,9 @@ async function fetchDashboard(token: string): Promise<Snapshot | AdminAuthError 
     ])
     const [tco, evaluation] = await Promise.all([
       adminRequest<TcoStats>('/api/admin/tco', token).catch(() => null),
-      adminRequest<{ latest_experiment?: EvaluationExperimentSummary }>('/api/admin/evaluation/summary', token).catch(() => null),
+      adminRequest<{ latest_experiment?: EvaluationExperimentSummary }>('/api/admin/evaluation/summary', token).catch(
+        () => null,
+      ),
     ])
     return { rows, stats, tco, latestExperiment: evaluation?.latest_experiment ?? null }
   } catch (e) {
@@ -113,7 +122,10 @@ export function useAdminDashboard() {
         })
       } catch (e) {
         if (e instanceof AdminAuthError) return signOut()
-        setToast({ message: `Could not save the ${status === 'approved' ? 'approval' : 'rejection'}: ${(e as Error).message}. Try again.`, type: 'error' })
+        setToast({
+          message: `Could not save the ${status === 'approved' ? 'approval' : 'rejection'}: ${(e as Error).message}. Try again.`,
+          type: 'error',
+        })
         return
       }
       // Move on to the neighbouring pending report.
@@ -121,9 +133,11 @@ export function useAdminDashboard() {
       const idx = pending.findIndex((r) => r.id === id)
       setSelected(pending[idx + 1] ?? pending[idx - 1] ?? null)
       setSnapshot((s) => (s ? { ...s, rows: s.rows.map((r) => (r.id === id ? { ...r, status } : r)) } : s))
-      setToast(status === 'approved'
-        ? { message: '✓ Approved — the candidate gets an email', type: 'success' }
-        : { message: '✕ Returned', type: 'error' })
+      setToast(
+        status === 'approved'
+          ? { message: '✓ Approved — the candidate gets an email', type: 'success' }
+          : { message: '✕ Returned', type: 'error' },
+      )
       refreshStats()
     },
     [token, rows, signOut, refreshStats],
@@ -139,7 +153,9 @@ export function useAdminDashboard() {
         setToast({ message: `Could not record the booking: ${(e as Error).message}.`, type: 'error' })
         return
       }
-      setSnapshot((s) => (s ? { ...s, rows: s.rows.map((r) => (r.id === id ? { ...r, consultation_booked: true } : r)) } : s))
+      setSnapshot((s) =>
+        s ? { ...s, rows: s.rows.map((r) => (r.id === id ? { ...r, consultation_booked: true } : r)) } : s,
+      )
       setSelected((prev) => (prev?.id === id ? { ...prev, consultation_booked: true } : prev))
       setToast({ message: 'Booking recorded', type: 'success' })
       refreshStats()
@@ -154,9 +170,15 @@ export function useAdminDashboard() {
     stats: snapshot?.stats ?? EMPTY_STATS,
     tco: snapshot?.tco ?? null,
     latestExperiment: snapshot?.latestExperiment ?? null,
-    selected, setSelected,
-    notes, setNotes,
-    toast, setToast,
-    signIn, signOut, review, markBooked,
+    selected,
+    setSelected,
+    notes,
+    setNotes,
+    toast,
+    setToast,
+    signIn,
+    signOut,
+    review,
+    markBooked,
   }
 }

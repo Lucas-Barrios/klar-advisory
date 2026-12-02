@@ -144,7 +144,7 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
       doc.text(
         'This report is AI-generated and reviewed by a human consultant. For guidance only, not legal or immigration advice.',
         20,
-        290
+        290,
       )
 
       doc.save(`Klar_Report_${studentName.replace(/\s+/g, '_')}.pdf`)
@@ -171,10 +171,14 @@ export default function DownloadPdfButton({ studentName, diagnostic }: Props) {
         transition: 'all 0.2s',
       }}
     >
-      {generating
-        ? 'Generating...'
-        : <><FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />Download PDF</>
-      }
+      {generating ? (
+        'Generating...'
+      ) : (
+        <>
+          <FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />
+          Download PDF
+        </>
+      )}
     </button>
   )
 }

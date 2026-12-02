@@ -14,7 +14,13 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * pre-filled email to Klar. The success state says exactly that.
  */
 export default function PilotForm({ copy }: { copy: LandingCopy['pilot'] }) {
-  const [form, setForm] = useState<Fields>({ company: '', name: '', email: '', field: copy.fields[0][0], places: copy.placesOptions[0][0] })
+  const [form, setForm] = useState<Fields>({
+    company: '',
+    name: '',
+    email: '',
+    field: copy.fields[0][0],
+    places: copy.placesOptions[0][0],
+  })
   const [errors, setErrors] = useState<Errors>({})
   const [sent, setSent] = useState(false)
 
@@ -54,11 +60,17 @@ export default function PilotForm({ copy }: { copy: LandingCopy['pilot'] }) {
   if (sent) {
     return (
       <div role="status" className="rounded-xl p-7" style={{ border: '2px solid var(--k-go-dark)' }}>
-        <p className="k-display m-0" style={{ fontSize: 40, lineHeight: 1 }}>{copy.successTitle}</p>
-        <p className="m-0 mt-3" style={{ color: '#C9D2DA' }}>{fill(copy.successBody)}</p>
+        <p className="k-display m-0" style={{ fontSize: 40, lineHeight: 1 }}>
+          {copy.successTitle}
+        </p>
+        <p className="m-0 mt-3" style={{ color: '#C9D2DA' }}>
+          {fill(copy.successBody)}
+        </p>
         <p className="m-0 mt-2 k-muted" style={{ fontSize: 16 }}>
           {fill(copy.successFallback).split(CONTACT_EMAIL)[0]}
-          <a className="k-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          <a className="k-link" href={`mailto:${CONTACT_EMAIL}`}>
+            {CONTACT_EMAIL}
+          </a>
           {fill(copy.successFallback).split(CONTACT_EMAIL)[1]}
         </p>
         <a className="k-btn k-btn-secondary mt-5" href={PILOT_CALL_URL} target="_blank" rel="noopener noreferrer">
@@ -80,7 +92,11 @@ export default function PilotForm({ copy }: { copy: LandingCopy['pilot'] }) {
         aria-invalid={errors[key] ? true : undefined}
         aria-describedby={errors[key] ? `pilot-${key}-error` : undefined}
       />
-      {errors[key] && <p id={`pilot-${key}-error`} className="k-error">{errors[key]}</p>}
+      {errors[key] && (
+        <p id={`pilot-${key}-error`} className="k-error">
+          {errors[key]}
+        </p>
+      )}
     </div>
   )
 
@@ -95,18 +111,28 @@ export default function PilotForm({ copy }: { copy: LandingCopy['pilot'] }) {
         <div className="k-field">
           <label htmlFor="pilot-field">{copy.field}</label>
           <select id="pilot-field" value={form.field} onChange={set('field')}>
-            {copy.fields.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {copy.fields.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
           </select>
         </div>
         <div className="k-field">
           <label htmlFor="pilot-places">{copy.places}</label>
           <select id="pilot-places" value={form.places} onChange={set('places')}>
-            {copy.placesOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {copy.placesOptions.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
           </select>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <button type="submit" className="k-btn k-btn-primary">{copy.submit}</button>
+        <button type="submit" className="k-btn k-btn-primary">
+          {copy.submit}
+        </button>
         <span className="k-muted">
           {copy.callLead}{' '}
           <a className="k-link" href={PILOT_CALL_URL} target="_blank" rel="noopener noreferrer">

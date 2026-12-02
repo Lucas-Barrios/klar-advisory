@@ -54,8 +54,8 @@ def _get_anthropic_client() -> Anthropic:
 
 
 def _strip_html(html: str) -> str:
-    text = re.sub(r'<[^>]+>', ' ', html)
-    return ' '.join(text.split())
+    text = re.sub(r"<[^>]+>", " ", html)
+    return " ".join(text.split())
 
 
 def _fetch_clean(url: str) -> str:
@@ -66,7 +66,7 @@ def _fetch_clean(url: str) -> str:
 
 def fetch_and_hash(source: dict) -> str:
     """Fetch source URL, strip HTML to plain text, return SHA-256 of the result."""
-    text = _fetch_clean(source['url'])
+    text = _fetch_clean(source["url"])
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -77,42 +77,40 @@ def check_source(source: dict) -> dict | None:
     - First-time (no stored hash): store baseline hash, return None.
     - Changed: compute unified diff, update tracked_sources, return {"diff_text": ...}.
     """
-    new_text = _fetch_clean(source['url'])
+    new_text = _fetch_clean(source["url"])
     new_hash = hashlib.sha256(new_text.encode()).hexdigest()
 
     now = datetime.now(timezone.utc).isoformat()
     supabase = get_supabase()
-    old_hash = source.get('last_content_hash')
+    old_hash = source.get("last_content_hash")
 
     if new_hash == old_hash:
         with supabase_guard(f"update last_checked_at for {source.get('name')}"):
-            supabase.table("tracked_sources").update(
-                {"last_checked_at": now}
-            ).eq("id", source["id"]).execute()
+            supabase.table("tracked_sources").update({"last_checked_at": now}).eq("id", source["id"]).execute()
         return None
 
     # First-time baseline — nothing to diff against yet.
     if old_hash is None:
         with supabase_guard(f"set initial hash for {source.get('name')}"):
-            supabase.table("tracked_sources").update(
-                {"last_content_hash": new_hash, "last_checked_at": now}
-            ).eq("id", source["id"]).execute()
+            supabase.table("tracked_sources").update({"last_content_hash": new_hash, "last_checked_at": now}).eq(
+                "id", source["id"]
+            ).execute()
         return None
 
     new_lines = new_text.splitlines(keepends=True)
-    diff_lines = list(difflib.unified_diff(
-        [],
-        new_lines,
-        fromfile="previous",
-        tofile="current",
-        lineterm="\n",
-    ))
+    diff_lines = list(
+        difflib.unified_diff(
+            [],
+            new_lines,
+            fromfile="previous",
+            tofile="current",
+            lineterm="\n",
+        )
+    )
     diff_text = "".join(diff_lines) if diff_lines else new_text
 
     with supabase_guard(f"update hash for {source.get('name')}"):
-        supabase.table("tracked_sources").update(
-            {"last_content_hash": new_hash, "last_checked_at": now}
-        ).eq("id", source["id"]).execute()
+        supabase.table("tracked_sources").update({"last_content_hash": new_hash, "last_checked_at": now}).eq("id", source["id"]).execute()
 
     return {"diff_text": diff_text}
 
@@ -124,10 +122,12 @@ def classify_change(diff_text: str, pathway_tag: str) -> dict:
         model=AI_MODEL,
         max_tokens=256,
         system=_CLASSIFY_SYSTEM_PROMPT,
-        messages=[{
-            "role": "user",
-            "content": f"Pathway: {pathway_tag}\n\nChange detected:\n{diff_text[:8000]}",
-        }],
+        messages=[
+            {
+                "role": "user",
+                "content": f"Pathway: {pathway_tag}\n\nChange detected:\n{diff_text[:8000]}",
+            }
+        ],
         timeout=30.0,
     )
     raw_text = response.content[0].text

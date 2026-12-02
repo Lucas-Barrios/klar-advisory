@@ -34,9 +34,7 @@ class _RequestIdMiddleware:
             return
 
         headers = dict(scope.get("headers", []))
-        request_id = (
-            headers.get(b"x-request-id", b"").decode() or str(uuid.uuid4())
-        )
+        request_id = headers.get(b"x-request-id", b"").decode() or str(uuid.uuid4())
         set_request_id(request_id)
 
         async def send_with_request_id(message):
@@ -51,6 +49,7 @@ class _RequestIdMiddleware:
         finally:
             set_request_id("-")
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -58,7 +57,7 @@ app.add_middleware(
         "http://localhost:3001",
         "https://klar-advisory.vercel.app",
         "https://klaradvisory.de",
-        "https://www.klaradvisory.de"
+        "https://www.klaradvisory.de",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -78,12 +77,7 @@ app.add_middleware(_RequestIdMiddleware)
 async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
     return JSONResponse(
         status_code=429,
-        content={
-            "detail": (
-                "Too many requests. "
-                "Please wait a while before trying again."
-            )
-        },
+        content={"detail": ("Too many requests. Please wait a while before trying again.")},
     )
 
 
@@ -94,6 +88,7 @@ async def _supabase_error_handler(request: Request, exc: SupabaseOperationError)
         content={"detail": "A database operation failed. Please try again."},
     )
 
+
 app.include_router(diagnostic.router, prefix="/api/diagnostic", tags=["diagnostic"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(regulatory.router, prefix="/api/admin", tags=["admin"])
@@ -101,6 +96,7 @@ app.include_router(pipeline_admin.router, prefix="/api/admin", tags=["pipeline"]
 app.include_router(employer.router, prefix="/api/employer", tags=["employer"])
 app.include_router(early_access.router, prefix="/api", tags=["early-access"])
 app.include_router(intake.router, prefix="/api/intake", tags=["intake"])
+
 
 @app.get("/health")
 def health():

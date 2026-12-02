@@ -80,16 +80,14 @@ def require_employer(authorization: str | None = Header(default=None)) -> dict:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid or expired employer link")
 
     with supabase_guard("loading employer for access token"):
-        employers = (
-            supabase.table("employers").select("*").eq("id", row["employer_id"]).execute()
-        ).data or []
+        employers = (supabase.table("employers").select("*").eq("id", row["employer_id"]).execute()).data or []
     if not employers or employers[0].get("status") == "paused":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Employer access is not active")
 
     try:
-        supabase.table("employer_access_tokens").update(
-            {"last_used_at": datetime.now(timezone.utc).isoformat()}
-        ).eq("id", row["id"]).execute()
+        supabase.table("employer_access_tokens").update({"last_used_at": datetime.now(timezone.utc).isoformat()}).eq(
+            "id", row["id"]
+        ).execute()
     except Exception:
         logger.warning("Could not record employer token use (non-blocking)", exc_info=True)
 

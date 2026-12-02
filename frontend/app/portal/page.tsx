@@ -108,7 +108,14 @@ export default function EmployerPortal() {
   const [cards, setCards] = useState<CandidateCard[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [newPos, setNewPos] = useState({ beruf: '', trade_cluster: 'hospitality', city: '', start_date: '', min_german_level: 'B1', seats: 1 })
+  const [newPos, setNewPos] = useState({
+    beruf: '',
+    trade_cluster: 'hospitality',
+    city: '',
+    start_date: '',
+    min_german_level: 'B1',
+    seats: 1,
+  })
 
   // Invite links look like /portal?token=klar_emp_...; move the token out of the URL.
   useEffect(() => {
@@ -148,7 +155,10 @@ export default function EmployerPortal() {
 
   const decide = async (introductionId: string, decision: string) => {
     if (!token) return
-    const note = decision === 'declined' ? window.prompt('Optional: why is this not a fit? (helps us improve matches)') ?? undefined : undefined
+    const note =
+      decision === 'declined'
+        ? (window.prompt('Optional: why is this not a fit? (helps us improve matches)') ?? undefined)
+        : undefined
     setBusy(introductionId)
     try {
       await apiFetch(`/api/employer/candidates/${introductionId}/decision`, token, {
@@ -203,7 +213,13 @@ export default function EmployerPortal() {
             }}
             style={{ display: 'grid', gap: 12 }}
           >
-            <input type="password" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="klar_emp_…" style={inputStyle} />
+            <input
+              type="password"
+              value={tokenInput}
+              onChange={(e) => setTokenInput(e.target.value)}
+              placeholder="klar_emp_…"
+              style={inputStyle}
+            />
             <Button type="submit">Open portal</Button>
           </form>
         </Card>
@@ -211,7 +227,12 @@ export default function EmployerPortal() {
     )
   }
 
-  if (!employer) return <Page><Muted>Loading…</Muted></Page>
+  if (!employer)
+    return (
+      <Page>
+        <Muted>Loading…</Muted>
+      </Page>
+    )
 
   const positionName = (id: string) => positions.find((p) => p.id === id)?.beruf ?? 'Position'
   const active = cards.filter((c) => !['declined', 'closed'].includes(c.status))
@@ -219,19 +240,36 @@ export default function EmployerPortal() {
 
   return (
     <Page>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 28 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 16,
+          marginBottom: 28,
+        }}
+      >
         <div>
           <H1>{employer.legal_name}</H1>
-          <Muted>Candidates shared by your Klar consultant. Contact details are exchanged through Klar once you are interested.</Muted>
+          <Muted>
+            Candidates shared by your Klar consultant. Contact details are exchanged through Klar once you are
+            interested.
+          </Muted>
         </div>
-        <Button variant="ghost" onClick={logout}>Sign out</Button>
+        <Button variant="ghost" onClick={logout}>
+          Sign out
+        </Button>
       </div>
 
       {error && <p style={{ color: colors.danger, fontSize: '0.875rem' }}>{error}</p>}
 
       <H2>Shortlist ({active.length})</H2>
       {active.length === 0 && (
-        <Card><Muted>No candidates shared yet. Your consultant will add reviewed profiles here as they match your positions.</Muted></Card>
+        <Card>
+          <Muted>
+            No candidates shared yet. Your consultant will add reviewed profiles here as they match your positions.
+          </Muted>
+        </Card>
       )}
       <div style={{ display: 'grid', gap: 14 }}>
         {active.map((c) => (
@@ -240,26 +278,44 @@ export default function EmployerPortal() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span style={{ color: colors.text, fontWeight: 700, fontSize: '1.0625rem' }}>
-                    {c.candidate.first_name}{c.candidate.country ? ` · ${c.candidate.country}` : ''}{c.candidate.age ? ` · ${c.candidate.age}` : ''}
+                    {c.candidate.first_name}
+                    {c.candidate.country ? ` · ${c.candidate.country}` : ''}
+                    {c.candidate.age ? ` · ${c.candidate.age}` : ''}
                   </span>
                   <StatusPill status={c.status} />
                 </div>
                 <Muted style={{ marginTop: 4 }}>For: {positionName(c.position_id)}</Muted>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ color: colors.text, fontWeight: 700, fontSize: '1.5rem' }}>{c.readiness.overall_score ?? '–'}</div>
+                <div style={{ color: colors.text, fontWeight: 700, fontSize: '1.5rem' }}>
+                  {c.readiness.overall_score ?? '–'}
+                </div>
                 <div style={{ color: colors.faint, fontSize: '0.6875rem' }}>READINESS · REVIEWED</div>
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, margin: '16px 0' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gap: 10,
+                margin: '16px 0',
+              }}
+            >
               {[
-                ['German', `${c.candidate.german_level ?? '–'}${c.candidate.german_course_enrolled ? ' (in course)' : ''}`],
+                [
+                  'German',
+                  `${c.candidate.german_level ?? '–'}${c.candidate.german_course_enrolled ? ' (in course)' : ''}`,
+                ],
                 ['Education', c.candidate.education_level ?? '–'],
                 ['Experience', `${c.candidate.work_experience_years ?? 0} yrs`],
                 ['Field', c.candidate.trade_interests.join(', ') || 'open'],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <div style={{ color: colors.faint, fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase' }}>{k}</div>
+                  <div
+                    style={{ color: colors.faint, fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase' }}
+                  >
+                    {k}
+                  </div>
                   <div style={{ color: '#F4F6F8', fontSize: '0.875rem' }}>{v}</div>
                 </div>
               ))}
@@ -267,7 +323,16 @@ export default function EmployerPortal() {
             {c.match_reasons.length > 0 && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
                 {c.match_reasons.map((r) => (
-                  <span key={r} style={{ fontSize: '0.75rem', color: colors.muted, border: `1px solid ${colors.border}`, borderRadius: 9999, padding: '2px 10px' }}>
+                  <span
+                    key={r}
+                    style={{
+                      fontSize: '0.75rem',
+                      color: colors.muted,
+                      border: `1px solid ${colors.border}`,
+                      borderRadius: 9999,
+                      padding: '2px 10px',
+                    }}
+                  >
                     {REASON_LABELS[r] ?? r}
                   </span>
                 ))}
@@ -276,25 +341,52 @@ export default function EmployerPortal() {
             {c.consultant_note && <Muted style={{ marginBottom: 12 }}>Consultant: {c.consultant_note}</Muted>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {(NEXT_ACTIONS[c.status] ?? []).map((a) => (
-                <Button key={a.decision} variant={a.variant ?? 'primary'} disabled={busy === c.introduction_id} onClick={() => decide(c.introduction_id, a.decision)}>
+                <Button
+                  key={a.decision}
+                  variant={a.variant ?? 'primary'}
+                  disabled={busy === c.introduction_id}
+                  onClick={() => decide(c.introduction_id, a.decision)}
+                >
                   {a.label}
                 </Button>
               ))}
-              {!NEXT_ACTIONS[c.status] && <Muted>Your consultant is handling the next step (visa, arrival, probation).</Muted>}
+              {!NEXT_ACTIONS[c.status] && (
+                <Muted>Your consultant is handling the next step (visa, arrival, probation).</Muted>
+              )}
             </div>
           </Card>
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20, marginTop: 40 }}>
+      <div
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20, marginTop: 40 }}
+      >
         <Card>
           <H2>Your Ausbildung places</H2>
           {positions.length === 0 && <Muted>No positions yet.</Muted>}
           {positions.map((p) => (
-            <div key={p.id} style={{ borderTop: `1px solid ${colors.border}`, padding: '10px 0', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            <div
+              key={p.id}
+              style={{
+                borderTop: `1px solid ${colors.border}`,
+                padding: '10px 0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
               <div>
                 <div style={{ color: colors.text, fontWeight: 600, fontSize: '0.9375rem' }}>{p.beruf}</div>
-                <Muted>{[p.city, p.start_date && `start ${p.start_date}`, `German ${p.min_german_level}+`, `${p.seats} seat${p.seats > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}</Muted>
+                <Muted>
+                  {[
+                    p.city,
+                    p.start_date && `start ${p.start_date}`,
+                    `German ${p.min_german_level}+`,
+                    `${p.seats} seat${p.seats > 1 ? 's' : ''}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Muted>
               </div>
               <StatusPill status={p.status} />
             </div>
@@ -304,38 +396,72 @@ export default function EmployerPortal() {
           <H2>Add a place</H2>
           <div style={{ display: 'grid', gap: 10 }}>
             <Field label="Occupation (Ausbildungsberuf)">
-              <input style={inputStyle} value={newPos.beruf} onChange={(e) => setNewPos({ ...newPos, beruf: e.target.value })} placeholder="e.g. Hotelfachmann/-frau" />
+              <input
+                style={inputStyle}
+                value={newPos.beruf}
+                onChange={(e) => setNewPos({ ...newPos, beruf: e.target.value })}
+                placeholder="e.g. Hotelfachmann/-frau"
+              />
             </Field>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <Field label="Field">
-                <select style={inputStyle} value={newPos.trade_cluster} onChange={(e) => setNewPos({ ...newPos, trade_cluster: e.target.value })}>
-                  {TRADES.map((t) => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}
+                <select
+                  style={inputStyle}
+                  value={newPos.trade_cluster}
+                  onChange={(e) => setNewPos({ ...newPos, trade_cluster: e.target.value })}
+                >
+                  {TRADES.map((t) => (
+                    <option key={t} value={t}>
+                      {t.replace('_', ' ')}
+                    </option>
+                  ))}
                 </select>
               </Field>
               <Field label="Minimum German">
-                <select style={inputStyle} value={newPos.min_german_level} onChange={(e) => setNewPos({ ...newPos, min_german_level: e.target.value })}>
-                  {LEVELS.map((l) => <option key={l}>{l}</option>)}
+                <select
+                  style={inputStyle}
+                  value={newPos.min_german_level}
+                  onChange={(e) => setNewPos({ ...newPos, min_german_level: e.target.value })}
+                >
+                  {LEVELS.map((l) => (
+                    <option key={l}>{l}</option>
+                  ))}
                 </select>
               </Field>
               <Field label="City">
-                <input style={inputStyle} value={newPos.city} onChange={(e) => setNewPos({ ...newPos, city: e.target.value })} />
+                <input
+                  style={inputStyle}
+                  value={newPos.city}
+                  onChange={(e) => setNewPos({ ...newPos, city: e.target.value })}
+                />
               </Field>
               <Field label="Start date">
-                <input type="date" style={inputStyle} value={newPos.start_date} onChange={(e) => setNewPos({ ...newPos, start_date: e.target.value })} />
+                <input
+                  type="date"
+                  style={inputStyle}
+                  value={newPos.start_date}
+                  onChange={(e) => setNewPos({ ...newPos, start_date: e.target.value })}
+                />
               </Field>
             </div>
-            <Button onClick={addPosition} disabled={!newPos.beruf.trim() || busy === 'new-position'}>Add place</Button>
+            <Button onClick={addPosition} disabled={!newPos.beruf.trim() || busy === 'new-position'}>
+              Add place
+            </Button>
           </div>
         </Card>
       </div>
 
       {archived.length > 0 && (
         <details style={{ marginTop: 32 }}>
-          <summary style={{ color: colors.muted, cursor: 'pointer', fontSize: '0.875rem' }}>Archived ({archived.length})</summary>
+          <summary style={{ color: colors.muted, cursor: 'pointer', fontSize: '0.875rem' }}>
+            Archived ({archived.length})
+          </summary>
           <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
             {archived.map((c) => (
               <Card key={c.introduction_id} style={{ padding: 12, display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: colors.muted }}>{c.candidate.first_name} · {positionName(c.position_id)}</span>
+                <span style={{ color: colors.muted }}>
+                  {c.candidate.first_name} · {positionName(c.position_id)}
+                </span>
                 <StatusPill status={c.status} />
               </Card>
             ))}
@@ -345,8 +471,9 @@ export default function EmployerPortal() {
 
       {employer.fee_schedule && (
         <Muted style={{ marginTop: 40, fontSize: '0.75rem' }}>
-          Your terms: {euro(employer.fee_schedule.contract_signed)} at contract signing · {euro(employer.fee_schedule.started)} at start ·{' '}
-          {euro(employer.fee_schedule.probation_passed)} after probation. Candidates are never charged.
+          Your terms: {euro(employer.fee_schedule.contract_signed)} at contract signing ·{' '}
+          {euro(employer.fee_schedule.started)} at start · {euro(employer.fee_schedule.probation_passed)} after
+          probation. Candidates are never charged.
         </Muted>
       )}
     </Page>

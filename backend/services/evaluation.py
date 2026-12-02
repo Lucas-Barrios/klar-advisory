@@ -45,6 +45,7 @@ SAFE_EVALUATION_INPUT_KEYS = {
     "current_location",
 }
 
+
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -99,11 +100,7 @@ def normalize_flags(value: Any) -> set[str]:
         normalized = normalize_text(value)
         return {normalized} if normalized else set()
     if isinstance(value, dict):
-        return {
-            normalize_text(key) or ""
-            for key, enabled in value.items()
-            if enabled
-        }
+        return {normalize_text(key) or "" for key, enabled in value.items() if enabled}
     if isinstance(value, list):
         flags = set()
         for item in value:
@@ -219,8 +216,7 @@ def calculate_summary_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
         1.0
         for row in results
         if row.get("expected_pathway") is not None
-        and normalize_text(row.get("expected_pathway"))
-        == normalize_text(row.get("predicted_pathway"))
+        and normalize_text(row.get("expected_pathway")) == normalize_text(row.get("predicted_pathway"))
     ]
     pathway_total = sum(1 for row in results if row.get("expected_pathway") is not None)
 
@@ -228,8 +224,7 @@ def calculate_summary_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
         1.0
         for row in results
         if row.get("expected_german_level") is not None
-        and normalize_text(row.get("expected_german_level"))
-        == normalize_text(row.get("predicted_german_level"))
+        and normalize_text(row.get("expected_german_level")) == normalize_text(row.get("predicted_german_level"))
     ]
     german_total = sum(1 for row in results if row.get("expected_german_level") is not None)
 
@@ -237,8 +232,7 @@ def calculate_summary_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
         1.0
         for row in results
         if row.get("expected_timeline") is not None
-        and normalize_text(row.get("expected_timeline"))
-        == normalize_text(row.get("predicted_timeline"))
+        and normalize_text(row.get("expected_timeline")) == normalize_text(row.get("predicted_timeline"))
     ]
     timeline_total = sum(1 for row in results if row.get("expected_timeline") is not None)
 
@@ -252,11 +246,7 @@ def calculate_summary_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
             )
         flag_recalls.append(float(flag_recall))
     scores = [float(row.get("score") or 0) for row in results]
-    latencies = [
-        int(row.get("latency_ms") or 0)
-        for row in results
-        if row.get("latency_ms") is not None
-    ]
+    latencies = [int(row.get("latency_ms") or 0) for row in results if row.get("latency_ms") is not None]
     costs = [float(row.get("estimated_cost") or 0) for row in results]
     passed = sum(1 for row in results if row.get("passed") is True)
 
@@ -270,33 +260,22 @@ def calculate_summary_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
         and score_within_tolerance(
             row.get("expected_overall_score"),
             row.get("predicted_overall_score"),
-        ) == 1.0
+        )
+        == 1.0
     ]
-    overall_score_total = sum(
-        1 for row in results if row.get("expected_overall_score") is not None
-    )
+    overall_score_total = sum(1 for row in results if row.get("expected_overall_score") is not None)
 
     return {
         "evaluated_examples": total,
-        "pathway_accuracy": round(len(pathway_scores) / pathway_total, 4)
-        if pathway_total
-        else 0,
-        "german_level_accuracy": round(len(german_scores) / german_total, 4)
-        if german_total
-        else 0,
-        "timeline_accuracy": round(len(timeline_scores) / timeline_total, 4)
-        if timeline_total
-        else 0,
-        "overall_score_accuracy": round(len(overall_score_hits) / overall_score_total, 4)
-        if overall_score_total
-        else None,
+        "pathway_accuracy": round(len(pathway_scores) / pathway_total, 4) if pathway_total else 0,
+        "german_level_accuracy": round(len(german_scores) / german_total, 4) if german_total else 0,
+        "timeline_accuracy": round(len(timeline_scores) / timeline_total, 4) if timeline_total else 0,
+        "overall_score_accuracy": round(len(overall_score_hits) / overall_score_total, 4) if overall_score_total else None,
         "overall_score_examples_with_expected": overall_score_total,
         "flag_recall": average(flag_recalls),
         "overall_pass_rate": round(passed / total, 4),
         "average_score": average(scores),
-        "average_latency_ms": round(sum(latencies) / len(latencies), 2)
-        if latencies
-        else 0,
+        "average_latency_ms": round(sum(latencies) / len(latencies), 2) if latencies else 0,
         "average_cost_per_evaluated_example": round(sum(costs) / total, 8),
     }
 
@@ -313,10 +292,15 @@ def create_evaluation_dataset(supabase: Any, payload: dict[str, Any]) -> dict[st
 
 
 def list_evaluation_datasets(supabase: Any) -> list[dict[str, Any]]:
-    result = supabase.table("evaluation_datasets").select("*").order(
-        "created_at",
-        desc=True,
-    ).execute()
+    result = (
+        supabase.table("evaluation_datasets")
+        .select("*")
+        .order(
+            "created_at",
+            desc=True,
+        )
+        .execute()
+    )
     return result.data or []
 
 
@@ -328,9 +312,7 @@ def add_evaluation_example(supabase: Any, payload: dict[str, Any]) -> dict[str, 
         "expected_german_level": payload.get("expected_german_level"),
         "expected_timeline": payload.get("expected_timeline"),
         "expected_flags": payload.get("expected_flags") or [],
-        "expected_summary_notes": redact_direct_identifiers(
-            payload.get("expected_summary_notes")
-        ),
+        "expected_summary_notes": redact_direct_identifiers(payload.get("expected_summary_notes")),
         "source": payload.get("source") or "manual",
         "reviewed_by_human": payload.get("reviewed_by_human", False),
     }
@@ -353,11 +335,7 @@ def build_example_from_reviewed_diagnostic(
     if reviewer_decision:
         flags.append(f"reviewer_decision:{reviewer_decision}")
 
-    notes = (
-        diagnostic.get("reviewer_correction_notes")
-        or diagnostic.get("reviewer_notes")
-        or diagnostic.get("summary")
-    )
+    notes = diagnostic.get("reviewer_correction_notes") or diagnostic.get("reviewer_notes") or diagnostic.get("summary")
 
     return {
         "dataset_id": dataset_id,
@@ -381,10 +359,14 @@ def add_example_from_diagnostic(
     payload: dict[str, Any],
 ) -> dict[str, Any]:
     diagnostic = _first_row(
-        supabase.table("diagnostics").select("*, students(*)").eq(
+        supabase.table("diagnostics")
+        .select("*, students(*)")
+        .eq(
             "id",
             diagnostic_id,
-        ).single().execute()
+        )
+        .single()
+        .execute()
     )
     if not diagnostic:
         raise ValueError("diagnostic not found")
@@ -428,19 +410,19 @@ def record_evaluation_result(
     run_id: str,
     payload: dict[str, Any],
 ) -> dict[str, Any]:
-    run = _first_row(
-        supabase.table("evaluation_runs").select(
-            "model, prompt_version, rubric_version"
-        ).eq("id", run_id).single().execute()
-    )
+    run = _first_row(supabase.table("evaluation_runs").select("model, prompt_version, rubric_version").eq("id", run_id).single().execute())
     if not run:
         raise ValueError("evaluation run not found")
 
     example = _first_row(
-        supabase.table("evaluation_examples").select("*").eq(
+        supabase.table("evaluation_examples")
+        .select("*")
+        .eq(
             "id",
             payload["example_id"],
-        ).single().execute()
+        )
+        .single()
+        .execute()
     )
     if not example:
         raise ValueError("evaluation example not found")
@@ -472,61 +454,74 @@ def record_evaluation_result(
 
 
 def fetch_results_with_expectations(supabase: Any, run_id: str) -> list[dict[str, Any]]:
-    result = supabase.table("evaluation_results").select(
-        "*, evaluation_examples(expected_pathway, expected_german_level, expected_timeline, expected_flags)"
-    ).eq("run_id", run_id).execute()
+    result = (
+        supabase.table("evaluation_results")
+        .select("*, evaluation_examples(expected_pathway, expected_german_level, expected_timeline, expected_flags)")
+        .eq("run_id", run_id)
+        .execute()
+    )
     rows = result.data or []
     flattened = []
     for row in rows:
         example = row.get("evaluation_examples") or {}
         comparison = compare_prediction(example, row)
-        flattened.append({
-            **row,
-            "expected_pathway": example.get("expected_pathway"),
-            "expected_german_level": example.get("expected_german_level"),
-            "expected_timeline": example.get("expected_timeline"),
-            "expected_flags": example.get("expected_flags"),
-            "flag_recall": comparison["flag_recall"],
-        })
+        flattened.append(
+            {
+                **row,
+                "expected_pathway": example.get("expected_pathway"),
+                "expected_german_level": example.get("expected_german_level"),
+                "expected_timeline": example.get("expected_timeline"),
+                "expected_flags": example.get("expected_flags"),
+                "flag_recall": comparison["flag_recall"],
+            }
+        )
     return flattened
 
 
 def update_run_summary_metrics(supabase: Any, run_id: str) -> dict[str, Any]:
     results = fetch_results_with_expectations(supabase, run_id)
     metrics = calculate_summary_metrics(results)
-    supabase.table("evaluation_runs").update({
-        "summary_metrics": metrics,
-    }).eq("id", run_id).execute()
+    supabase.table("evaluation_runs").update(
+        {
+            "summary_metrics": metrics,
+        }
+    ).eq("id", run_id).execute()
     return metrics
 
 
 def complete_evaluation_run(supabase: Any, run_id: str) -> dict[str, Any]:
     metrics = update_run_summary_metrics(supabase, run_id)
     return _first_row(
-        supabase.table("evaluation_runs").update({
-            "summary_metrics": metrics,
-            "completed_at": utc_now_iso(),
-            "status": "completed",
-        }).eq("id", run_id).execute()
+        supabase.table("evaluation_runs")
+        .update(
+            {
+                "summary_metrics": metrics,
+                "completed_at": utc_now_iso(),
+                "status": "completed",
+            }
+        )
+        .eq("id", run_id)
+        .execute()
     )
 
 
 def get_evaluation_run_report(supabase: Any, run_id: str) -> dict[str, Any]:
     from services.statistical_evaluation import get_latest_statistical_comparison_for_run
 
-    run = _first_row(
-        supabase.table("evaluation_runs").select(
-            "*, evaluation_datasets(name, version)"
-        ).eq("id", run_id).single().execute()
-    )
+    run = _first_row(supabase.table("evaluation_runs").select("*, evaluation_datasets(name, version)").eq("id", run_id).single().execute())
     if not run:
         raise ValueError("evaluation run not found")
 
     dataset = run.get("evaluation_datasets") or {}
-    examples = supabase.table("evaluation_examples").select(
-        "id",
-        count="exact",
-    ).eq("dataset_id", run.get("dataset_id")).execute()
+    examples = (
+        supabase.table("evaluation_examples")
+        .select(
+            "id",
+            count="exact",
+        )
+        .eq("dataset_id", run.get("dataset_id"))
+        .execute()
+    )
     results = fetch_results_with_expectations(supabase, run_id)
     metrics = calculate_summary_metrics(results)
 
@@ -557,15 +552,26 @@ def get_evaluation_run_report(supabase: Any, run_id: str) -> dict[str, Any]:
 def get_evaluation_summary(supabase: Any) -> dict[str, Any]:
     from services.statistical_evaluation import get_latest_experiment_summary
 
-    datasets = supabase.table("evaluation_datasets").select("*").eq(
-        "active",
-        True,
-    ).execute()
+    datasets = (
+        supabase.table("evaluation_datasets")
+        .select("*")
+        .eq(
+            "active",
+            True,
+        )
+        .execute()
+    )
     examples = supabase.table("evaluation_examples").select("id", count="exact").execute()
-    runs = supabase.table("evaluation_runs").select("*").order(
-        "started_at",
-        desc=True,
-    ).limit(10).execute()
+    runs = (
+        supabase.table("evaluation_runs")
+        .select("*")
+        .order(
+            "started_at",
+            desc=True,
+        )
+        .limit(10)
+        .execute()
+    )
 
     latest_run = (runs.data or [None])[0]
     latest_metrics = latest_run.get("summary_metrics") if latest_run else {}

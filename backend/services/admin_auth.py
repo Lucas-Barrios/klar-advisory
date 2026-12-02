@@ -39,15 +39,17 @@ def _log_auth_failure(request: Request, failure_type: str) -> None:
     try:
         client_ip = request.client.host if request.client else "unknown"
         supabase = get_supabase()
-        supabase.table("audit_log").insert({
-            "action": "admin_auth_failure",
-            "actor": "unknown",
-            "details": {
-                "failure_type": failure_type,
-                "client_ip": client_ip,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-            },
-        }).execute()
+        supabase.table("audit_log").insert(
+            {
+                "action": "admin_auth_failure",
+                "actor": "unknown",
+                "details": {
+                    "failure_type": failure_type,
+                    "client_ip": client_ip,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                },
+            }
+        ).execute()
     except Exception:
         logger.warning("Failed to persist admin_auth_failure audit row (non-blocking)", exc_info=True)
 

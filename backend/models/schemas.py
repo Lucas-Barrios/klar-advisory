@@ -30,11 +30,13 @@ INTAKE_V2_FIELDS: tuple[str, ...] = (
 
 class IntakePrecheckInput(BaseModel):
     """First answers of the form. Deliberately no name or email."""
+
     age: Optional[int] = Field(default=None, ge=10, le=80)
     has_school_leaving_certificate: Optional[bool] = None
     german_level: GermanLevel = "none"
     german_certified: Optional[bool] = None
     target_occupation: Optional[str] = Field(default=None, pattern=r"^[a-z0-9_]{1,60}$")
+
 
 class StudentProfileInput(BaseModel):
     name: str = Field(min_length=1, max_length=120)
@@ -99,6 +101,7 @@ class StudentProfileInput(BaseModel):
             raise ValueError("email must be a valid email address")
         return value
 
+
 class DocumentFacts(BaseModel):
     employer_name: Optional[str] = None
     employer_location: Optional[str] = None
@@ -126,6 +129,7 @@ class DiagnosticResponse(BaseModel):
     status: DiagnosticStatus
     message: str
     progress_token: Optional[str] = None
+
 
 class ReviewAction(BaseModel):
     status: ReviewStatus
@@ -286,8 +290,15 @@ class IntroductionCreate(BaseModel):
 
 class IntroductionTransition(BaseModel):
     to: Literal[
-        "shared", "interested", "declined", "interviewing", "contract_signed",
-        "visa_granted", "started", "probation_passed", "closed",
+        "shared",
+        "interested",
+        "declined",
+        "interviewing",
+        "contract_signed",
+        "visa_granted",
+        "started",
+        "probation_passed",
+        "closed",
     ]
     note: Optional[str] = Field(default=None, max_length=2000)
     closed_reason: Optional[str] = Field(default=None, max_length=500)

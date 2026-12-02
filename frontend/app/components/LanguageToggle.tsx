@@ -34,7 +34,9 @@ export default function LanguageToggle() {
           </option>
         ))}
       </select>
-      <span aria-hidden="true" style={{ position: 'absolute', right: 10, pointerEvents: 'none', fontSize: 11 }}>▼</span>
+      <span aria-hidden="true" style={{ position: 'absolute', right: 10, pointerEvents: 'none', fontSize: 11 }}>
+        ▼
+      </span>
     </label>
   )
 }

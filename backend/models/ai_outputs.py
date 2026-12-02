@@ -6,6 +6,7 @@ before any downstream code indexes into the result. Validation failures raise
 the agent's typed exception class rather than letting KeyError/TypeError
 propagate as an unhandled 500.
 """
+
 from __future__ import annotations
 
 from typing import Any, Optional
@@ -15,6 +16,7 @@ from pydantic import BaseModel, Field, model_validator
 # ---------------------------------------------------------------------------
 # UC-01 — Germany Readiness Diagnostic
 # ---------------------------------------------------------------------------
+
 
 class RoadmapStep(BaseModel):
     month: int = Field(ge=1)
@@ -50,6 +52,7 @@ class DiagnosticAIOutput(BaseModel):
 # UC-02 — Ausbildung Position Matching
 # ---------------------------------------------------------------------------
 
+
 class MatchItem(BaseModel):
     refnr: str
     fit_explanation: str
@@ -70,6 +73,7 @@ class MatchAIOutput(BaseModel):
 # ---------------------------------------------------------------------------
 # UC-04 — Document Factory
 # ---------------------------------------------------------------------------
+
 
 class CVEntry(BaseModel):
     zeitraum: str

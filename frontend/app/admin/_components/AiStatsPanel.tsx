@@ -18,11 +18,20 @@ export function AiStatsPanel({
       <button
         onClick={() => setTcoOpen((o) => !o)}
         style={{
-          width: '100%', textAlign: 'left', padding: '12px 16px', background: 'none',
-          border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          width: '100%',
+          textAlign: 'left',
+          padding: '12px 16px',
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
         }}
       >
-        <span style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em' }}>AI Stats</span>
+        <span style={{ fontSize: '0.75rem', color: '#8E9BA7', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          AI Stats
+        </span>
         <span style={{ fontSize: '0.75rem', color: '#8E9BA7' }}>{tcoOpen ? '▲' : '▼'}</span>
       </button>
 
@@ -48,8 +57,13 @@ export function AiStatsPanel({
                 Experiment: <span style={{ color: '#A9B6C1' }}>{latestExperiment.name}</span>
               </p>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.6875rem', color: '#FFD34D' }}>p={formatStat(latestExperiment.latest_comparison?.p_value ?? latestExperiment.summary?.p_value, 4)}</span>
-                <span style={{ fontSize: '0.6875rem', color: '#A9B6C1' }}>effect={formatStat(latestExperiment.latest_comparison?.effect_size ?? latestExperiment.summary?.effect_size)}</span>
+                <span style={{ fontSize: '0.6875rem', color: '#FFD34D' }}>
+                  p={formatStat(latestExperiment.latest_comparison?.p_value ?? latestExperiment.summary?.p_value, 4)}
+                </span>
+                <span style={{ fontSize: '0.6875rem', color: '#A9B6C1' }}>
+                  effect=
+                  {formatStat(latestExperiment.latest_comparison?.effect_size ?? latestExperiment.summary?.effect_size)}
+                </span>
               </div>
             </div>
           )}

@@ -67,27 +67,29 @@ def _eval_guard(fn, *, detail: str, value_error_status: int | None = None):
 def get_pending():
     supabase = get_supabase()
     with supabase_guard("fetching pending diagnostics for review queue"):
-        result = supabase.table("diagnostics").select(
-            "*, students(*)"
-        ).eq("status", "pending").order("created_at", desc=False).execute()
+        result = supabase.table("diagnostics").select("*, students(*)").eq("status", "pending").order("created_at", desc=False).execute()
     return result.data
+
 
 @router.get("/diagnostics/{diagnostic_id}")
 def get_diagnostic(diagnostic_id: str):
     supabase = get_supabase()
     with supabase_guard("fetching diagnostic detail by id"):
-        result = supabase.table("diagnostics").select(
-            "*, students(*)"
-        ).eq("id", diagnostic_id).single().execute()
+        result = supabase.table("diagnostics").select("*, students(*)").eq("id", diagnostic_id).single().execute()
     return result.data
+
 
 @router.post("/diagnostics/{diagnostic_id}/review")
 def review_diagnostic(diagnostic_id: str, action: ReviewAction, background_tasks: BackgroundTasks):
     supabase = get_supabase()
     with supabase_guard("fetching diagnostic for review"):
-        diagnostic = supabase.table("diagnostics").select(
-            "id, students(name, full_name, email, preferred_language)"
-        ).eq("id", diagnostic_id).single().execute()
+        diagnostic = (
+            supabase.table("diagnostics")
+            .select("id, students(name, full_name, email, preferred_language)")
+            .eq("id", diagnostic_id)
+            .single()
+            .execute()
+        )
     if not diagnostic.data:
         raise HTTPException(status_code=404, detail="Diagnostic not found")
 
@@ -110,54 +112,61 @@ def review_diagnostic(diagnostic_id: str, action: ReviewAction, background_tasks
     )
     reviewer_decision = action.reviewer_decision or action.status
     with supabase_guard("persisting review decision on diagnostic"):
-        supabase.table("diagnostics").update({
-            "status": action.status,
-            "reviewer_notes": action.reviewer_notes,
-            "reviewer_decision": reviewer_decision,
-            "reviewer_correction_notes": (
-                action.reviewer_correction_notes or action.reviewer_notes
-            ),
-            "reviewer_confidence": action.reviewer_confidence,
-            "rejection_reason": action.rejection_reason,
-            "review_duration_seconds": action.review_duration_seconds,
-            "reviewed_at": datetime.now(timezone.utc).isoformat()
-        }).eq("id", diagnostic_id).execute()
+        supabase.table("diagnostics").update(
+            {
+                "status": action.status,
+                "reviewer_notes": action.reviewer_notes,
+                "reviewer_decision": reviewer_decision,
+                "reviewer_correction_notes": (action.reviewer_correction_notes or action.reviewer_notes),
+                "reviewer_confidence": action.reviewer_confidence,
+                "rejection_reason": action.rejection_reason,
+                "review_duration_seconds": action.review_duration_seconds,
+                "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            }
+        ).eq("id", diagnostic_id).execute()
 
     try:
-        supabase.table("ausbildung_matches").update({
-            "status": action.status,
-            "reviewed_at": datetime.now(timezone.utc).isoformat(),
-        }).eq("diagnostic_id", diagnostic_id).execute()
+        supabase.table("ausbildung_matches").update(
+            {
+                "status": action.status,
+                "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            }
+        ).eq("diagnostic_id", diagnostic_id).execute()
     except Exception as e:
         logger.warning("Failed to update ausbildung_matches status: %s", e)
 
     with supabase_guard("inserting review audit log entry"):
-        supabase.table("audit_log").insert({
-            "diagnostic_id": diagnostic_id,
-            "action": f"review_{action.status}",
-            "actor": "consultant",
-            "details": {
-                "notes": sanitized_notes,
-                "reviewer_decision": reviewer_decision,
-                "reviewer_confidence": action.reviewer_confidence,
-                "rejection_reason": sanitized_rejection_reason,
-                "review_duration_seconds": action.review_duration_seconds,
-                "reviewer_correction_notes": sanitized_correction_notes,
+        supabase.table("audit_log").insert(
+            {
+                "diagnostic_id": diagnostic_id,
+                "action": f"review_{action.status}",
+                "actor": "consultant",
+                "details": {
+                    "notes": sanitized_notes,
+                    "reviewer_decision": reviewer_decision,
+                    "reviewer_confidence": action.reviewer_confidence,
+                    "rejection_reason": sanitized_rejection_reason,
+                    "review_duration_seconds": action.review_duration_seconds,
+                    "reviewer_correction_notes": sanitized_correction_notes,
+                },
             }
-        }).execute()
+        ).execute()
 
     if action.status == "approved":
         student_name = student.get("name") or student.get("full_name") or ""
         student_email = student.get("email") or ""
         if not student_email:
             logger.warning(
-                "Approval for diagnostic %s — student email is empty, "
-                "notification will be skipped",
+                "Approval for diagnostic %s — student email is empty, notification will be skipped",
                 diagnostic_id,
             )
         req_id = get_request_id()
         background_tasks.add_task(
-            notify_student_approved, diagnostic_id, student_name, student_email, req_id,
+            notify_student_approved,
+            diagnostic_id,
+            student_name,
+            student_email,
+            req_id,
             student.get("preferred_language") or "en",
         )
 
@@ -306,6 +315,7 @@ def post_evaluation_experiment_compare(
         value_error_status=400,
     )
 
+
 @router.post("/diagnostics/{diagnostic_id}/mark-booked")
 def mark_booked(diagnostic_id: str):
     supabase = get_supabase()
@@ -314,23 +324,28 @@ def mark_booked(diagnostic_id: str):
     if not result.data:
         raise HTTPException(status_code=404, detail="Diagnostic not found")
     with supabase_guard("marking diagnostic consultation as booked"):
-        supabase.table("diagnostics").update({
-            "consultation_booked": True,
-            "consultation_booked_at": datetime.now(timezone.utc).isoformat(),
-        }).eq("id", diagnostic_id).execute()
+        supabase.table("diagnostics").update(
+            {
+                "consultation_booked": True,
+                "consultation_booked_at": datetime.now(timezone.utc).isoformat(),
+            }
+        ).eq("id", diagnostic_id).execute()
     with supabase_guard("inserting consultation-booked audit log entry"):
-        supabase.table("audit_log").insert({
-            "diagnostic_id": diagnostic_id,
-            "action": "consultation_booked",
-            "actor": "consultant",
-            "details": {},
-        }).execute()
+        supabase.table("audit_log").insert(
+            {
+                "diagnostic_id": diagnostic_id,
+                "action": "consultation_booked",
+                "actor": "consultant",
+                "details": {},
+            }
+        ).execute()
     return {"status": "ok"}
 
 
 @router.post("/refresh-positions")
 def refresh_positions():
     from services.ausbildung_cache import refresh_all_positions
+
     results = refresh_all_positions()
     return {"status": "ok", "refreshed": results}
 
@@ -339,9 +354,7 @@ def refresh_positions():
 def get_diagnostic_matches(diagnostic_id: str):
     supabase = get_supabase()
     with supabase_guard("fetching ausbildung matches for diagnostic"):
-        result = supabase.table("ausbildung_matches").select("*").eq(
-            "diagnostic_id", diagnostic_id
-        ).execute()
+        result = supabase.table("ausbildung_matches").select("*").eq("diagnostic_id", diagnostic_id).execute()
     return result.data[0] if result.data else None
 
 
@@ -350,33 +363,23 @@ def get_stats():
     supabase = get_supabase()
 
     with supabase_guard("fetching pending diagnostic count for stats"):
-        pending = supabase.table("diagnostics").select(
-            "id", count="exact"
-        ).eq("status", "pending").execute()
+        pending = supabase.table("diagnostics").select("id", count="exact").eq("status", "pending").execute()
 
-    today_start = datetime.now(timezone.utc).replace(
-        hour=0, minute=0, second=0, microsecond=0
-    ).isoformat()
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
     with supabase_guard("fetching today's approved diagnostic count for stats"):
-        approved_today = supabase.table("diagnostics").select(
-            "id", count="exact"
-        ).eq("status", "approved").gte("reviewed_at", today_start).execute()
+        approved_today = (
+            supabase.table("diagnostics").select("id", count="exact").eq("status", "approved").gte("reviewed_at", today_start).execute()
+        )
 
     with supabase_guard("fetching total diagnostic count for stats"):
-        total = supabase.table("diagnostics").select(
-            "id", count="exact"
-        ).execute()
+        total = supabase.table("diagnostics").select("id", count="exact").execute()
 
     with supabase_guard("fetching total approved diagnostic count for stats"):
-        approved_count_result = supabase.table("diagnostics").select(
-            "id", count="exact"
-        ).eq("status", "approved").execute()
+        approved_count_result = supabase.table("diagnostics").select("id", count="exact").eq("status", "approved").execute()
     approved_count = approved_count_result.count or 0
 
     with supabase_guard("fetching consultation-booked count for stats"):
-        booked_count_result = supabase.table("diagnostics").select(
-            "id", count="exact"
-        ).eq("consultation_booked", True).execute()
+        booked_count_result = supabase.table("diagnostics").select("id", count="exact").eq("consultation_booked", True).execute()
     booked_count = booked_count_result.count or 0
 
     conversion_rate = round((booked_count / approved_count) * 100, 1) if approved_count > 0 else 0
@@ -403,9 +406,7 @@ def month_window(now: datetime) -> tuple[str, str]:
 
 def fetch_monthly_usage_events(supabase, month_start: str, next_month: str) -> list[dict]:
     try:
-        result = supabase.table("ai_usage_events").select(
-            "*"
-        ).gte("created_at", month_start).lt("created_at", next_month).execute()
+        result = supabase.table("ai_usage_events").select("*").gte("created_at", month_start).lt("created_at", next_month).execute()
         return result.data or []
     except Exception as primary_error:
         logger.warning(
@@ -413,11 +414,14 @@ def fetch_monthly_usage_events(supabase, month_start: str, next_month: str) -> l
             extra={"error_type": primary_error.__class__.__name__},
         )
         try:
-            audit_rows = supabase.table("audit_log").select(
-                "created_at, details"
-            ).eq("action", "ai_usage_event").gte(
-                "created_at", month_start
-            ).lt("created_at", next_month).execute()
+            audit_rows = (
+                supabase.table("audit_log")
+                .select("created_at, details")
+                .eq("action", "ai_usage_event")
+                .gte("created_at", month_start)
+                .lt("created_at", next_month)
+                .execute()
+            )
         except Exception as fallback_error:
             logger.error(
                 "audit_log telemetry fallback query failed",

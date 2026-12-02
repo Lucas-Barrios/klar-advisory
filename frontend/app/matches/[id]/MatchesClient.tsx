@@ -38,13 +38,9 @@ export default function MatchesClient({
   return (
     <div style={{ background: '#1B2229', minHeight: '100vh' }}>
       <div style={{ maxWidth: '720px', margin: '0 auto', padding: '48px 16px 80px' }}>
-
         {/* Header */}
         <div style={{ marginBottom: '32px' }}>
-          <a
-            href={`/results/${id}`}
-            style={{ fontSize: '0.875rem', color: '#8E9BA7', textDecoration: 'none' }}
-          >
+          <a href={`/results/${id}`} style={{ fontSize: '0.875rem', color: '#8E9BA7', textDecoration: 'none' }}>
             ← Back to results
           </a>
           <h1
@@ -59,9 +55,7 @@ export default function MatchesClient({
           >
             {firstName}&apos;s Matched Positions
           </h1>
-          <p style={{ color: '#A9B6C1', fontSize: '0.9375rem' }}>
-            Real Ausbildung openings matched to your profile
-          </p>
+          <p style={{ color: '#A9B6C1', fontSize: '0.9375rem' }}>Real Ausbildung openings matched to your profile</p>
         </div>
 
         {/* Disclosure banner */}
@@ -77,9 +71,9 @@ export default function MatchesClient({
             lineHeight: 1.6,
           }}
         >
-          These are real, currently open Ausbildung positions from Germany&apos;s Federal
-          Employment Agency, refreshed regularly. German language requirements shown are
-          AI-estimated based on occupation type — always confirm directly with the employer.
+          These are real, currently open Ausbildung positions from Germany&apos;s Federal Employment Agency, refreshed
+          regularly. German language requirements shown are AI-estimated based on occupation type — always confirm
+          directly with the employer.
         </div>
 
         {/* Summary */}
@@ -107,10 +101,10 @@ export default function MatchesClient({
               textAlign: 'center',
             }}
           >
-            <div style={{ marginBottom: '16px' }}><Search size={40} color="#8E9BA7" /></div>
-            <p style={{ color: '#F4F6F8', fontWeight: 600, marginBottom: '8px' }}>
-              No positions available yet
-            </p>
+            <div style={{ marginBottom: '16px' }}>
+              <Search size={40} color="#8E9BA7" />
+            </div>
+            <p style={{ color: '#F4F6F8', fontWeight: 600, marginBottom: '8px' }}>No positions available yet</p>
             <p style={{ color: '#8E9BA7', fontSize: '0.875rem' }}>
               Position matching is in progress. Check back shortly.
             </p>
@@ -120,8 +114,7 @@ export default function MatchesClient({
         {/* Position cards */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {positions.map((pos, i) => {
-            const hasConcern =
-              pos.german_level_concern === true || pos.german_level_concern === 'true'
+            const hasConcern = pos.german_level_concern === true || pos.german_level_concern === 'true'
 
             return (
               <div
@@ -218,14 +211,20 @@ export default function MatchesClient({
                 >
                   <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
                     {pos.eintrittsdatum && (
-                      <span style={{ fontSize: '0.8125rem', color: '#8E9BA7', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <span
+                        style={{
+                          fontSize: '0.8125rem',
+                          color: '#8E9BA7',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                        }}
+                      >
                         <Clock size={12} /> Start: {pos.eintrittsdatum}
                       </span>
                     )}
                     {pos.urgency_note && (
-                      <span style={{ fontSize: '0.8125rem', color: '#8E9BA7' }}>
-                        {pos.urgency_note}
-                      </span>
+                      <span style={{ fontSize: '0.8125rem', color: '#8E9BA7' }}>{pos.urgency_note}</span>
                     )}
                   </div>
 
@@ -252,7 +251,6 @@ export default function MatchesClient({
               </div>
             )
           })}
-
         </div>
 
         {/* Footer disclaimer */}
@@ -266,8 +264,8 @@ export default function MatchesClient({
               lineHeight: 1.6,
             }}
           >
-            Position data sourced from the Bundesagentur für Arbeit public API.
-            Always verify requirements directly with the employer before applying.
+            Position data sourced from the Bundesagentur für Arbeit public API. Always verify requirements directly with
+            the employer before applying.
           </p>
         )}
       </div>

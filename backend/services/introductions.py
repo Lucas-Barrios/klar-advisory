@@ -25,9 +25,7 @@ def _now() -> str:
 
 def load_introduction(supabase, introduction_id: str) -> dict:
     with supabase_guard("loading introduction"):
-        rows = (
-            supabase.table("introductions").select("*").eq("id", introduction_id).execute()
-        ).data or []
+        rows = (supabase.table("introductions").select("*").eq("id", introduction_id).execute()).data or []
     if not rows:
         raise HTTPException(status_code=404, detail="Introduction not found")
     return rows[0]
@@ -66,22 +64,14 @@ def apply_transition(
     # Compare-and-set on the current status: if another request moved this
     # introduction first, nothing is updated and no second fee is recorded.
     with supabase_guard("updating introduction status"):
-        result = (
-            supabase.table("introductions").update(update)
-            .eq("id", introduction["id"]).eq("status", current).execute()
-        )
+        result = supabase.table("introductions").update(update).eq("id", introduction["id"]).eq("status", current).execute()
     if not (result.data or []):
         raise HTTPException(status_code=409, detail="Introduction changed in the meantime; reload and retry")
 
     fee_event = None
     if employer is None and fee_amount_cents(target, None) is not None:
         with supabase_guard("loading employer fee schedule"):
-            rows = (
-                supabase.table("employers")
-                .select("id, fee_schedule")
-                .eq("id", introduction["employer_id"])
-                .execute()
-            ).data or []
+            rows = (supabase.table("employers").select("id, fee_schedule").eq("id", introduction["employer_id"]).execute()).data or []
         employer = rows[0] if rows else {}
     amount = fee_amount_cents(target, (employer or {}).get("fee_schedule"))
     if amount is not None:
@@ -96,19 +86,21 @@ def apply_transition(
             supabase.table("fee_events").insert(fee_event).execute()
 
     try:
-        supabase.table("audit_log").insert({
-            "action": f"introduction_{target}",
-            "actor": actor,
-            "employer_id": introduction.get("employer_id"),
-            "introduction_id": introduction["id"],
-            "diagnostic_id": introduction.get("diagnostic_id"),
-            "details": {
-                "from": current,
-                "to": target,
-                "note": redact_sensitive_text(note) if note else None,
-                "fee_cents": amount,
-            },
-        }).execute()
+        supabase.table("audit_log").insert(
+            {
+                "action": f"introduction_{target}",
+                "actor": actor,
+                "employer_id": introduction.get("employer_id"),
+                "introduction_id": introduction["id"],
+                "diagnostic_id": introduction.get("diagnostic_id"),
+                "details": {
+                    "from": current,
+                    "to": target,
+                    "note": redact_sensitive_text(note) if note else None,
+                    "fee_cents": amount,
+                },
+            }
+        ).execute()
     except Exception:
         logger.warning("Audit insert for introduction transition failed (non-blocking)", exc_info=True)
 

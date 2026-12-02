@@ -53,20 +53,17 @@ class TestEligibility:
         assert reason in result.failed
 
     def test_reports_all_failures_not_just_first(self):
-        result = evaluate_pool_eligibility(
-            student(employer_sharing_consent=False, german_level="none"), {"status": "rejected"}
-        )
+        result = evaluate_pool_eligibility(student(employer_sharing_consent=False, german_level="none"), {"status": "rejected"})
         assert set(result.failed) >= {
-            "no_employer_sharing_consent", "german_below_pool_minimum", "diagnostic_not_approved",
+            "no_employer_sharing_consent",
+            "german_below_pool_minimum",
+            "diagnostic_not_approved",
         }
 
     def test_flags_do_not_block(self):
-        result = evaluate_pool_eligibility(
-            student(age=40, trade_interests=[], has_school_leaving_certificate=None), APPROVED
-        )
+        result = evaluate_pool_eligibility(student(age=40, trade_interests=[], has_school_leaving_certificate=None), APPROVED)
         assert result.eligible
-        assert {"age_above_typical_range", "no_trade_interest_given",
-                "school_leaving_certificate_unconfirmed"} <= set(result.flags)
+        assert {"age_above_typical_range", "no_trade_interest_given", "school_leaving_certificate_unconfirmed"} <= set(result.flags)
 
 
 class TestMatching:
@@ -143,24 +140,28 @@ class TestPipelineRules:
         assert fee_amount_cents("started", {"started": "bad"}) == 250_000
 
     def test_fee_summary(self):
-        totals = summarize_fees([
-            {"status": "due", "amount_eur_cents": 100_000},
-            {"status": "invoiced", "amount_eur_cents": 250_000},
-            {"status": "paid", "amount_eur_cents": 100_000},
-        ])
+        totals = summarize_fees(
+            [
+                {"status": "due", "amount_eur_cents": 100_000},
+                {"status": "invoiced", "amount_eur_cents": 250_000},
+                {"status": "paid", "amount_eur_cents": 100_000},
+            ]
+        )
         assert totals["outstanding"] == 350_000 and totals["paid"] == 100_000
 
 
 def test_reached_counts_are_cumulative():
     from services.pipeline import reached_counts
 
-    counts = reached_counts([
-        {"status": "contract_signed"},
-        {"status": "shared"},
-        {"status": "declined", "shared_at": "x", "employer_decision_at": "y"},
-        {"status": "closed", "shared_at": "x", "contract_signed_at": "y"},
-        {"status": "closed"},
-    ])
+    counts = reached_counts(
+        [
+            {"status": "contract_signed"},
+            {"status": "shared"},
+            {"status": "declined", "shared_at": "x", "employer_decision_at": "y"},
+            {"status": "closed", "shared_at": "x", "contract_signed_at": "y"},
+            {"status": "closed"},
+        ]
+    )
     assert counts["proposed"] == 5
     assert counts["shared"] == 4
     assert counts["contract_signed"] == 2

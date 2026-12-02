@@ -32,6 +32,7 @@ Dry-run results are useful for infrastructure smoke-testing but not for quality
 regression because FakeAnthropicClient returns deterministic expected values.
 Only --live results reflect actual model behavior.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -52,11 +53,7 @@ REGRESSION_RELATIVE_TOLERANCE = 0.05
 
 def _load_run_metrics(supabase, run_id: str) -> dict | None:
     result = (
-        supabase.table("evaluation_runs")
-        .select("id, summary_metrics, completed_at, status, run_type")
-        .eq("id", run_id)
-        .single()
-        .execute()
+        supabase.table("evaluation_runs").select("id, summary_metrics, completed_at, status, run_type").eq("id", run_id).single().execute()
     )
     rows = result.data or {}
     if isinstance(rows, list):
@@ -87,13 +84,9 @@ def _check_absolute_thresholds(metrics: dict) -> list[str]:
         if value is None:
             continue
         if op == ">=" and value < threshold:
-            failures.append(
-                f"  {metric}: {value:.4f} < minimum {threshold:.4f}"
-            )
+            failures.append(f"  {metric}: {value:.4f} < minimum {threshold:.4f}")
         elif op == "<=" and value > threshold:
-            failures.append(
-                f"  {metric}: {value:.1f} > maximum {threshold:.1f}ms"
-            )
+            failures.append(f"  {metric}: {value:.1f} > maximum {threshold:.1f}ms")
     return failures
 
 
@@ -124,9 +117,7 @@ def _check_regression_vs_baseline(
     if new_lat and base_lat and base_lat > 0:
         pct_increase = (new_lat - base_lat) / base_lat
         if pct_increase > 0.20:
-            regressions.append(
-                f"  average_latency_ms: {new_lat:.0f}ms (was {base_lat:.0f}ms, +{pct_increase*100:.0f}% > 20% tolerance)"
-            )
+            regressions.append(f"  average_latency_ms: {new_lat:.0f}ms (was {base_lat:.0f}ms, +{pct_increase * 100:.0f}% > 20% tolerance)")
     return regressions
 
 
@@ -159,10 +150,7 @@ def main() -> None:
     parser.add_argument(
         "--skip-live-run",
         action="store_true",
-        help=(
-            "Compare two existing runs without triggering a new live run. "
-            "Requires --baseline-run-id and --new-run-id."
-        ),
+        help=("Compare two existing runs without triggering a new live run. Requires --baseline-run-id and --new-run-id."),
     )
     parser.add_argument(
         "--new-run-id",
@@ -179,21 +167,17 @@ def main() -> None:
     sys.path.insert(0, os.path.dirname(here))
 
     from dotenv import load_dotenv
+
     load_dotenv()
 
     from database import get_supabase
+
     supabase = get_supabase()
 
     # Resolve dataset ID
     dataset_id = args.dataset_id
     if not dataset_id:
-        result = (
-            supabase.table("evaluation_datasets")
-            .select("id")
-            .eq("name", "uc01_diagnostic_seed_v1")
-            .eq("version", "1")
-            .execute()
-        )
+        result = supabase.table("evaluation_datasets").select("id").eq("name", "uc01_diagnostic_seed_v1").eq("version", "1").execute()
         rows = result.data or []
         if rows:
             dataset_id = rows[0]["id"]
@@ -220,6 +204,7 @@ def main() -> None:
             sys.exit(0)
 
         from scripts.run_evaluation import run_evaluation
+
         result = run_evaluation(
             supabase,
             dataset_id,

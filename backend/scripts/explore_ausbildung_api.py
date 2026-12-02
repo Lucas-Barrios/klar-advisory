@@ -64,20 +64,22 @@ def fetch_ausbildung_positions(keyword: str, page: int = 0) -> list[dict]:
     for item in raw_items:
         loc = item.get("arbeitsort", {})
         refnr = item.get("refnr", "")
-        positions.append({
-            "refnr": refnr,
-            "direct_url": DIRECT_URL_TEMPLATE.format(refnr=refnr) if refnr else None,
-            "beruf": item.get("beruf"),
-            "titel": item.get("titel"),
-            "arbeitgeber": item.get("arbeitgeber"),
-            "city": loc.get("ort"),
-            "plz": loc.get("plz"),
-            "region": loc.get("region"),
-            "lat": loc.get("koordinaten", {}).get("lat"),
-            "lon": loc.get("koordinaten", {}).get("lon"),
-            "eintrittsdatum": item.get("eintrittsdatum"),
-            "veroeffentlicht": item.get("aktuelleVeroeffentlichungsdatum"),
-        })
+        positions.append(
+            {
+                "refnr": refnr,
+                "direct_url": DIRECT_URL_TEMPLATE.format(refnr=refnr) if refnr else None,
+                "beruf": item.get("beruf"),
+                "titel": item.get("titel"),
+                "arbeitgeber": item.get("arbeitgeber"),
+                "city": loc.get("ort"),
+                "plz": loc.get("plz"),
+                "region": loc.get("region"),
+                "lat": loc.get("koordinaten", {}).get("lat"),
+                "lon": loc.get("koordinaten", {}).get("lon"),
+                "eintrittsdatum": item.get("eintrittsdatum"),
+                "veroeffentlicht": item.get("aktuelleVeroeffentlichungsdatum"),
+            }
+        )
     return positions
 
 

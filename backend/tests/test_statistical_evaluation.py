@@ -88,10 +88,7 @@ class FakeQuery:
 
         selected = [dict(row) for row in rows]
         if self.table_name == "evaluation_results":
-            examples = {
-                row["id"]: row
-                for row in self.client.tables.get("evaluation_examples", [])
-            }
+            examples = {row["id"]: row for row in self.client.tables.get("evaluation_examples", [])}
             for row in selected:
                 row["evaluation_examples"] = examples.get(row.get("example_id"), {})
 
@@ -213,10 +210,7 @@ class StatisticalEvaluationTests(unittest.TestCase):
 
     def test_statistically_significant_but_practically_negligible_case(self):
         baseline = [0.800 + (i % 5) * 0.0005 for i in range(60)]
-        challenger = [
-            value + 0.005 + ((i % 3) - 1) * 0.00005
-            for i, value in enumerate(baseline)
-        ]
+        challenger = [value + 0.005 + ((i % 3) - 1) * 0.00005 for i, value in enumerate(baseline)]
 
         result = compare_metric_values(
             baseline,

@@ -9,14 +9,26 @@ export default function RouteStops({ copy }: { copy: LandingCopy['route'] }) {
   const last = copy.stops.length - 1
 
   return (
-    <section id="route" aria-labelledby="route-title" className="mx-auto max-w-[1296px] scroll-mt-20 px-4 py-16 md:px-12 md:py-24">
-      <h2 id="route-title" className="k-display m-0 mb-3 max-w-[14ch] text-[44px] md:text-[68px]" style={{ lineHeight: 0.95 }}>
+    <section
+      id="route"
+      aria-labelledby="route-title"
+      className="mx-auto max-w-[1296px] scroll-mt-20 px-4 py-16 md:px-12 md:py-24"
+    >
+      <h2
+        id="route-title"
+        className="k-display m-0 mb-3 max-w-[14ch] text-[44px] md:text-[68px]"
+        style={{ lineHeight: 0.95 }}
+      >
         {copy.title}
       </h2>
       <p className="m-0 mb-10 max-w-[38em] text-[19px]">{copy.intro}</p>
 
       <div className="relative">
-        <div aria-hidden="true" className="absolute hidden lg:block" style={{ left: 22, right: 22, top: 21, height: 3, background: 'var(--k-hairline)' }} />
+        <div
+          aria-hidden="true"
+          className="absolute hidden lg:block"
+          style={{ left: 22, right: 22, top: 21, height: 3, background: 'var(--k-hairline)' }}
+        />
         <div
           aria-hidden="true"
           className="k-route-fill absolute hidden lg:block"
@@ -42,7 +54,9 @@ export default function RouteStops({ copy }: { copy: LandingCopy['route'] }) {
                 {i + 1}
               </button>
               <span className="flex flex-col lg:items-center">
-                <span className="font-bold leading-tight lg:text-center" style={{ fontSize: 16 }}>{s.name}</span>
+                <span className="font-bold leading-tight lg:text-center" style={{ fontSize: 16 }}>
+                  {s.name}
+                </span>
                 {s.fee && (
                   <span className="k-muted mt-1 flex items-center gap-1.5" style={{ fontSize: 14 }}>
                     <svg width="10" height="10" aria-hidden="true">
@@ -69,11 +83,15 @@ export default function RouteStops({ copy }: { copy: LandingCopy['route'] }) {
           <p className="m-0 mt-3">{stop.text}</p>
         </div>
         <div>
-          <p className="k-muted m-0" style={{ fontSize: 16 }}>{copy.whoActs}</p>
+          <p className="k-muted m-0" style={{ fontSize: 16 }}>
+            {copy.whoActs}
+          </p>
           <p className="m-0 mt-1 font-bold">{stop.who}</p>
         </div>
         <div>
-          <p className="k-muted m-0" style={{ fontSize: 16 }}>{copy.whoPays}</p>
+          <p className="k-muted m-0" style={{ fontSize: 16 }}>
+            {copy.whoPays}
+          </p>
           <p className="m-0 mt-1 font-bold">{stop.pays}</p>
         </div>
       </div>
