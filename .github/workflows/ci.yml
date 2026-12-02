@@ -42,6 +42,10 @@ jobs:
         working-directory: backend
         run: ruff check .
 
+      - name: Formatting
+        working-directory: backend
+        run: ruff format --check .
+
       - name: Run test suite with coverage
         working-directory: backend
         # Floor is set below the measured baseline (September 2026: 68% on this
@@ -68,7 +72,7 @@ jobs:
         run: ./scripts/scan_secrets.sh
 
   frontend:
-    name: Frontend type-check and build
+    name: Frontend lint, build and smoke tests
     runs-on: ubuntu-latest
 
     steps:
@@ -85,6 +89,14 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Formatting
+        working-directory: frontend
+        run: npm run format:check
+
       # `next build` runs the TypeScript compiler itself and also generates the
       # typed-routes definitions in .next/types that app code depends on, so the
       # build must come before the standalone type-check.
@@ -97,3 +109,15 @@ jobs:
       - name: Type-check
         working-directory: frontend
         run: npx tsc --noEmit
+
+      # Smoke tests: every candidate page in all five languages, on a phone and a
+      # desktop viewport, against the production build above. No backend needed.
+      - name: Install browser for smoke tests
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Smoke tests
+        working-directory: frontend
+        run: npm run test:e2e
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
