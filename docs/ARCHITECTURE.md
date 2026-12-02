@@ -135,6 +135,9 @@ with defaults.
   English-only text; the rest of the candidate site is in five languages.
 - `app/diagnostic/page.tsx` (the check) is still one ~700-line stateful
   component; the step renderers are the next thing to split out.
-- Migrations are applied manually; there is no Supabase CLI project config yet.
+- Migrations are applied with the Supabase CLI against the linked project
+  (`supabase/config.toml`, `make db-push-dry` then `supabase db push`). The 17
+  migrations predating the CLI were applied by hand and backfilled into the
+  remote history with `supabase migration repair`.
 - LangSmith clients are created when the agents are imported, so local test runs
   print connection warnings when there is no network. They do not affect results.
