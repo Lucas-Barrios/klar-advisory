@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, BackgroundTasks, Header, Request, 
 from models.schemas import (
     DiagnosticResponse,
     DocumentFactoryRequest,
+    GermanLevel,
     INTAKE_V2_FIELDS,
     PoolConsentUpdate,
     StudentProfileInput,
@@ -28,13 +29,13 @@ from services.diagnostic_versions import (
 from services.progress_auth import (
     generate_progress_token,
     hash_progress_token,
-    verify_progress_token,
 )
 from services.db_safety import supabase_guard
+from services.candidate_access import candidate_token_valid, issue_access_token
+from services.candidate_email import access_link_email, approval_email, results_link, send_email
 from services.journey import MANUAL_TASKS, build_journey
 from services.trades import active_trades, find_trade
 from services.rate_limiter import limiter
-from services.redaction import mask_email_for_log
 from services.request_id import get_request_id, set_request_id
 import httpx
 import logging
@@ -321,7 +322,10 @@ def get_diagnostic_result(diagnostic_id: str):
         except Exception:
             logger.warning("introductions unavailable for diagnostic %s", diagnostic_id)
     trade = find_trade(student.get("target_occupation"), active_trades(supabase))
-    return public_diagnostic_result(record, introductions=introductions, trade=trade)
+    payload = public_diagnostic_result(record, introductions=introductions, trade=trade)
+    if record.get("status") in ("pending", "approved"):
+        payload["profile_update"] = latest_profile_update(supabase, record.get("student_id"))
+    return payload
 
 
 _RESULT_STUDENT_COLUMNS_V1 = (
@@ -403,21 +407,7 @@ def update_progress(
         if not diagnostic.data:
             raise HTTPException(status_code=404, detail="Diagnostic not found")
 
-        token = extract_bearer_token(authorization)
-        if token is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Missing progress authorization",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        if not verify_progress_token(
-            token,
-            (diagnostic.data or {}).get("progress_token_hash"),
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Invalid progress authorization",
-            )
+        _require_progress_token(diagnostic.data, authorization, supabase)
 
         changes: dict = {}
         if update.completed_steps is not None:
@@ -440,7 +430,8 @@ def update_progress(
         raise HTTPException(status_code=500, detail="Could not update progress. Please try again.")
 
 
-def _require_progress_token(diagnostic: dict | None, authorization: str | None) -> None:
+def _require_progress_token(diagnostic: dict | None, authorization: str | None, supabase=None) -> None:
+    """Device progress token or an unexpired emailed access token (services/candidate_access)."""
     token = extract_bearer_token(authorization)
     if token is None:
         raise HTTPException(
@@ -448,7 +439,7 @@ def _require_progress_token(diagnostic: dict | None, authorization: str | None) 
             detail="Missing progress authorization",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    if not verify_progress_token(token, (diagnostic or {}).get("progress_token_hash")):
+    if not candidate_token_valid(supabase, diagnostic, token):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid progress authorization",
@@ -475,7 +466,7 @@ def update_pool_consent(
     if not rows:
         raise HTTPException(status_code=404, detail="Diagnostic not found")
     diagnostic = rows[0]
-    _require_progress_token(diagnostic, authorization)
+    _require_progress_token(diagnostic, authorization, supabase)
 
     now = datetime.now(_tz.utc).isoformat()
     with supabase_guard("updating employer sharing consent"):
@@ -744,112 +735,15 @@ async def notify_student_approved(
         )
         return
 
-    resend_key = os.getenv("RESEND_API_KEY")
-    if not resend_key:
-        logger.warning("RESEND_API_KEY not set — skipping approval email")
-        return
-
-    from_addr = os.getenv("RESEND_FROM_EMAIL", "hello@mail.kairosconsulting.co")
-    frontend_url = os.getenv("FRONTEND_URL", "https://klar-advisory.vercel.app")
-    results_url = f"{frontend_url}/results/{diagnostic_id}"
-    first_name = name.split()[0] if name else "there"
-
-    html = f"""<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"></head>
-<body style="margin:0;padding:0;background:#0F1117;font-family:system-ui,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0">
-    <tr><td align="center" style="padding:40px 20px;">
-      <table width="560" cellpadding="0" cellspacing="0"
-             style="background:#111827;border-radius:16px;overflow:hidden;
-                    border:1px solid rgba(255,255,255,0.08);">
-
-        <!-- Header bar -->
-        <tr><td style="background:#2563EB;padding:20px 32px;">
-          <span style="font-size:20px;font-weight:800;color:#fff;
-                       letter-spacing:-0.03em;">Klar</span>
-        </td></tr>
-
-        <!-- Body -->
-        <tr><td style="padding:32px;">
-          <p style="margin:0 0 8px;font-size:22px;font-weight:700;
-                    color:#F9FAFB;letter-spacing:-0.02em;">
-            Your results are ready, {first_name} &#x1F389;
-          </p>
-          <p style="margin:0 0 24px;font-size:15px;color:#9CA3AF;
-                    line-height:1.6;">
-            A Klar consultant has reviewed your Germany Readiness
-            Diagnostic. Your personalised score, roadmap, and next
-            steps are ready to view.
-          </p>
-
-          <!-- CTA button -->
-          <a href="{results_url}"
-             style="display:inline-block;background:#2563EB;
-                    color:#fff;font-weight:700;font-size:15px;
-                    padding:14px 28px;border-radius:9999px;
-                    text-decoration:none;letter-spacing:-0.01em;">
-            View My Results &#x2192;
-          </a>
-
-          <!-- Divider -->
-          <hr style="margin:28px 0;border:none;
-                     border-top:1px solid rgba(255,255,255,0.08);">
-
-          <p style="margin:0;font-size:12px;color:#6B7280;
-                    line-height:1.6;">
-            This is a human-reviewed result &#x2014; not a raw AI output.
-            A Klar consultant has read your diagnostic and confirmed
-            it before it was approved.
-          </p>
-        </td></tr>
-
-        <!-- Footer -->
-        <tr><td style="padding:16px 32px;
-                       border-top:1px solid rgba(255,255,255,0.06);">
-          <p style="margin:0;font-size:11px;color:#4B5563;">
-            Klar &#xB7; Germany Readiness Platform &#xB7;
-            <a href="{frontend_url}" style="color:#4B5563;">
-              klar-advisory.vercel.app
-            </a>
-          </p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>"""
-
+    # A personal link that also unlocks changes on whatever device opens it.
+    token = None
     try:
-        async with httpx.AsyncClient(timeout=10) as http:
-            resp = await http.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {resend_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from": f"Klar <{from_addr}>",
-                    "reply_to": os.getenv("RESEND_REPLY_TO", "hello@klaradvisory.de"),
-                    "to": [email],
-                    "subject": "Your Klar results are ready ✓",
-                    "html": html,
-                },
-            )
-        if resp.status_code >= 400:
-            logger.warning(
-                "Approval email send failed: status=%s body=%s",
-                resp.status_code,
-                resp.text[:200],
-            )
-        else:
-            logger.info(
-                "Approval email sent to %s for diagnostic %s",
-                mask_email_for_log(email),
-                diagnostic_id,
-            )
-    except Exception as exc:
-        logger.warning("Approval email failed: %s", exc)
+        token = issue_access_token(get_supabase(), diagnostic_id, "approval_email")
+    except Exception:
+        logger.warning("Could not issue access token for diagnostic %s; sending plain link", diagnostic_id)
+    first_name = name.split()[0] if name else ""
+    subject, html_body = approval_email(first_name, results_link(diagnostic_id, token))
+    await send_email(email, subject, html_body, kind="approval")
 
 
 async def notify_n8n(
@@ -887,3 +781,124 @@ async def notify_n8n(
             logger.info("n8n webhook succeeded for diagnostic %s (status %s)", diagnostic_id, response.status_code)
     except Exception as exc:
         logger.error("n8n webhook failed for diagnostic %s: %s", diagnostic_id, exc, exc_info=True)
+
+
+# ---------------------------------------------------------------------------
+# Access link by email: manage the results page on any device.
+# The response never says whether the email matched (no enumeration of who
+# applied), and the work happens in the background so timing does not tell.
+# ---------------------------------------------------------------------------
+class AccessLinkRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+@router.post("/{diagnostic_id}/access-link", status_code=202)
+@limiter.limit("5/hour")
+def request_access_link(
+    request: Request,
+    diagnostic_id: str,
+    body: AccessLinkRequest,
+    background_tasks: BackgroundTasks,
+):
+    background_tasks.add_task(send_access_link_if_match, diagnostic_id, body.email, get_request_id())
+    return {"status": "accepted"}
+
+
+async def send_access_link_if_match(diagnostic_id: str, email: str, request_id: str | None = None) -> None:
+    if request_id:
+        set_request_id(request_id)
+    try:
+        supabase = get_supabase()
+        record = supabase.table("diagnostics").select("id, students(email)").eq(
+            "id", diagnostic_id
+        ).single().execute().data or {}
+    except Exception:
+        return
+    stored = ((record.get("students") or {}).get("email") or "").strip().casefold()
+    if not stored or stored != email.strip().casefold():
+        logger.info("Access link requested for diagnostic %s: no match", diagnostic_id)
+        return
+    try:
+        token = issue_access_token(supabase, diagnostic_id, "email_link")
+    except Exception:
+        logger.warning("Could not issue access token for diagnostic %s", diagnostic_id)
+        return
+    subject, html_body = access_link_email(results_link(diagnostic_id, token))
+    await send_email(stored, subject, html_body, kind="access_link")
+
+
+# ---------------------------------------------------------------------------
+# Profile update requests: the candidate reports a new German level; a
+# consultant confirms it before the profile (and pool eligibility) changes.
+# ---------------------------------------------------------------------------
+class GermanLevelUpdateRequest(BaseModel):
+    german_level: GermanLevel
+    certified: bool | None = None
+
+
+def _public_update(row: dict | None) -> dict | None:
+    if not row:
+        return None
+    return {
+        "field": row.get("field"),
+        "requested_value": row.get("requested_value"),
+        "certified": row.get("certified"),
+        "status": row.get("status"),
+        "created_at": row.get("created_at"),
+    }
+
+
+def latest_profile_update(supabase, student_id: str | None) -> dict | None:
+    """Newest pending or rejected request; approved ones are already in the profile."""
+    if not student_id:
+        return None
+    try:
+        rows = supabase.table("profile_update_requests").select(
+            "field, requested_value, certified, status, created_at"
+        ).eq("student_id", student_id).execute().data or []
+    except Exception:
+        return None
+    rows = [r for r in rows if r.get("status") in ("pending", "rejected")]
+    rows.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    return _public_update(rows[0]) if rows else None
+
+
+@router.post("/{diagnostic_id}/profile-updates/german-level", status_code=201)
+@limiter.limit("10/hour")
+def request_german_level_update(
+    request: Request,
+    diagnostic_id: str,
+    body: GermanLevelUpdateRequest,
+    authorization: str | None = Header(default=None),
+):
+    supabase = get_supabase()
+    with supabase_guard("loading diagnostic for profile update"):
+        diagnostic = supabase.table("diagnostics").select(
+            "id, student_id, progress_token_hash"
+        ).eq("id", diagnostic_id).single().execute().data
+    if not diagnostic:
+        raise HTTPException(status_code=404, detail="Diagnostic not found")
+    _require_progress_token(diagnostic, authorization, supabase)
+    student_id = diagnostic.get("student_id")
+
+    with supabase_guard("saving profile update request"):
+        # One open request per field: a newer one replaces the older one.
+        supabase.table("profile_update_requests").update({"status": "superseded"}).eq(
+            "student_id", student_id
+        ).eq("field", "german_level").eq("status", "pending").execute()
+        row = supabase.table("profile_update_requests").insert({
+            "diagnostic_id": diagnostic_id,
+            "student_id": student_id,
+            "field": "german_level",
+            "requested_value": body.german_level,
+            "certified": body.certified,
+            "status": "pending",
+        }).execute().data[0]
+        supabase.table("audit_log").insert({
+            "action": "profile_update_requested",
+            "actor": "candidate",
+            "diagnostic_id": diagnostic_id,
+            "details": {"field": "german_level", "requested_value": body.german_level,
+                        "certified": body.certified, "request_id": row.get("id")},
+        }).execute()
+    return _public_update(row)

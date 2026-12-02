@@ -25,3 +25,11 @@ export type Journey = {
   stops: { key: StopKey; state: StopState }[]
   preparation: PrepTask[]
 }
+
+export type ProfileUpdate = {
+  field: 'german_level'
+  requested_value: string
+  certified: boolean | null
+  status: 'pending' | 'rejected'
+  created_at?: string
+}

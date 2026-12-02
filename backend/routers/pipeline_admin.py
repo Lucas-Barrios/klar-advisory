@@ -6,7 +6,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 
 from database import get_supabase
 from models.schemas import (
@@ -364,3 +367,50 @@ def get_pipeline_summary():
         "employers_by_status": employers_by_status,
         "fees_eur_cents": summarize_fees(fees),
     }
+
+
+# --------------------------------------------------------------------------- profile updates
+class ProfileUpdateDecision(BaseModel):
+    decision: Literal["approve", "reject"]
+    note: str | None = Field(default=None, max_length=500)
+
+
+@router.get("/profile-updates")
+def list_profile_updates(status: str = "pending"):
+    """Candidate-reported changes waiting for a consultant (German level for now)."""
+    supabase = get_supabase()
+    with supabase_guard("loading profile update requests"):
+        rows = supabase.table("profile_update_requests").select("*").eq("status", status).execute().data or []
+        ids = list({r["student_id"] for r in rows})
+        students = (
+            supabase.table("students").select("id, name, country, german_level, german_certified")
+            .in_("id", ids).execute().data or []
+        ) if ids else []
+    by_id = {s["id"]: s for s in students}
+    rows.sort(key=lambda r: str(r.get("created_at") or ""))
+    return [{**r, "student": by_id.get(r["student_id"])} for r in rows]
+
+
+@router.post("/profile-updates/{request_id}/decision")
+def decide_profile_update(request_id: str, body: ProfileUpdateDecision):
+    """Approve: the student's profile changes, so checklist and pool rules follow.
+    Reject: the profile stays as it is."""
+    row = _one("profile_update_requests", request_id, "profile update request")
+    if row.get("status") != "pending":
+        raise HTTPException(status_code=409, detail=f"Request is already {row.get('status')}")
+    supabase = get_supabase()
+    with supabase_guard("deciding profile update request"):
+        if body.decision == "approve":
+            changes: dict = {"german_level": row["requested_value"]}
+            if row.get("certified") is not None:
+                changes["german_certified"] = row["certified"]
+            supabase.table("students").update(changes).eq("id", row["student_id"]).execute()
+        status = "approved" if body.decision == "approve" else "rejected"
+        supabase.table("profile_update_requests").update({
+            "status": status, "reviewed_at": _now(), "reviewer_note": body.note,
+        }).eq("id", request_id).execute()
+    _audit("profile_update_" + status, {
+        "request_id": request_id, "student_id": row["student_id"], "field": row["field"],
+        "requested_value": row["requested_value"], "certified": row.get("certified"),
+    })
+    return {"id": request_id, "status": status}

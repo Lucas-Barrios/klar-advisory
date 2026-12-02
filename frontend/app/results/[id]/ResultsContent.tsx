@@ -6,11 +6,13 @@
 // only renders codes into copy. Older backends without `journey` get a minimal
 // fallback so the page never breaks.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLanguage } from '@/lib/LanguageContext'
 import { landingCopy } from '@/lib/landingCopy'
 import PoolConsentCard from '@/components/PoolConsentCard'
-import type { Journey, JourneyDetail, StopKey } from '@/lib/journey'
+import type { Journey, JourneyDetail, ProfileUpdate, StopKey } from '@/lib/journey'
+import { readProgressToken } from '@/lib/progressToken'
+import AccessLinkRequest from './AccessLinkRequest'
 import { STOP_KEYS } from '@/lib/journey'
 import CopyLinkButton from './CopyLinkButton'
 import DocumentFactoryClient from './DocumentFactoryClient'
@@ -55,6 +57,7 @@ export type Diagnostic = {
   completed_steps: number[] | null
   employer_sharing_consent?: boolean
   journey?: Journey | null
+  profile_update?: ProfileUpdate | null
   student?: { name?: string | null } | null
   students: {
     name?: string | null
@@ -115,6 +118,18 @@ export default function ResultsContent({
   const j = t.journey
   const initialConsent = diagnostic?.employer_sharing_consent ?? false
   const [consent, setConsent] = useState(initialConsent)
+  // null until checked on the client; reading also consumes an emailed #access= link
+  const [hasToken, setHasToken] = useState<boolean | null>(null)
+  useEffect(() => {
+    setHasToken(Boolean(readProgressToken(id)))
+    // An emailed link pasted into a tab that already shows this page only changes
+    // the #fragment (no reload): take the token and reload so every part sees it.
+    const onHash = () => {
+      if (window.location.hash.includes('access=') && readProgressToken(id)) window.location.reload()
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [id])
 
   if (notFound || !diagnostic) {
     return (
@@ -170,6 +185,8 @@ export default function ResultsContent({
       </div>
 
       <div className="mx-auto grid max-w-[880px] gap-16 px-4 pb-20 md:px-6">
+        {!demo && hasToken === false && <AccessLinkRequest diagnosticId={id} />}
+
         {ausbildung && (
           <section id="introductions" aria-label={j.introTitle} className="scroll-mt-24">
             <PoolConsentCard diagnosticId={id} initialConsent={initialConsent} onChange={setConsent} demo={demo} />
@@ -177,7 +194,8 @@ export default function ResultsContent({
         )}
 
         {journey.preparation.length > 0 && (
-          <PrepChecklist diagnosticId={id} tasks={journey.preparation} demo={demo} />
+          <PrepChecklist diagnosticId={id} tasks={journey.preparation} demo={demo}
+            profileUpdate={diagnostic.profile_update ?? null} />
         )}
 
         {approved && diagnostic.roadmap && diagnostic.roadmap.length > 0 && (

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useLanguage } from '@/lib/LanguageContext'
 import { readProgressToken } from '@/lib/progressToken'
-import type { PrepTask } from '@/lib/journey'
+import type { PrepTask, ProfileUpdate } from '@/lib/journey'
+import { GERMAN_LEVELS } from '@/lib/intake'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 
@@ -14,10 +15,11 @@ const TAG = { done: 'k-tag-met', in_progress: 'k-tag-progress', todo: 'k-tag-unc
  * read-only ("from your answers"); manual items can be ticked with the progress
  * token. In demo mode ticks stay on the page.
  */
-export default function PrepChecklist({ diagnosticId, tasks, demo = false }: {
+export default function PrepChecklist({ diagnosticId, tasks, demo = false, profileUpdate = null }: {
   diagnosticId: string
   tasks: PrepTask[]
   demo?: boolean
+  profileUpdate?: ProfileUpdate | null
 }) {
   const { t } = useLanguage()
   const j = t.journey
@@ -30,7 +32,99 @@ export default function PrepChecklist({ diagnosticId, tasks, demo = false }: {
     setToken(readProgressToken(diagnosticId))
   }, [diagnosticId])
 
+  const [update, setUpdate] = useState<ProfileUpdate | null>(profileUpdate)
+  const [formFor, setFormFor] = useState<'german_level' | 'german_certificate' | null>(null)
+  const currentLevel = items.find((i) => i.key === 'german_level')?.current ?? 'none'
+  const [newLevel, setNewLevel] = useState(currentLevel)
+  const [certified, setCertified] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [updateError, setUpdateError] = useState(false)
+
   const canTick = demo || Boolean(token)
+
+  function openForm(row: 'german_level' | 'german_certificate') {
+    setNewLevel(currentLevel)
+    setCertified(row === 'german_certificate')
+    setUpdateError(false)
+    setFormFor(row)
+  }
+
+  async function sendUpdate() {
+    setUpdateError(false)
+    const next: ProfileUpdate = { field: 'german_level', requested_value: newLevel, certified, status: 'pending' }
+    if (demo) { setUpdate(next); setFormFor(null); return }
+    setSending(true)
+    try {
+      const res = await fetch(
+        `${API_URL}/api/diagnostic/${encodeURIComponent(diagnosticId)}/profile-updates/german-level`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ german_level: newLevel, certified }),
+        },
+      )
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setUpdate(next)
+      setFormFor(null)
+    } catch {
+      setUpdateError(true)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  function germanExtras(task: PrepTask) {
+    if (task.key !== 'german_level' && task.key !== 'german_certificate') return null
+    const pending = update?.status === 'pending'
+    if (task.key === 'german_level' && pending) {
+      const cert = update?.certified ? j.germanUpdateCertSuffix : ''
+      return (
+        <p className="m-0 mt-2 rounded px-3 py-2 text-[16px]" role="status" style={{ background: '#FFF1C2' }}>
+          {j.germanUpdatePending.replace('{level}', level(update!.requested_value)).replace('{cert}', cert)}
+        </p>
+      )
+    }
+    if (pending || !canTick) return null
+    const showButton = task.key === 'german_level' || (task.key === 'german_certificate' && task.status !== 'done')
+    return (
+      <>
+        {task.key === 'german_level' && update?.status === 'rejected' && (
+          <p className="m-0 mt-2 text-[16px]" style={{ color: '#8A3410' }}>{j.germanUpdateRejected}</p>
+        )}
+        {showButton && formFor !== task.key && (
+          <button type="button" className="k-link mt-2 border-0 bg-transparent p-0 text-[16px] font-bold"
+            style={{ cursor: 'pointer' }} onClick={() => openForm(task.key as 'german_level' | 'german_certificate')}>
+            {task.key === 'german_level' ? j.germanUpdate : j.germanGotCertificate}
+          </button>
+        )}
+        {formFor === task.key && (
+          <div className="mt-3 grid max-w-[420px] gap-3 rounded-lg p-4"
+            style={{ background: 'var(--k-ground-raised)', border: '1px solid var(--k-hairline)' }}>
+            <div className="k-field">
+              <label htmlFor={`german-level-${task.key}`}>{j.germanUpdateLevel}</label>
+              <select id={`german-level-${task.key}`} value={newLevel} onChange={(e) => setNewLevel(e.target.value)}>
+                {GERMAN_LEVELS.map((l) => <option key={l} value={l}>{level(l)}</option>)}
+              </select>
+            </div>
+            <label className="flex items-start gap-3 text-[16px]">
+              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" style={{ accentColor: 'var(--k-ink)' }}
+                checked={certified} onChange={(e) => setCertified(e.target.checked)} />
+              <span>{j.germanUpdateCertified}</span>
+            </label>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="k-btn k-btn-primary" onClick={sendUpdate} disabled={sending} aria-busy={sending}>
+                {j.germanUpdateSend}
+              </button>
+              <button type="button" className="k-btn k-btn-secondary" onClick={() => setFormFor(null)}>
+                {j.germanUpdateCancel}
+              </button>
+            </div>
+            {updateError && <p className="m-0" role="alert" style={{ color: '#B4471A' }}>{j.germanUpdateError}</p>}
+          </div>
+        )}
+      </>
+    )
+  }
   const doneCount = items.filter((i) => i.status === 'done').length
 
   async function toggle(key: PrepTask['key']) {
@@ -104,6 +198,7 @@ export default function PrepChecklist({ diagnosticId, tasks, demo = false }: {
                   {!task.manual && <span className="k-muted text-[14px]">{j.fromAnswers}</span>}
                 </div>
                 <p id={`${id}-body`} className="k-muted m-0 mt-1 max-w-[44em] text-[16px]">{body}</p>
+                {germanExtras(task)}
               </div>
             </li>
           )

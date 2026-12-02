@@ -27,6 +27,10 @@ type PoolEntry = { student: Student; diagnostic?: { overall_score?: number }; el
 type Suggestion = { student: Student; diagnostic?: { overall_score?: number }; match: { score: number; reasons: string[] } }
 type Introduction = { id: string; position_id: string; employer_id: string; student_id: string; status: string; match_score?: number; updated_at?: string; closed_reason?: string }
 type FeeEvent = { id: string; introduction_id: string; employer_id: string; milestone: string; amount_eur_cents: number; status: string; created_at: string }
+type ProfileUpdate = {
+  id: string; created_at: string; field: string; requested_value: string; certified: boolean | null
+  student?: { id: string; name?: string; country?: string; german_level?: string; german_certified?: boolean | null }
+}
 type Summary = {
   candidates_consented: number
   candidates_eligible: number
@@ -58,6 +62,7 @@ export default function PipelineConsole() {
   const [pool, setPool] = useState<PoolEntry[]>([])
   const [intros, setIntros] = useState<Introduction[]>([])
   const [fees, setFees] = useState<FeeEvent[]>([])
+  const [updates, setUpdates] = useState<ProfileUpdate[]>([])
   const [selectedEmployer, setSelectedEmployer] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<{ positionId: string; items: Suggestion[] } | null>(null)
   const [inviteLink, setInviteLink] = useState<string | null>(null)
@@ -82,6 +87,8 @@ export default function PipelineConsole() {
   const load = useCallback(async () => {
     if (!token) return
     await run(async () => {
+      // Profile updates load separately so a missing table never blocks the console.
+      apiFetch<ProfileUpdate[]>('/api/admin/profile-updates', token).then(setUpdates).catch(() => setUpdates([]))
       const [s, e, p, pl, i, f] = await Promise.all([
         apiFetch<Summary>('/api/admin/pipeline/summary', token),
         apiFetch<Employer[]>('/api/admin/employers', token),
@@ -355,6 +362,29 @@ export default function PipelineConsole() {
               </div>
             </div>
           ))}
+        </div>
+      </Card>
+
+      {/* Candidate-reported updates: a consultant confirms before the profile changes */}
+      <Card style={{ marginTop: 20 }}>
+        <H2>Profile updates to confirm</H2>
+        <Muted>Candidates report a new German level here. Approving updates their profile, so the checklist and pool rules follow. Check the certificate first if one is claimed.</Muted>
+        <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
+          {updates.map((u) => (
+            <div key={u.id} style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.6fr 1.4fr auto', gap: 10, alignItems: 'center', borderTop: `1px solid ${colors.border}`, paddingTop: 8 }}>
+              <span style={{ color: colors.text, fontSize: '0.875rem' }}>{u.student?.name ?? '—'}</span>
+              <span style={{ color: colors.muted, fontSize: '0.8125rem' }}>{u.student?.country}</span>
+              <span style={{ color: colors.text, fontSize: '0.8125rem' }}>
+                German {u.student?.german_level ?? '?'}{u.student?.german_certified ? ' (certified)' : ''} → <strong>{u.requested_value}</strong>
+                {u.certified ? ' with certificate' : ' self-reported'}
+              </span>
+              <span style={{ display: 'flex', gap: 6 }}>
+                <Button onClick={() => post(`/api/admin/profile-updates/${u.id}/decision`, { decision: 'approve' })}>Approve</Button>
+                <Button variant="ghost" onClick={() => post(`/api/admin/profile-updates/${u.id}/decision`, { decision: 'reject' })}>Reject</Button>
+              </span>
+            </div>
+          ))}
+          {updates.length === 0 && <Muted>Nothing to confirm.</Muted>}
         </div>
       </Card>
 
