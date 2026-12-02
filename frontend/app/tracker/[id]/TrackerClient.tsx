@@ -1,5 +1,6 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useProgressToken } from '@/lib/progressToken'
+import { useState } from 'react'
 
 interface RoadmapStep {
   month: number
@@ -25,12 +26,8 @@ export default function TrackerClient({
 }: TrackerClientProps) {
   const [completed, setCompleted] = useState<number[]>(initialCompleted)
   const [saving, setSaving] = useState(false)
-  const [progressToken, setProgressToken] = useState<string | null>(null)
+  const progressToken = useProgressToken(diagnosticId)
   const [authError, setAuthError] = useState(false)
-
-  useEffect(() => {
-    setProgressToken(sessionStorage.getItem(`klar_progress_token_${diagnosticId}`))
-  }, [diagnosticId])
 
   const progressPct = roadmap.length > 0
     ? Math.round((completed.length / roadmap.length) * 100)

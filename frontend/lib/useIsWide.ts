@@ -1,14 +1,20 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
+/** True when the viewport is at least `breakpoint` px wide. Renders as wide on the server. */
 export function useIsWide(breakpoint = 900): boolean {
-  const [wide, setWide] = useState(true)
-  useEffect(() => {
-    const mq = window.matchMedia(`(min-width: ${breakpoint}px)`)
-    setWide(mq.matches)
-    const onChange = (e: MediaQueryListEvent) => setWide(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [breakpoint])
-  return wide
+  const query = `(min-width: ${breakpoint}px)`
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const mq = window.matchMedia(query)
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    },
+    [query],
+  )
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => true,
+  )
 }

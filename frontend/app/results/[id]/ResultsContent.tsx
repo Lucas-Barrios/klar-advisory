@@ -106,32 +106,28 @@ export default function ResultsContent({
 }) {
   const { t, lang } = useLanguage()
   const r = t.results
-  const [translation, setTranslation] = useState<TranslatedReport | null>(null)
-  const [translating, setTranslating] = useState(false)
+  // Translations fetched so far, per language; null means "not available, show English".
+  const [translations, setTranslations] = useState<Partial<Record<string, TranslatedReport | null>>>({})
   const approved = diagnostic?.status === 'approved'
+  const wantsTranslation = approved && lang !== 'en'
+  const translation = wantsTranslation ? (translations[lang] ?? null) : null
+  const translating = wantsTranslation && !(lang in translations)
 
   // The report was reviewed in English; other languages are machine translations
   // made after approval. English stays on screen until the translation arrives.
   useEffect(() => {
-    if (!approved || lang === 'en') {
-      setTranslation(null)
-      return
-    }
+    if (!wantsTranslation || lang in translations) return
     let cancelled = false
-    setTranslating(true)
     fetch(`${API_URL}/api/diagnostic/${encodeURIComponent(id)}/translation?lang=${lang}`)
       .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null)
       .then((data: TranslatedReport | null) => {
-        if (!cancelled) setTranslation(data && data.translated ? data : null)
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setTranslating(false)
+        if (!cancelled) setTranslations((prev) => ({ ...prev, [lang]: data && data.translated ? data : null }))
       })
     return () => {
       cancelled = true
     }
-  }, [approved, lang, id])
+  }, [wantsTranslation, lang, id, translations])
 
   if (notFound || !diagnostic) {
     return (
@@ -225,7 +221,7 @@ export default function ResultsContent({
           </div>
 
           <div className="flex justify-center">
-            <CopyLinkButton id={id} />
+            <CopyLinkButton />
           </div>
 
           {diagnostic.students?.pathway === 'ausbildung' && (

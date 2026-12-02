@@ -1,4 +1,5 @@
 'use client'
+import { useStoredValue, writeStored } from '@/lib/browserStore'
 
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -17,6 +18,22 @@ import {
 } from '@/components/ui'
 
 const TOKEN_KEY = 'klar_employer_token'
+
+type PortalData = { employer: Employer; positions: Position[]; cards: CandidateCard[] }
+
+/** Everything the portal shows, or the error to display. Never throws. */
+async function fetchPortal(token: string): Promise<PortalData | Error> {
+  try {
+    const [employer, positions, cards] = await Promise.all([
+      apiFetch<Employer>('/api/employer/me', token),
+      apiFetch<Position[]>('/api/employer/positions', token),
+      apiFetch<CandidateCard[]>('/api/employer/candidates', token),
+    ])
+    return { employer, positions, cards }
+  } catch (e) {
+    return e instanceof Error ? e : new Error('Could not load your portal')
+  }
+}
 
 type Employer = { id: string; legal_name: string; city?: string; sector: string; fee_schedule?: Record<string, number> }
 type Position = {
@@ -84,7 +101,7 @@ const TRADES = ['hospitality', 'skilled_trades', 'logistics', 'care', 'other']
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 
 export default function EmployerPortal() {
-  const [token, setToken] = useState<string | null>(null)
+  const [token, setToken] = useStoredValue('session', TOKEN_KEY)
   const [tokenInput, setTokenInput] = useState('')
   const [employer, setEmployer] = useState<Employer | null>(null)
   const [positions, setPositions] = useState<Position[]>([])
@@ -98,33 +115,36 @@ export default function EmployerPortal() {
     const url = new URL(window.location.href)
     const fromUrl = url.searchParams.get('token')
     if (fromUrl) {
-      sessionStorage.setItem(TOKEN_KEY, fromUrl)
+      writeStored('session', TOKEN_KEY, fromUrl)
       url.searchParams.delete('token')
       window.history.replaceState({}, '', url.toString())
     }
-    setToken(fromUrl ?? sessionStorage.getItem(TOKEN_KEY))
   }, [])
 
-  const load = useCallback(async (t: string) => {
-    setError(null)
-    try {
-      const [me, pos, cand] = await Promise.all([
-        apiFetch<Employer>('/api/employer/me', t),
-        apiFetch<Position[]>('/api/employer/positions', t),
-        apiFetch<CandidateCard[]>('/api/employer/candidates', t),
-      ])
-      setEmployer(me)
-      setPositions(pos)
-      setCards(cand)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load your portal')
+  const apply = useCallback((result: PortalData | Error) => {
+    if (result instanceof Error) {
+      setError(result.message)
       setEmployer(null)
+      return
     }
+    setError(null)
+    setEmployer(result.employer)
+    setPositions(result.positions)
+    setCards(result.cards)
   }, [])
+
+  const load = useCallback((t: string) => fetchPortal(t).then(apply), [apply])
 
   useEffect(() => {
-    if (token) load(token)
-  }, [token, load])
+    if (!token) return
+    let cancelled = false
+    fetchPortal(token).then((result) => {
+      if (!cancelled) apply(result)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [token, apply])
 
   const decide = async (introductionId: string, decision: string) => {
     if (!token) return
@@ -161,7 +181,6 @@ export default function EmployerPortal() {
   }
 
   const logout = () => {
-    sessionStorage.removeItem(TOKEN_KEY)
     setToken(null)
     setEmployer(null)
   }
@@ -180,7 +199,6 @@ export default function EmployerPortal() {
               e.preventDefault()
               const t = tokenInput.trim()
               if (!t) return
-              sessionStorage.setItem(TOKEN_KEY, t)
               setToken(t)
             }}
             style={{ display: 'grid', gap: 12 }}

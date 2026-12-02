@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useLanguage } from '@/lib/LanguageContext'
 import { Link as LinkIcon } from 'lucide-react'
 
-export default function CopyLinkButton({ id }: { id: string }) {
+export default function CopyLinkButton() {
   const [copied, setCopied] = useState(false)
   const { t } = useLanguage()
 

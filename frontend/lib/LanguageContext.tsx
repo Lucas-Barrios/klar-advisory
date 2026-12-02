@@ -1,6 +1,7 @@
 'use client'
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, ReactNode } from 'react'
 import { translations, Lang, LANGS } from './translations'
+import { readStored, subscribeToStorage, writeStored } from './browserStore'
 
 type ContextType = {
   lang: Lang
@@ -10,22 +11,22 @@ type ContextType = {
 
 const LanguageContext = createContext<ContextType | undefined>(undefined)
 const STORAGE_KEY = 'klar.lang'
-const SUPPORTED = LANGS.map((l) => l.code)
+const SUPPORTED = LANGS.map((l) => l.code) as string[]
 
 function isLang(value: string | null | undefined): value is Lang {
-  return !!value && (SUPPORTED as string[]).includes(value)
+  return !!value && SUPPORTED.includes(value)
 }
 
-/** ?lang= in the URL (links in our emails), then the visitor's last choice, then the browser. */
-function initialLang(): Lang | null {
+function fromUrl(): Lang | null {
   try {
-    const fromUrl = new URLSearchParams(window.location.search).get('lang')
-    if (isLang(fromUrl)) return fromUrl
-  } catch {}
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
-    if (isLang(stored)) return stored
-  } catch {}
+    const value = new URLSearchParams(window.location.search).get('lang')
+    return isLang(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+function fromBrowser(): Lang | null {
   for (const pref of navigator.languages ?? [navigator.language]) {
     const code = (pref || '').slice(0, 2).toLowerCase()
     if (isLang(code)) return code
@@ -33,23 +34,36 @@ function initialLang(): Lang | null {
   return null
 }
 
+/** ?lang= in the URL (links in our emails), then the visitor's last choice, then the browser. */
+function currentLang(): Lang {
+  const stored = readStored('local', STORAGE_KEY)
+  return fromUrl() ?? (isLang(stored) ? stored : null) ?? fromBrowser() ?? 'en'
+}
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  // English is the server-rendered default; the visitor's language is applied on mount.
-  const [lang, setLangState] = useState<Lang>('en')
-  useEffect(() => {
-    const found = initialLang()
-    if (found && found !== 'en') setLangState(found)
-  }, [])
+  // English on the server; the visitor's language is read during hydration.
+  const lang = useSyncExternalStore(subscribeToStorage, currentLang, () => 'en' as Lang)
+
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
-  const setLang = useCallback((l: Lang) => {
-    setLangState(l)
-    try { window.localStorage.setItem(STORAGE_KEY, l) } catch {}
+
+  const setLang = useCallback((next: Lang) => {
+    // An explicit choice beats the ?lang= of the link the visitor arrived with.
+    try {
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('lang')) {
+        url.searchParams.delete('lang')
+        window.history.replaceState(window.history.state, '', url.toString())
+      }
+    } catch {
+      // ignore: URL APIs unavailable
+    }
+    writeStored('local', STORAGE_KEY, next)
   }, [])
-  const t = translations[lang]
+
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>
+    <LanguageContext.Provider value={{ lang, setLang, t: translations[lang] }}>
       {children}
     </LanguageContext.Provider>
   )

@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useLanguage } from '@/lib/LanguageContext'
 import { landingCopy } from '@/lib/landingCopy'
 import KlarLogo from '@/components/KlarLogo'
@@ -14,7 +14,9 @@ export default function Nav() {
   const pathname = usePathname()
   const { lang } = useLanguage()
   const c = landingCopy[lang].nav
-  const [open, setOpen] = useState(false)
+  // The menu belongs to the page it was opened on, so navigating closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null)
+  const open = openOn === pathname
   const light = LIGHT_ROUTES.has(pathname)
   const onHome = pathname === '/'
   // Company portal and admin are tools, not marketing: logo and language only.
@@ -22,7 +24,6 @@ export default function Nav() {
   // No 'start your check' button while you're already doing it.
   const showCta = !toolRoute && !pathname.startsWith('/diagnostic')
 
-  useEffect(() => setOpen(false), [pathname])
 
   const links = [
     { href: onHome ? '#route' : '/#route', label: c.howItWorks },
@@ -72,7 +73,7 @@ export default function Nav() {
                 style={{ minHeight: 44, padding: '0 14px' }}
                 aria-expanded={open}
                 aria-controls="mobile-menu"
-                onClick={() => setOpen((o) => !o)}
+                onClick={() => setOpenOn(open ? null : pathname)}
               >
                 {open ? c.close : c.menu}
               </button>
@@ -94,14 +95,14 @@ export default function Nav() {
             <Link
               key={l.label}
               href={l.href}
-              onClick={() => setOpen(false)}
+              onClick={() => setOpenOn(null)}
               className="flex min-h-[48px] items-center font-bold no-underline"
             >
               {l.label}
             </Link>
           ))}
           {showCta && (
-            <Link href="/diagnostic" onClick={() => setOpen(false)} className="k-btn k-btn-primary mt-2">
+            <Link href="/diagnostic" onClick={() => setOpenOn(null)} className="k-btn k-btn-primary mt-2">
               {c.cta}
             </Link>
           )}

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useAdminToken } from '@/lib/adminSession'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   apiFetch,
@@ -16,9 +17,6 @@ import {
   Page,
   StatusPill,
 } from '@/components/ui'
-
-// Same key the main admin dashboard uses after login.
-const ADMIN_TOKEN_STORAGE_KEY = 'klar_admin_api_token'
 
 type Employer = { id: string; legal_name: string; city?: string; sector: string; status: string; contact_name?: string }
 type Position = { id: string; employer_id: string; beruf: string; trade_cluster: string; city?: string; start_date?: string; min_german_level: string; seats: number; status: string }
@@ -47,11 +45,33 @@ const ADMIN_NEXT: Record<string, string[]> = {
   visa_granted: ['started'],
   started: ['probation_passed'],
 }
+type PipelineData = {
+  summary: Summary; employers: Employer[]; positions: Position[]
+  pool: PoolEntry[]; intros: Introduction[]; fees: FeeEvent[]
+}
+
+/** Everything the console shows, or the error to display. Never throws. */
+async function fetchPipeline(token: string): Promise<PipelineData | Error> {
+  try {
+    const [summary, employers, positions, pool, intros, fees] = await Promise.all([
+      apiFetch<Summary>('/api/admin/pipeline/summary', token),
+      apiFetch<Employer[]>('/api/admin/employers', token),
+      apiFetch<Position[]>('/api/admin/positions', token),
+      apiFetch<PoolEntry[]>('/api/admin/pool?include_ineligible=true', token),
+      apiFetch<Introduction[]>('/api/admin/introductions', token),
+      apiFetch<{ events: FeeEvent[] }>('/api/admin/fees', token),
+    ])
+    return { summary, employers, positions, pool, intros, fees: fees.events }
+  } catch (e) {
+    return e instanceof Error ? e : new Error('Request failed')
+  }
+}
+
 const TERMINAL = ['declined', 'probation_passed', 'closed']
 const FUNNEL = ['proposed', 'shared', 'interested', 'interviewing', 'contract_signed', 'visa_granted', 'started', 'probation_passed']
 
 export default function PipelineConsole() {
-  const [token, setToken] = useState<string | null>(null)
+  const [token] = useAdminToken()
   const [summary, setSummary] = useState<Summary | null>(null)
   const [employers, setEmployers] = useState<Employer[]>([])
   const [positions, setPositions] = useState<Position[]>([])
@@ -65,10 +85,6 @@ export default function PipelineConsole() {
   const [newEmployer, setNewEmployer] = useState({ legal_name: '', city: '', sector: 'hospitality', status: 'prospect', contact_name: '', contact_email: '' })
   const [newPos, setNewPos] = useState({ beruf: '', trade_cluster: 'hospitality', city: '', start_date: '', min_german_level: 'B1', seats: 1 })
 
-  useEffect(() => {
-    setToken(sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY))
-  }, [])
-
   const run = useCallback(async <T,>(fn: () => Promise<T>) => {
     setError(null)
     try {
@@ -79,23 +95,31 @@ export default function PipelineConsole() {
     }
   }, [])
 
-  const load = useCallback(async () => {
-    if (!token) return
-    await run(async () => {
-      const [s, e, p, pl, i, f] = await Promise.all([
-        apiFetch<Summary>('/api/admin/pipeline/summary', token),
-        apiFetch<Employer[]>('/api/admin/employers', token),
-        apiFetch<Position[]>('/api/admin/positions', token),
-        apiFetch<PoolEntry[]>('/api/admin/pool?include_ineligible=true', token),
-        apiFetch<Introduction[]>('/api/admin/introductions', token),
-        apiFetch<{ events: FeeEvent[] }>('/api/admin/fees', token),
-      ])
-      setSummary(s); setEmployers(e); setPositions(p); setPool(pl); setIntros(i); setFees(f.events)
-      setSelectedEmployer((cur) => cur ?? e[0]?.id ?? null)
-    })
-  }, [token, run])
+  const apply = useCallback((result: PipelineData | Error) => {
+    if (result instanceof Error) {
+      setError(result.message)
+      return
+    }
+    setError(null)
+    setSummary(result.summary); setEmployers(result.employers); setPositions(result.positions)
+    setPool(result.pool); setIntros(result.intros); setFees(result.fees)
+    setSelectedEmployer((cur) => cur ?? result.employers[0]?.id ?? null)
+  }, [])
 
-  useEffect(() => { load() }, [load])
+  const load = useCallback(async () => {
+    if (token) apply(await fetchPipeline(token))
+  }, [token, apply])
+
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    fetchPipeline(token).then((result) => {
+      if (!cancelled) apply(result)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [token, apply])
 
   const studentsById = useMemo(() => Object.fromEntries(pool.map((p) => [p.student.id, p.student])), [pool])
   const employerName = (id: string) => employers.find((e) => e.id === id)?.legal_name ?? '—'

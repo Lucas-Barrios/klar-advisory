@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { tradeLabel, makeItInGermanyUrl } from '@/lib/tradeLabels'
 import type { Lang } from '@/lib/translations'
 
@@ -235,7 +236,7 @@ export default function DiagnosticPage() {
       <Shell stage={0} labels={[c.stageCheck, c.stageDetails, c.stageSend]}>
         <Heading>{c.verdict_too_young}</Heading>
         <p className="m-0 mb-8 max-w-[36em] text-[19px]">{c.verdict_too_youngBody}</p>
-        <a className="k-btn k-btn-secondary" href="/">{c.homeLink}</a>
+        <Link className="k-btn k-btn-secondary" href="/">{c.homeLink}</Link>
       </Shell>
     )
   }

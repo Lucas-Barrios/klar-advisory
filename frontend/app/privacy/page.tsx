@@ -99,7 +99,7 @@ function LegalContent() {
   return (
     <div style={{ color: '#C9D2DA', lineHeight: 1.75, fontSize: '0.9375rem' }}>
       <p style={{ marginBottom: '24px' }}>
-        This Privacy Policy explains what personal data Klar collects, why, and how it's protected,
+        This Privacy Policy explains what personal data Klar collects, why, and how it’s protected,
         in plain language. For the legal terms governing your use of Klar generally, see our{' '}
         <Link href="/terms" style={{ color: '#8DB8FF', textDecoration: 'underline' }}>
           Terms of Service
@@ -125,19 +125,19 @@ function LegalContent() {
           If you generate documents, we additionally process whatever details you choose to add — for
           example, an employer name, address, or phone number you enter to complete your CV.
         </p>
-        <p>We never ask for more than what's needed to assess your readiness or generate your documents.</p>
+        <p>We never ask for more than what’s needed to assess your readiness or generate your documents.</p>
       </Section>
 
       <Section number="2" title="Why We Collect It, and Our Legal Basis">
         <p style={{ marginBottom: '16px' }}>
-          We process your data to deliver the service you've asked for — generating your Diagnostic,
+          We process your data to deliver the service you’ve asked for — generating your Diagnostic,
           matching you to real positions, and drafting your application documents. Under GDPR, this
           is processed on the basis of{' '}
           <strong style={{ color: '#F4F6F8' }}>performance of a contract</strong> (Article 6(1)(b)):
-          you've asked us to provide this assessment, and we need this information to do it.
+          you’ve asked us to provide this assessment, and we need this information to do it.
         </p>
         <p style={{ marginBottom: '16px' }}>
-          Where you've explicitly checked a consent box on the intake form, we also rely on your{' '}
+          Where you’ve explicitly checked a consent box on the intake form, we also rely on your{' '}
           <strong style={{ color: '#F4F6F8' }}>explicit consent</strong> (Article 6(1)(a)) for that
           specific processing.
         </p>
@@ -150,7 +150,7 @@ function LegalContent() {
         </p>
         <p style={{ marginBottom: '16px' }}>
           We keep an internal audit record of key actions (such as a diagnostic being approved) as a{' '}
-          <strong style={{ color: '#F4F6F8' }}>legal obligation</strong> under the EU AI Act's
+          <strong style={{ color: '#F4F6F8' }}>legal obligation</strong> under the EU AI Act’s
           transparency and record-keeping requirements (Article 6(1)(c)).
         </p>
       </Section>
@@ -205,7 +205,7 @@ function LegalContent() {
             <strong style={{ color: '#F4F6F8' }}>Correct</strong> inaccurate data
           </li>
           <li>
-            <strong style={{ color: '#F4F6F8' }}>Delete</strong> your data ("right to erasure")
+            <strong style={{ color: '#F4F6F8' }}>Delete</strong> your data (&quot;right to erasure&quot;)
           </li>
           <li>
             <strong style={{ color: '#F4F6F8' }}>Receive a copy</strong> of your data in a portable
@@ -237,7 +237,7 @@ function LegalContent() {
       <Section number="8" title="Changes to This Policy">
         <p>
           We may update this Privacy Policy from time to time. Material changes will update the
-          "Last updated" date above.
+          &quot;Last updated&quot; date above.
         </p>
       </Section>
 

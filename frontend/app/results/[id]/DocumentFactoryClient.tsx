@@ -420,7 +420,7 @@ export default function DocumentFactoryClient({
       if (!value || !value.trim()) continue
       const known = KNOWN_PLACEHOLDERS[inner]
       if (known) {
-        (builtFacts as any)[known.factsKey] = value.trim()
+        builtFacts[known.factsKey] = value.trim()
       } else {
         placeholderValues[inner] = value.trim()
       }

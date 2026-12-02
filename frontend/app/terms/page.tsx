@@ -99,8 +99,8 @@ function LegalContent() {
   return (
     <div style={{ color: '#C9D2DA', lineHeight: 1.75, fontSize: '0.9375rem' }}>
       <p style={{ marginBottom: '24px' }}>
-        These Terms of Service ("Terms") govern your use of Klar, an AI-powered Germany readiness
-        diagnostic and application platform operated by Lucas Barrios ("Klar," "we," "us"). By
+        These Terms of Service (&quot;Terms&quot;) govern your use of Klar, an AI-powered Germany readiness
+        diagnostic and application platform operated by Lucas Barrios (&quot;Klar,&quot; &quot;we,&quot; &quot;us&quot;). By
         using Klar, you agree to these Terms.
       </p>
 
@@ -111,11 +111,11 @@ function LegalContent() {
         <ul style={{ paddingLeft: '20px', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <li>
             A free AI-generated, human-reviewed assessment of your readiness for university,
-            Ausbildung, or work-visa pathways to Germany ("the Diagnostic").
+            Ausbildung, or work-visa pathways to Germany (&quot;the Diagnostic&quot;).
           </li>
           <li>
-            An optional, one-time paid "Germany Application Kit" (currently €39) that unlocks
-            matched Ausbildung and job positions sourced from Germany's Federal Employment Agency,
+            An optional, one-time paid &quot;Germany Application Kit&quot; (currently €39) that unlocks
+            matched Ausbildung and job positions sourced from Germany’s Federal Employment Agency,
             and AI-generated bilingual CV and cover letter drafts.
           </li>
         </ul>
@@ -244,7 +244,7 @@ function LegalContent() {
 
       <Section number="8" title="Limitation of Liability">
         <p style={{ marginBottom: '16px' }}>
-          Klar is provided "as is," without warranties of any kind, express or implied. To the
+          Klar is provided &quot;as is,&quot; without warranties of any kind, express or implied. To the
           fullest extent permitted by law, Klar and its operator are not liable for any decision you
           make, or outcome you experience (including but not limited to visa denial, non-admission,
           or employment outcomes), based on use of the Diagnostic, matched positions, or generated
@@ -259,7 +259,7 @@ function LegalContent() {
       <Section number="9" title="Changes to These Terms">
         <p>
           We may update these Terms from time to time. If we make material changes, we will update
-          the "Last updated" date above. Continued use of Klar after changes means you accept the
+          the &quot;Last updated&quot; date above. Continued use of Klar after changes means you accept the
           updated Terms.
         </p>
       </Section>

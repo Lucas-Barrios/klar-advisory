@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Building2 } from 'lucide-react'
 import { useLanguage } from '@/lib/LanguageContext'
-import { readProgressToken } from '@/lib/progressToken'
+import { useProgressToken } from '@/lib/progressToken'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hello@klaradvisory.de'
@@ -22,13 +22,9 @@ export default function PoolConsentCard({
   const { t } = useLanguage()
   const p = t.pool
   const [consent, setConsent] = useState(initialConsent)
-  const [token, setToken] = useState<string | null>(null)
+  const token = useProgressToken(diagnosticId)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    setToken(readProgressToken(diagnosticId))
-  }, [diagnosticId])
 
   const update = async (next: boolean) => {
     if (!token) return
