@@ -122,7 +122,7 @@ only the service role (the API) reads or writes. Main tables:
 | --- | --- | --- |
 | Website | Vercel project `klar-advisory`, domain `www.klaradvisory.de` | Every push to `main` deploys; PRs get preview URLs |
 | API | Render web service, `klar-backend-ko6m.onrender.com` | Every push to `main` deploys. Free tier: first request after idle is slow |
-| Database | Supabase project `lqcegsaljklthkdfansf` | Migrations are applied by hand (see CONTRIBUTING) |
+| Database | Supabase project `lqcegsaljklthkdfansf` | Migrations are applied with the Supabase CLI against the linked project (see CONTRIBUTING) |
 | Email | Resend, domain `klaradvisory.de` | SPF, DKIM and DMARC are set in DNS |
 
 Environment variables: [`backend/.env.example`](../backend/.env.example) and
@@ -135,6 +135,13 @@ with defaults.
   English-only text; the rest of the candidate site is in five languages.
 - `app/diagnostic/page.tsx` (the check) is still one ~700-line stateful
   component; the step renderers are the next thing to split out.
-- Migrations are applied manually; there is no Supabase CLI project config yet.
+- Migrations are applied with the Supabase CLI against the linked project
+  (`supabase/config.toml`, `make db-push-dry` then `supabase db push`). The 17
+  migrations predating the CLI were applied to production by hand; their
+  versions have since been backfilled into the remote migration history, so
+  `make db-status` shows all 17 in step on both sides and `supabase db diff
+  --linked` reports no drift. The CLI is now the way migrations are applied —
+  new schema changes go in as a migration file and are pushed, not run by hand
+  in the SQL editor.
 - LangSmith clients are created when the agents are imported, so local test runs
   print connection warnings when there is no network. They do not affect results.
