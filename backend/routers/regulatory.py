@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Literal
 
 import httpx
+from services.email_templates import regulatory_update_email
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
@@ -89,7 +90,8 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
     diagnostics = diag_result.data or []
 
     resend_key = os.getenv("RESEND_API_KEY")
-    from_addr = os.getenv("RESEND_FROM_EMAIL", "hello@mail.kairosconsulting.co")
+    from_addr = os.getenv("RESEND_FROM_EMAIL", "hello@klaradvisory.de")
+    message = regulatory_update_email(summary=summary)
     req_id = get_request_id()
     alerts_sent = 0
 
@@ -120,8 +122,9 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
                     "from": f"Klar <{from_addr}>",
                     "reply_to": os.getenv("RESEND_REPLY_TO", "hello@klaradvisory.de"),
                     "to": [email],
-                    "subject": "Important update for your Germany pathway",
-                    "html": f"<p>{summary}</p>",
+                    "subject": message.subject,
+                    "html": message.html,
+                    "text": message.text,
                 },
                 timeout=10.0,
             )

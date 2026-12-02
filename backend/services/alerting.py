@@ -48,7 +48,7 @@ def _record_alert_sent(supabase, alert_type: str, extra: dict) -> None:
 def _send_alert_email(subject: str, body_html: str) -> None:
     resend_key = os.getenv("RESEND_API_KEY")
     to_email = os.getenv("ALERT_EMAIL_TO")
-    from_addr = os.getenv("RESEND_FROM_EMAIL", "noreply@klar-advisory.com")
+    from_addr = os.getenv("RESEND_FROM_EMAIL", "hello@klaradvisory.de")
 
     if not resend_key or not to_email:
         logger.warning(
