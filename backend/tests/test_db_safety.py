@@ -211,12 +211,12 @@ class SupabaseErrorBoundaryEndToEndTests(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_get_stats_returns_503_when_supabase_fails(self):
-        from routers import admin as admin_router
+        from routers import admin_stats
 
         app, client = _admin_client()
         fake_db = _SelectiveFakeSupabase(raise_on={"diagnostics"})
 
-        with patch.object(admin_router, "get_supabase", return_value=fake_db):
+        with patch.object(admin_stats, "get_supabase", return_value=fake_db):
             resp = client.get("/api/admin/stats")
 
         self.assertEqual(resp.status_code, 503)

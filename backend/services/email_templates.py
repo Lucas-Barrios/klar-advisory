@@ -11,7 +11,7 @@ so callers can pass raw strings.
 
 from __future__ import annotations
 
-import os
+from settings import get_settings
 from dataclasses import dataclass
 from html import escape
 from typing import Any
@@ -128,11 +128,11 @@ LANGUAGES = tuple(COPY)
 
 
 def _asset_base() -> str:
-    return os.getenv("EMAIL_ASSET_BASE_URL", "https://www.klaradvisory.de").rstrip("/")
+    return get_settings().email_asset_base_url
 
 
 def _site_url() -> str:
-    return os.getenv("FRONTEND_URL", "https://www.klaradvisory.de").rstrip("/")
+    return get_settings().frontend_url
 
 
 @dataclass(frozen=True)

@@ -1,5 +1,5 @@
 import json
-import os
+from settings import get_settings
 import time
 from typing import TYPE_CHECKING
 
@@ -110,7 +110,7 @@ Target translation language: {lang_label}
 Return the four-field JSON structure specified (cv_de, anschreiben_de, cv_target, anschreiben_target)."""
 
     doc_start = time.perf_counter()
-    timeout = float(os.getenv("DOCUMENT_TIMEOUT_SECONDS", "60"))
+    timeout = get_settings().document_timeout_seconds
     response = client.messages.create(
         model=AI_MODEL,
         max_tokens=5000,
@@ -292,7 +292,7 @@ def regenerate_documents(
     )
 
     start = time.perf_counter()
-    timeout = float(os.getenv("DOCUMENT_TIMEOUT_SECONDS", "60"))
+    timeout = get_settings().document_timeout_seconds
     response = client.messages.create(
         model=AI_MODEL,
         max_tokens=5000,

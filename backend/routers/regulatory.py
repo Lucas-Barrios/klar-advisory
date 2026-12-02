@@ -1,9 +1,8 @@
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Literal
 
-import httpx
+from services.mailer import send_email
 from services.email_templates import regulatory_update_email
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -89,8 +88,6 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
         )
     diagnostics = diag_result.data or []
 
-    resend_key = os.getenv("RESEND_API_KEY")
-    from_addr = os.getenv("RESEND_FROM_EMAIL", "hello@klaradvisory.de")
     message = regulatory_update_email(summary=summary)
     req_id = get_request_id()
     alerts_sent = 0
@@ -107,41 +104,14 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
             )
             continue
 
-        if not resend_key:
-            logger.warning("RESEND_API_KEY not set — skipping regulatory alert")
-            continue
-
-        try:
-            resp = httpx.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {resend_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from": f"Klar <{from_addr}>",
-                    "reply_to": os.getenv("RESEND_REPLY_TO", "hello@klaradvisory.de"),
-                    "to": [email],
-                    "subject": message.subject,
-                    "html": message.html,
-                    "text": message.text,
-                },
-                timeout=10.0,
-            )
-            if resp.status_code >= 400:
-                logger.warning(
-                    "Regulatory alert email failed: status=%s body=%s diagnostic=%s",
-                    resp.status_code,
-                    resp.text[:200],
-                    diagnostic_id,
-                )
-                continue
-        except Exception as exc:
-            logger.warning(
-                "Regulatory alert email error for diagnostic %s: %s",
-                diagnostic_id,
-                exc,
-            )
+        sent = send_email(
+            to=email,
+            subject=message.subject,
+            html=message.html,
+            text=message.text,
+            purpose=f"regulatory alert for diagnostic {diagnostic_id}",
+        )
+        if not sent:
             continue
 
         try:

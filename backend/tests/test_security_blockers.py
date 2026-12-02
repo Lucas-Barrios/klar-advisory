@@ -1,4 +1,5 @@
 import os
+from services.public_report import public_diagnostic_result
 import unittest
 import unittest.mock
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient
 from main import app
 from models.schemas import ReviewAction
 from routers import admin as admin_router
+from routers import admin_stats as admin_stats_router
 from routers import diagnostic as diagnostic_router
 from services.progress_auth import generate_progress_token, hash_progress_token
 
@@ -140,7 +142,7 @@ class SecurityBlockerTests(unittest.TestCase):
 
     def test_admin_route_accepts_valid_authorization(self):
         fake_supabase = FakeSupabase()
-        with patch.object(admin_router, "get_supabase", return_value=fake_supabase):
+        with patch.object(admin_stats_router, "get_supabase", return_value=fake_supabase):
             response = self.client.get(
                 "/api/admin/stats",
                 headers={"Authorization": "Bearer admin-token"},
@@ -219,14 +221,14 @@ class SecurityBlockerTests(unittest.TestCase):
         self.assertEqual(fake_supabase.updates["diagnostics"][0]["completed_steps"], [1, 2])
 
     def test_public_result_uses_name_and_full_name_compatibility(self):
-        with_name = diagnostic_router.public_diagnostic_result(
+        with_name = public_diagnostic_result(
             {
                 "id": "diagnostic-1",
                 "status": "approved",
                 "students": {"name": "Canonical Name"},
             }
         )
-        with_full_name = diagnostic_router.public_diagnostic_result(
+        with_full_name = public_diagnostic_result(
             {
                 "id": "diagnostic-2",
                 "status": "approved",
@@ -375,7 +377,7 @@ class AdminAuthAuditLoggingTests(unittest.TestCase):
         fake_supa = FakeSupabase()
         with (
             patch.object(admin_auth_module, "get_supabase", return_value=fake_supa),
-            patch.object(admin_router, "get_supabase", return_value=fake_supa),
+            patch.object(admin_stats_router, "get_supabase", return_value=fake_supa),
         ):
             response = self.client.get(
                 "/api/admin/stats",

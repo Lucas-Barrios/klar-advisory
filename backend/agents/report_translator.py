@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
+from settings import get_settings
 import time
 from typing import Any
 
@@ -100,7 +100,7 @@ def translate_report(
                 "content": f"Target language: {TRANSLATABLE_LANGUAGES[lang]}\n\n" + json.dumps(source, ensure_ascii=False),
             }
         ],
-        timeout=float(os.getenv("TRANSLATION_TIMEOUT_SECONDS", "60")),
+        timeout=get_settings().translation_timeout_seconds,
     )
     tokens_in, tokens_out = extract_usage_tokens(response)
     usage = build_usage_event(

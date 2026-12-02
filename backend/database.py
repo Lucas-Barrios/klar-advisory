@@ -1,4 +1,4 @@
-import os
+from settings import get_settings
 from supabase import create_client, Client
 from dotenv import load_dotenv
 
@@ -10,8 +10,8 @@ _client: Client | None = None
 def get_supabase() -> Client:
     global _client
     if _client is None:
-        url = os.getenv("SUPABASE_URL")
-        key = os.getenv("SUPABASE_SERVICE_KEY")
+        url = get_settings().supabase_url
+        key = get_settings().supabase_service_key
         if not url:
             raise RuntimeError("Missing required environment variable: SUPABASE_URL")
         if not key:

@@ -99,7 +99,7 @@ class ErrorRateAlertTests(unittest.TestCase):
         mock_client = _ok_http_mock()
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 check_and_alert_error_rate(db)
 
         mock_client.post.assert_called_once()
@@ -116,7 +116,7 @@ class ErrorRateAlertTests(unittest.TestCase):
         mock_client = _ok_http_mock()
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 check_and_alert_error_rate(db)
 
         mock_client.post.assert_not_called()
@@ -131,7 +131,7 @@ class ErrorRateAlertTests(unittest.TestCase):
         mock_client = _ok_http_mock()
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 check_and_alert_error_rate(db)
 
         mock_client.post.assert_not_called()
@@ -149,7 +149,7 @@ class ErrorRateAlertTests(unittest.TestCase):
         mock_client = _ok_http_mock()
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 check_and_alert_error_rate(db)
 
         mock_client.post.assert_called_once()
@@ -164,7 +164,7 @@ class ErrorRateAlertTests(unittest.TestCase):
         mock_client.post.side_effect = RuntimeError("network error")
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 # Must not raise
                 check_and_alert_error_rate(db)
 
@@ -177,7 +177,7 @@ class ErrorRateAlertTests(unittest.TestCase):
         mock_client = _ok_http_mock()
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 check_and_alert_error_rate(db)
 
         self.assertEqual(len(db.inserted), 1)
@@ -202,7 +202,7 @@ class CostAlertTests(unittest.TestCase):
         mock_client = _ok_http_mock()
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 check_and_alert_cost(db)
 
         mock_client.post.assert_called_once()
@@ -219,7 +219,7 @@ class CostAlertTests(unittest.TestCase):
         mock_client = _ok_http_mock()
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 check_and_alert_cost(db)
 
         mock_client.post.assert_not_called()
@@ -234,7 +234,7 @@ class CostAlertTests(unittest.TestCase):
         mock_client = _ok_http_mock()
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 check_and_alert_cost(db)
 
         mock_client.post.assert_not_called()
@@ -248,7 +248,7 @@ class CostAlertTests(unittest.TestCase):
         mock_client = _ok_http_mock()
 
         with patch.dict(os.environ, _BASE_ENV):
-            with patch("services.alerting.httpx.Client", return_value=mock_client):
+            with patch("services.mailer.httpx.post", mock_client.post):
                 check_and_alert_cost(db)
 
         self.assertEqual(len(db.inserted), 1)
@@ -267,7 +267,7 @@ class CostAlertTests(unittest.TestCase):
         with patch.dict(os.environ, env_without_keys, clear=False):
             # Temporarily unset the keys
             with patch.dict(os.environ, {"RESEND_API_KEY": "", "ALERT_EMAIL_TO": ""}):
-                with patch("services.alerting.httpx.Client", return_value=mock_client):
+                with patch("services.mailer.httpx.post", mock_client.post):
                     check_and_alert_cost(db)
 
         mock_client.post.assert_not_called()

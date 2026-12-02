@@ -1,4 +1,5 @@
 import json
+from services.public_report import public_diagnostic_result
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -298,7 +299,7 @@ class DiagnosticObservabilityTests(unittest.TestCase):
             ReviewAction(status="pending")
 
     def test_rejected_diagnostic_public_result_hides_report(self):
-        payload = diagnostic_router.public_diagnostic_result(
+        payload = public_diagnostic_result(
             {
                 "id": "diagnostic-1",
                 "status": "rejected",

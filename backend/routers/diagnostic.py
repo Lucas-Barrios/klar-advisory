@@ -2,7 +2,6 @@ from fastapi import APIRouter, HTTPException, BackgroundTasks, Header, Request, 
 from models.schemas import (
     DiagnosticResponse,
     DocumentFactoryRequest,
-    INTAKE_V2_FIELDS,
     PoolConsentUpdate,
     StudentProfileInput,
 )
@@ -23,7 +22,6 @@ from services.admin_auth import extract_bearer_token
 from services.diagnostic_versions import (
     DIAGNOSTIC_PROMPT_VERSION,
     DIAGNOSTIC_RUBRIC_VERSION,
-    MATCH_PROMPT_VERSION,
 )
 from services.progress_auth import (
     generate_progress_token,
@@ -31,15 +29,14 @@ from services.progress_auth import (
     verify_progress_token,
 )
 from services.db_safety import supabase_guard
-from services.trades import active_trades, find_trade
 from services.rate_limiter import limiter
-from services.redaction import mask_email_for_log
-from services.request_id import get_request_id, set_request_id
-import httpx
-from services.email_templates import approval_email, consultant_review_email
+from services.request_id import get_request_id
+from services.candidate_intake import apply_intake_v2
+from services.matching_job import run_ausbildung_matching
+from services.public_report import public_diagnostic_result
+from services.notifications import notify_review_pending
 from services.report_translations import SUPPORTED_LANGUAGES, get_or_create_translation
 import logging
-import os
 import time
 
 logger = logging.getLogger(__name__)
@@ -62,32 +59,6 @@ def record_ai_usage(
         student_id=student_id,
     )
     return persist_usage_event(supabase, event)
-
-
-def apply_intake_v2(student_data: dict, supabase) -> dict | None:
-    """Normalise intake-v2 fields in place before the students insert.
-
-    - Unset v2 fields are removed, so v1 submissions never reference columns
-      that may not exist yet.
-    - The chosen occupation must be an active trade; its cluster becomes the
-      candidate's trade interest (deterministic, used by matching).
-
-    Returns the matched trade (or None) so the caller can give the agent its
-    German occupation name without storing it on the student row.
-    """
-    for key in INTAKE_V2_FIELDS:
-        if student_data.get(key) is None:
-            student_data.pop(key, None)
-
-    slug = student_data.get("target_occupation")
-    if not slug:
-        return None
-    trade = find_trade(slug, active_trades(supabase))
-    if trade is None:
-        student_data.pop("target_occupation", None)
-        return None
-    student_data["trade_interests"] = [trade["trade_cluster"]]
-    return trade
 
 
 @router.post("/", response_model=DiagnosticResponse)
@@ -241,60 +212,6 @@ def create_diagnostic(request: Request, student: StudentProfileInput, background
             status_code=500,
             detail="Could not create diagnostic. Please try again.",
         ) from e
-
-
-def public_diagnostic_result(record: dict) -> dict:
-    diagnostic_id = record.get("id")
-    status = record.get("status")
-    student = record.get("students") or {}
-    display_name = student.get("name") or student.get("full_name")
-    if status == "rejected":
-        return {
-            "diagnostic_id": diagnostic_id,
-            "status": "not_available",
-            "message": "This diagnostic result is not available.",
-        }
-    if status == "pending":
-        # Pathway and consent let the pending page offer employer introductions
-        # right after submission. Neither is contact data.
-        return {
-            "diagnostic_id": diagnostic_id,
-            "status": "pending",
-            "message": "Your diagnostic is still under review.",
-            "employer_sharing_consent": bool(student.get("employer_sharing_consent")),
-            "students": {"pathway": student.get("pathway")},
-        }
-    return {
-        "diagnostic_id": diagnostic_id,
-        "id": diagnostic_id,
-        "status": status,
-        "overall_score": record.get("overall_score"),
-        "dimension_scores": {
-            "language": record.get("language_score"),
-            "education": record.get("education_score"),
-            "pathway_fit": record.get("pathway_fit_score"),
-            "timeline": record.get("timeline_score"),
-            "financial": record.get("financial_score"),
-            "documentation": record.get("documentation_score"),
-        },
-        "summary": record.get("summary"),
-        "next_step_message": record.get("next_step_message"),
-        "roadmap": record.get("roadmap"),
-        "recommendations": record.get("recommendations"),
-        "completed_steps": record.get("completed_steps") or [],
-        # Candidate features are free (B2B2C: employers pay, candidates never do).
-        "matches_unlocked": True,
-        "documents_unlocked": True,
-        "employer_sharing_consent": bool(student.get("employer_sharing_consent")),
-        "student": {
-            "name": display_name,
-        },
-        "students": {
-            "name": display_name,
-            "full_name": display_name,
-            "pathway": student.get("pathway"),
-        },
-    }
 
 
 @router.get("/{diagnostic_id}/result")
@@ -676,196 +593,3 @@ def regenerate_documents_endpoint(request: Request, diagnostic_id: str, body: Do
         ai_error_cls=DocumentAIError,
         request_type=REQUEST_TYPE_DOCUMENT_FACTORY,
     )
-
-
-def run_ausbildung_matching(
-    diagnostic_id: str,
-    student_id: str,
-    student_data: dict,
-    request_id: str | None = None,
-) -> None:
-    import logging as _logging
-
-    _logger = _logging.getLogger(__name__)
-    if request_id:
-        set_request_id(request_id)
-    supabase = get_supabase()
-    try:
-        from agents.ausbildung_matcher import match_positions
-
-        match_result = match_positions(
-            student_data,
-            diagnostic_id=diagnostic_id,
-            student_id=student_id,
-        )
-        supabase.table("ausbildung_matches").insert(
-            {
-                "diagnostic_id": diagnostic_id,
-                "matched_positions": match_result.get("matches", []),
-                "reasoning_summary": match_result.get("overall_summary", ""),
-                "status": "pending",
-                "match_prompt_version": MATCH_PROMPT_VERSION,
-            }
-        ).execute()
-    except Exception as e:
-        _logger.warning("Position matching failed (non-blocking): %s", type(e).__name__)
-        try:
-            supabase.table("audit_log").insert(
-                {
-                    "diagnostic_id": diagnostic_id,
-                    "action": "ausbildung_matching_failed",
-                    "actor": "system",
-                    "details": {"error_type": type(e).__name__},
-                }
-            ).execute()
-        except Exception:
-            pass
-
-
-async def _prewarm_translation(diagnostic_id: str, lang: str) -> None:
-    import asyncio
-
-    def _run() -> None:
-        supabase = get_supabase()
-        result = (
-            supabase.table("diagnostics")
-            .select("id, status, summary, next_step_message, roadmap, recommendations, report_translations")
-            .eq("id", diagnostic_id)
-            .single()
-            .execute()
-        )
-        if result.data and result.data.get("status") == "approved":
-            get_or_create_translation(supabase, result.data, lang)
-
-    try:
-        await asyncio.to_thread(_run)
-    except Exception as exc:  # the email still goes out; the page translates on demand
-        logger.warning("Translation prewarm failed: %s", type(exc).__name__)
-
-
-async def notify_student_approved(
-    diagnostic_id: str,
-    name: str,
-    email: str,
-    request_id: str | None = None,
-    language: str = "en",
-) -> None:
-    if request_id:
-        set_request_id(request_id)
-    if not email or "@" not in email:
-        logger.warning(
-            "Skipping approval email for diagnostic %s — no valid email",
-            diagnostic_id,
-        )
-        return
-
-    resend_key = os.getenv("RESEND_API_KEY")
-    if not resend_key:
-        logger.warning("RESEND_API_KEY not set — skipping approval email")
-        return
-
-    from_addr = os.getenv("RESEND_FROM_EMAIL", "hello@klaradvisory.de")
-    lang = language if language in SUPPORTED_LANGUAGES else "en"
-    if lang != "en":
-        # Prepare the translated report before the candidate clicks the link.
-        await _prewarm_translation(diagnostic_id, lang)
-    message = approval_email(name=name, diagnostic_id=diagnostic_id, lang=lang)
-
-    try:
-        async with httpx.AsyncClient(timeout=10) as http:
-            resp = await http.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {resend_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from": f"Klar <{from_addr}>",
-                    "reply_to": os.getenv("RESEND_REPLY_TO", "hello@klaradvisory.de"),
-                    "to": [email],
-                    "subject": message.subject,
-                    "html": message.html,
-                    "text": message.text,
-                },
-            )
-        if resp.status_code >= 400:
-            logger.warning(
-                "Approval email send failed: status=%s body=%s",
-                resp.status_code,
-                resp.text[:200],
-            )
-        else:
-            logger.info(
-                "Approval email sent to %s for diagnostic %s",
-                mask_email_for_log(email),
-                diagnostic_id,
-            )
-    except Exception as exc:
-        logger.warning("Approval email failed: %s", exc)
-
-
-async def notify_review_pending(
-    diagnostic_id: str,
-    name: str,
-    email: str,
-    pathway: str,
-    request_id: str | None = None,
-    details: dict | None = None,
-) -> None:
-    """Tell the consultant a new report is waiting for approval.
-
-    Sends an email through Resend to CONSULTANT_EMAIL (default hello@klaradvisory.de).
-    If N8N_WEBHOOK_URL is set, the old webhook is called as well; it is optional
-    and its failure never affects the email.
-    """
-    if request_id:
-        set_request_id(request_id)
-    details = {"pathway": pathway, **(details or {})}
-    review_url = os.getenv("ADMIN_URL", "https://www.klaradvisory.de").rstrip("/") + "/admin"
-
-    resend_key = os.getenv("RESEND_API_KEY")
-    to_addr = os.getenv("CONSULTANT_EMAIL", "hello@klaradvisory.de")
-    if not resend_key:
-        logger.warning("RESEND_API_KEY not set; consultant not emailed for diagnostic %s", diagnostic_id)
-    else:
-        first = (name or "").split()[0] if (name or "").strip() else ""
-        message = consultant_review_email(diagnostic_id=diagnostic_id, first_name=first, details=details, review_url=review_url)
-        try:
-            async with httpx.AsyncClient(timeout=10) as http:
-                resp = await http.post(
-                    "https://api.resend.com/emails",
-                    headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
-                    json={
-                        "from": f"Klar <{os.getenv('RESEND_FROM_EMAIL', 'hello@klaradvisory.de')}>",
-                        "to": [to_addr],
-                        "subject": message.subject,
-                        "html": message.html,
-                        "text": message.text,
-                    },
-                )
-            if resp.status_code >= 400:
-                logger.warning("Consultant email failed for %s: %s", diagnostic_id, resp.status_code)
-            else:
-                logger.info("Consultant notified by email for diagnostic %s", diagnostic_id)
-        except Exception as exc:
-            logger.error("Consultant email error for %s: %s", diagnostic_id, type(exc).__name__)
-
-    webhook = os.getenv("N8N_WEBHOOK_URL")
-    if not webhook:
-        return
-    try:
-        async with httpx.AsyncClient(timeout=10) as c:
-            response = await c.post(
-                webhook,
-                json={
-                    "diagnostic_id": diagnostic_id,
-                    "student_name": name,
-                    "student_email": email,
-                    "pathway": pathway,
-                    "review_url": review_url,
-                },
-            )
-        if response.status_code >= 400:
-            logger.warning("n8n webhook returned %s for diagnostic %s", response.status_code, diagnostic_id)
-    except Exception as exc:
-        logger.warning("Optional n8n webhook failed for diagnostic %s: %s", diagnostic_id, type(exc).__name__)

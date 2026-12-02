@@ -284,7 +284,7 @@ class BackgroundTaskPropagationTests(unittest.TestCase):
         fake_db = _FakeSupabase()
         # match_positions is imported locally inside run_ausbildung_matching,
         # so we patch it at its source module.
-        with patch("routers.diagnostic.get_supabase", return_value=fake_db):
+        with patch("services.matching_job.get_supabase", return_value=fake_db):
             with patch("agents.ausbildung_matcher.match_positions", fake_match):
                 set_request_id("-")
                 run_ausbildung_matching("diag-bg-2", "student-bg-2", {}, "bg-matching-rid-77")

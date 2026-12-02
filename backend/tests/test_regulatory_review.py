@@ -132,7 +132,7 @@ class TestApproveZeroDiagnostics(unittest.TestCase):
 
         with patch.object(reg_router, "get_supabase", return_value=db):
             with patch.dict(os.environ, {"RESEND_API_KEY": "test-key"}):
-                with patch("routers.regulatory.httpx.post") as mock_post:
+                with patch("services.mailer.httpx.post") as mock_post:
                     body = reg_router.RegulatoryReviewAction(action="approve")
                     result = reg_router.review_regulatory_change("change-1", body)
 
@@ -168,7 +168,7 @@ class TestApproveTwoDiagnostics(unittest.TestCase):
 
         with patch.object(reg_router, "get_supabase", return_value=db):
             with patch.dict(os.environ, {"RESEND_API_KEY": "test-key"}):
-                with patch("routers.regulatory.httpx.post", return_value=_ok_resend_resp()) as mock_post:
+                with patch("services.mailer.httpx.post", return_value=_ok_resend_resp()) as mock_post:
                     body = reg_router.RegulatoryReviewAction(action="approve")
                     result = reg_router.review_regulatory_change("change-1", body)
 
@@ -197,7 +197,7 @@ class TestApproveTwoDiagnostics(unittest.TestCase):
 
         with patch.object(reg_router, "get_supabase", return_value=db):
             with patch.dict(os.environ, {"RESEND_API_KEY": "test-key"}):
-                with patch("routers.regulatory.httpx.post", return_value=_ok_resend_resp()) as mock_post:
+                with patch("services.mailer.httpx.post", return_value=_ok_resend_resp()) as mock_post:
                     body = reg_router.RegulatoryReviewAction(action="approve")
                     reg_router.review_regulatory_change("change-1", body)
 
@@ -220,7 +220,7 @@ class TestReject(unittest.TestCase):
         db = _FakeSupabase(regulatory_change=_change(), diagnostics=diagnostics)
 
         with patch.object(reg_router, "get_supabase", return_value=db):
-            with patch("routers.regulatory.httpx.post") as mock_post:
+            with patch("services.mailer.httpx.post") as mock_post:
                 body = reg_router.RegulatoryReviewAction(action="reject")
                 result = reg_router.review_regulatory_change("change-1", body)
 
@@ -257,7 +257,7 @@ class TestPartialResendFailure(unittest.TestCase):
         with patch.object(reg_router, "get_supabase", return_value=db):
             with patch.dict(os.environ, {"RESEND_API_KEY": "test-key"}):
                 with patch(
-                    "routers.regulatory.httpx.post",
+                    "services.mailer.httpx.post",
                     side_effect=[_fail_resend_resp(), _ok_resend_resp()],
                 ) as mock_post:
                     body = reg_router.RegulatoryReviewAction(action="approve")
@@ -287,7 +287,7 @@ class TestPartialResendFailure(unittest.TestCase):
         with patch.object(reg_router, "get_supabase", return_value=db):
             with patch.dict(os.environ, {"RESEND_API_KEY": "test-key"}):
                 with patch(
-                    "routers.regulatory.httpx.post",
+                    "services.mailer.httpx.post",
                     side_effect=[RuntimeError("network timeout"), _ok_resend_resp()],
                 ) as mock_post:
                     body = reg_router.RegulatoryReviewAction(action="approve")

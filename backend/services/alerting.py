@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import logging
+
+from services.mailer import send_email
+from settings import get_settings
 import os
 from datetime import datetime, timedelta, timezone
 
-import httpx
 
 logger = logging.getLogger(__name__)
 
@@ -39,34 +41,11 @@ def _record_alert_sent(supabase, alert_type: str, extra: dict) -> None:
 
 
 def _send_alert_email(subject: str, body_html: str) -> None:
-    resend_key = os.getenv("RESEND_API_KEY")
-    to_email = os.getenv("ALERT_EMAIL_TO")
-    from_addr = os.getenv("RESEND_FROM_EMAIL", "hello@klaradvisory.de")
-
-    if not resend_key or not to_email:
-        logger.warning(
-            "Alert suppressed — RESEND_API_KEY or ALERT_EMAIL_TO not set (subject: %s)",
-            subject,
-        )
+    to_email = get_settings().alert_email_to
+    if not to_email:
+        logger.warning("Alert suppressed — ALERT_EMAIL_TO not set (subject: %s)", subject)
         return
-
-    with httpx.Client(timeout=10) as http:
-        resp = http.post(
-            "https://api.resend.com/emails",
-            headers={
-                "Authorization": f"Bearer {resend_key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "from": f"Klar Alerts <{from_addr}>",
-                "to": [to_email],
-                "subject": subject,
-                "html": body_html,
-            },
-        )
-    if resp.status_code >= 400:
-        logger.warning("Alert email send failed: status=%s body=%s", resp.status_code, resp.text[:200])
-    else:
+    if send_email(to=to_email, subject=subject, html=body_html, sender_name="Klar Alerts", reply_to=False, purpose="alert email"):
         logger.info("Alert email sent: %s", subject)
 
 

@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 import routers.diagnostic as diagnostic_router
 from main import app
-from routers.diagnostic import apply_intake_v2
+from services.candidate_intake import apply_intake_v2
 from services.eligibility import evaluate_intake_precheck
 from services.trades import DEFAULT_TRADES, active_trades
 from tests.fake_db import FakeDB
@@ -275,7 +275,7 @@ def test_waitlist_accepts_email_only_from_intake_exit(client):
 
 
 def test_pending_result_offers_pool_choice_without_contact_data():
-    from routers.diagnostic import public_diagnostic_result
+    from services.public_report import public_diagnostic_result
 
     record = {
         "id": "d1",
