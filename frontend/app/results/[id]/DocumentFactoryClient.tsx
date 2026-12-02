@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { FileText, Lock, RefreshCw } from 'lucide-react'
 import { useLanguage } from '@/lib/LanguageContext'
+import { fill } from '@/lib/i18n/format'
 import ErrorMessage from '@/components/ErrorMessage'
 import StagedProgress from '@/components/StagedProgress'
 import { getErrorMessage } from '@/lib/errors'
@@ -16,14 +17,14 @@ import {
 } from './_lib/documents'
 import { CVColumn } from './_components/CVColumn'
 
-const GENERATION_STAGES = [
-  { label: 'Structuring your CV…', durationMs: 5000 },
-  { label: 'Writing your Anschreiben…', durationMs: 8000 },
-  { label: 'Preparing translations…', durationMs: 0 }, // holds until the API responds
-]
-
 export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: string }) {
-  const { lang: siteLang } = useLanguage()
+  const { lang: siteLang, t } = useLanguage()
+  const d = t.documents
+  const generationStages = [
+    { label: d.stageCv, durationMs: 5000 },
+    { label: d.stageLetter, durationMs: 8000 },
+    { label: d.stageTranslate, durationMs: 0 }, // holds until the API responds
+  ]
   // German documents are always produced; a German-speaking visitor gets English as the second copy.
   const lang: 'en' | 'es' | 'fr' | 'pt' = siteLang === 'de' ? 'en' : siteLang
   const [loading, setLoading] = useState(false)
@@ -39,7 +40,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
   const [pdfError, setPdfError] = useState<string | null>(null)
 
   const langFlag = { en: '🇬🇧', es: '🇪🇸', fr: '🇫🇷', pt: '🇧🇷' }[lang]
-  const langLabel = { en: 'English', es: 'Spanish', fr: 'French', pt: 'Portuguese' }[lang]
+  const langLabel = d[`lang_${lang}` as const]
 
   // Remaining (unfilled) placeholders for QA gate
   const remaining = useMemo(() => {
@@ -79,7 +80,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       setDocuments(await res.json())
     } catch (err) {
-      setError(getErrorMessage(err, 'documents'))
+      setError(getErrorMessage(err, 'documents', t.errors))
     } finally {
       setLoading(false)
     }
@@ -123,7 +124,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       setDocuments(await res.json())
     } catch (err) {
-      setRegenError(getErrorMessage(err, 'documents'))
+      setRegenError(getErrorMessage(err, 'documents', t.errors))
     } finally {
       setRegenerating(false)
     }
@@ -137,9 +138,9 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
       await downloadApplicationPdf({ cv, letter, lang: pdfLang, facts }, filename)
     } catch (err) {
       if (err instanceof PlaceholderError) {
-        setPdfError(`These fields are still missing and must be filled before downloading: ${err.remaining.join(', ')}`)
+        setPdfError(fill(t.errors.missingFields, { fields: err.remaining.join(', ') }))
       } else {
-        setPdfError(getErrorMessage(err, 'documents'))
+        setPdfError(getErrorMessage(err, 'documents', t.errors))
       }
     }
   }
@@ -162,7 +163,9 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
 
         {/* Quiet instruction */}
         <p style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 16, marginTop: 0 }}>
-          Click any <span style={{ color: 'var(--amber)' }}>highlighted field</span> to edit it directly.
+          {d.editHint.split('{field}')[0]}
+          <span style={{ color: 'var(--amber)' }}>{d.editHintField}</span>
+          {d.editHint.split('{field}')[1]}
         </p>
 
         {/* ── Tailor to a Position ─────────────────────────────────────────── */}
@@ -176,12 +179,8 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               marginBottom: 20,
             }}
           >
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>
-              Tailor to a Position
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 10 }}>
-              Select a matched position and your CV will reflect relevant language from the posting.
-            </div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>{d.tailorTitle}</div>
+            <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 10 }}>{d.tailorBody}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {matchedPositions.map((p) => {
                 const sel = selectedPositionIds.includes(p.refnr)
@@ -223,9 +222,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               color: 'var(--amber)',
             }}
           >
-            <strong>
-              {remaining.length} field{remaining.length !== 1 ? 's' : ''} still need your info before downloading:
-            </strong>
+            <strong>{remaining.length === 1 ? d.missingOne : fill(d.missingMany, { n: remaining.length })}</strong>
             <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {remaining.map((ph) => (
                 <span
@@ -255,7 +252,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               color: 'var(--accent-light)',
             }}
           >
-            All fields complete — your documents are ready to download.
+            {d.allComplete}
           </div>
         )}
 
@@ -330,9 +327,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
           <button
             onClick={() => handleDownload(cvDe, anschDe, 'de', 'Bewerbung_DE.pdf')}
             disabled={downloadsLocked}
-            title={
-              downloadsLocked ? `Fill all placeholders first (${remaining.length} remaining)` : 'Download German PDF'
-            }
+            title={downloadsLocked ? fill(d.fillFirst, { n: remaining.length }) : fill(d.download, { lang: 'DE' })}
             style={{
               background: downloadsLocked ? 'rgba(255,255,255,0.04)' : 'rgba(141,184,255,0.12)',
               border: downloadsLocked ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(141,184,255,0.3)',
@@ -346,7 +341,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               gap: 7,
             }}
           >
-            <FileText size={14} /> Download DE PDF
+            <FileText size={14} /> {fill(d.download, { lang: 'DE' })}
             {downloadsLocked && <Lock size={12} style={{ opacity: 0.5 }} />}
           </button>
           {cvTarget && anschTarget && (
@@ -355,8 +350,8 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               disabled={downloadsLocked}
               title={
                 downloadsLocked
-                  ? `Fill all placeholders first (${remaining.length} remaining)`
-                  : `Download ${langLabel} PDF`
+                  ? fill(d.fillFirst, { n: remaining.length })
+                  : fill(d.download, { lang: lang.toUpperCase() })
               }
               style={{
                 background: downloadsLocked ? 'rgba(255,255,255,0.04)' : 'rgba(141,184,255,0.12)',
@@ -371,7 +366,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
                 gap: 7,
               }}
             >
-              <FileText size={14} /> Download {lang.toUpperCase()} PDF
+              <FileText size={14} /> {fill(d.download, { lang: lang.toUpperCase() })}
               {downloadsLocked && <Lock size={12} style={{ opacity: 0.5 }} />}
             </button>
           )}
@@ -414,7 +409,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
               }}
             >
               <RefreshCw size={15} style={{ animation: regenerating ? 'spin 1s linear infinite' : 'none' }} />
-              {regenerating ? 'Updating…' : 'Update My CV'}
+              {regenerating ? d.updating : d.update}
             </button>
           </div>
         )}
@@ -427,7 +422,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
     <div style={{ marginTop: 24 }}>
       {loading ? (
         <div style={{ maxWidth: 400 }}>
-          <StagedProgress stages={GENERATION_STAGES} />
+          <StagedProgress stages={generationStages} />
         </div>
       ) : (
         <>
@@ -445,11 +440,10 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
             }}
           >
             <FileText size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />
-            Generate My CV &amp; Cover Letter
+            {d.generate}
           </button>
           <p style={{ color: 'var(--text3)', fontSize: 12, marginTop: 8 }}>
-            Your documents will be generated in German + {langLabel} {langFlag}. Switch language in the navbar above to
-            change.
+            {fill(d.generatedIn, { lang: langLabel })} {langFlag}
           </p>
         </>
       )}

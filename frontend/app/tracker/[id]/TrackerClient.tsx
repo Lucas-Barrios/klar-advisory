@@ -1,6 +1,9 @@
 'use client'
 import { useProgressToken } from '@/lib/progressToken'
 import { useState } from 'react'
+import { useLanguage } from '@/lib/LanguageContext'
+import { fill } from '@/lib/i18n/format'
+import { useReportTranslation } from '@/lib/useReportTranslation'
 
 interface RoadmapStep {
   month: number
@@ -24,6 +27,12 @@ export default function TrackerClient({
   initialCompleted,
   apiUrl,
 }: TrackerClientProps) {
+  const { t, lang } = useLanguage()
+  // The page only renders approved reports, so a translation may exist.
+  const { translation } = useReportTranslation(diagnosticId, true, lang)
+  const steps = translation?.roadmap?.length === roadmap.length ? translation.roadmap : roadmap
+  const tr = t.tracker
+  const firstName = studentName.split(' ')[0]
   const [completed, setCompleted] = useState<number[]>(initialCompleted)
   const [saving, setSaving] = useState(false)
   const progressToken = useProgressToken(diagnosticId)
@@ -78,7 +87,7 @@ export default function TrackerClient({
             marginBottom: '32px',
           }}
         >
-          ← Back to results
+          ← {tr.back}
         </a>
 
         <h1
@@ -90,9 +99,14 @@ export default function TrackerClient({
             marginBottom: '8px',
           }}
         >
-          {studentName}&apos;s Progress Tracker
+          {firstName ? fill(tr.title, { name: firstName }) : tr.overall}
         </h1>
-        <p style={{ color: 'var(--text2)', marginBottom: '32px' }}>Check off each step as you complete it.</p>
+        <p style={{ color: 'var(--text2)', marginBottom: '32px' }}>{tr.subtitle}</p>
+        {translation && (
+          <p style={{ color: 'var(--text3)', fontSize: '13px', marginTop: '-20px', marginBottom: '32px' }}>
+            {t.results.translatedNote}
+          </p>
+        )}
 
         {/* Progress card */}
         <div
@@ -111,7 +125,7 @@ export default function TrackerClient({
               marginBottom: '12px',
             }}
           >
-            <span style={{ color: 'var(--text)', fontWeight: 600 }}>Overall Progress</span>
+            <span style={{ color: 'var(--text)', fontWeight: 600 }}>{tr.overall}</span>
             <span
               style={{
                 color: 'var(--accent-light)',
@@ -140,13 +154,13 @@ export default function TrackerClient({
             />
           </div>
           <p style={{ color: 'var(--text3)', fontSize: '13px', marginTop: '10px' }}>
-            {completed.length} of {roadmap.length} steps completed
-            {progressPct === 100 && ' — 🎉 You completed your roadmap!'}
+            {fill(tr.stepsDone, { done: completed.length, total: roadmap.length })}
+            {progressPct === 100 && ` · 🎉 ${tr.allDone}`}
           </p>
         </div>
 
         {/* Step cards */}
-        {roadmap.map((step) => {
+        {steps.map((step) => {
           const isDone = completed.includes(step.month)
           return (
             <div
@@ -210,7 +224,7 @@ export default function TrackerClient({
                     marginBottom: '4px',
                   }}
                 >
-                  Month {step.month}
+                  {fill(tr.month, { n: step.month })}
                 </p>
                 <h3
                   style={{
@@ -268,7 +282,7 @@ export default function TrackerClient({
               marginTop: '16px',
             }}
           >
-            Saving...
+            {tr.saving}
           </p>
         )}
 
@@ -285,8 +299,7 @@ export default function TrackerClient({
               lineHeight: 1.6,
             }}
           >
-            This tracker can only be updated from the browser where you originally submitted your diagnostic. If
-            you&apos;re on a different device, please contact your consultant to sync your progress.
+            {tr.otherDevice}
           </div>
         )}
       </div>

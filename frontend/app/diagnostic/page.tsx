@@ -230,7 +230,7 @@ export default function DiagnosticPage() {
       router.push(`/results/${encodeURIComponent(id)}`)
     } catch (err) {
       console.error('Submission error:', err)
-      setError(getErrorMessage(err, 'diagnostic'))
+      setError(getErrorMessage(err, 'diagnostic', t.errors))
       setView('steps')
     }
   }

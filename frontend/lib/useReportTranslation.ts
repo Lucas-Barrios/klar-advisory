@@ -3,7 +3,19 @@
 import { useEffect, useState } from 'react'
 import { API_URL } from '@/lib/api'
 import type { Lang } from '@/lib/translations'
-import type { TranslatedReport } from './report'
+
+type RoadmapStep = { month: number; title: string; description: string; action_items: string[] }
+type Recommendation = { name: string; type: string; description: string; url: string | null }
+
+/** An approved report machine-translated after review (GET /api/diagnostic/{id}/translation). */
+export type TranslatedReport = {
+  lang: string
+  translated: boolean
+  summary: string | null
+  next_step_message?: string | null
+  roadmap: RoadmapStep[] | null
+  recommendations: Recommendation[] | null
+}
 
 /**
  * The approved report in the visitor's language. The report was reviewed in

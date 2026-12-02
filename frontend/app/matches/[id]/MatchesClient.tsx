@@ -1,6 +1,8 @@
 'use client'
 
 import { Search, Clock } from 'lucide-react'
+import { useLanguage } from '@/lib/LanguageContext'
+import { fill } from '@/lib/i18n/format'
 
 type MatchedPosition = {
   refnr: string
@@ -32,6 +34,8 @@ export default function MatchesClient({
   studentName: string
   matches: MatchesData
 }) {
+  const { t } = useLanguage()
+  const m = t.matches
   const positions = matches?.matched_positions ?? []
   const firstName = studentName.split(' ')[0]
 
@@ -41,7 +45,7 @@ export default function MatchesClient({
         {/* Header */}
         <div style={{ marginBottom: '32px' }}>
           <a href={`/results/${id}`} style={{ fontSize: '0.875rem', color: 'var(--text3)', textDecoration: 'none' }}>
-            ← Back to results
+            ← {m.back}
           </a>
           <h1
             style={{
@@ -53,11 +57,9 @@ export default function MatchesClient({
               marginBottom: '4px',
             }}
           >
-            {firstName}&apos;s Matched Positions
+            {firstName ? fill(m.title, { name: firstName }) : m.subtitle}
           </h1>
-          <p style={{ color: 'var(--text2)', fontSize: '0.9375rem' }}>
-            Real Ausbildung openings matched to your profile
-          </p>
+          <p style={{ color: 'var(--text2)', fontSize: '0.9375rem' }}>{m.subtitle}</p>
         </div>
 
         {/* Disclosure banner */}
@@ -73,9 +75,7 @@ export default function MatchesClient({
             lineHeight: 1.6,
           }}
         >
-          These are real, currently open Ausbildung positions from Germany&apos;s Federal Employment Agency, refreshed
-          regularly. German language requirements shown are AI-estimated based on occupation type — always confirm
-          directly with the employer.
+          {m.disclosure}
         </div>
 
         {/* Summary */}
@@ -106,10 +106,8 @@ export default function MatchesClient({
             <div style={{ marginBottom: '16px' }}>
               <Search size={40} color="var(--text3)" />
             </div>
-            <p style={{ color: 'var(--text)', fontWeight: 600, marginBottom: '8px' }}>No positions available yet</p>
-            <p style={{ color: 'var(--text3)', fontSize: '0.875rem' }}>
-              Position matching is in progress. Check back shortly.
-            </p>
+            <p style={{ color: 'var(--text)', fontWeight: 600, marginBottom: '8px' }}>{m.emptyTitle}</p>
+            <p style={{ color: 'var(--text3)', fontSize: '0.875rem' }}>{m.emptyBody}</p>
           </div>
         )}
 
@@ -147,14 +145,14 @@ export default function MatchesClient({
                         margin: 0,
                       }}
                     >
-                      {pos.arbeitgeber ?? 'Employer not specified'}
+                      {pos.arbeitgeber ?? m.employerUnknown}
                     </p>
                     <p style={{ fontSize: '0.9375rem', color: 'var(--text2)', marginTop: '4px' }}>
-                      {pos.titel ?? 'Position'} &mdash; {pos.ort ?? 'Location not specified'}
+                      {pos.titel ?? m.positionUnknown} · {pos.ort ?? m.locationUnknown}
                     </p>
                   </div>
 
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <span
                       style={{
                         borderRadius: '9999px',
@@ -167,7 +165,7 @@ export default function MatchesClient({
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {pos.estimated_german_level_needed}+ required (est.)
+                      {fill(m.germanNeeded, { level: pos.estimated_german_level_needed })}
                     </span>
                     {hasConcern && (
                       <span
@@ -179,10 +177,10 @@ export default function MatchesClient({
                           background: 'rgba(239,68,68,0.12)',
                           color: 'var(--red)',
                           border: '1px solid rgba(239,68,68,0.3)',
-                          whiteSpace: 'nowrap',
+                          overflowWrap: 'anywhere',
                         }}
                       >
-                        ⚠ German level may be insufficient
+                        ⚠ {m.germanConcern}
                       </span>
                     )}
                   </div>
@@ -222,7 +220,7 @@ export default function MatchesClient({
                           gap: '4px',
                         }}
                       >
-                        <Clock size={12} /> Start: {pos.eintrittsdatum}
+                        <Clock size={12} /> {fill(m.start, { date: pos.eintrittsdatum })}
                       </span>
                     )}
                     {pos.urgency_note && (
@@ -243,10 +241,10 @@ export default function MatchesClient({
                         fontWeight: 600,
                         textDecoration: 'none',
                         fontSize: '0.875rem',
-                        whiteSpace: 'nowrap',
+                        textAlign: 'center',
                       }}
                     >
-                      Apply on Bundesagentur →
+                      {m.apply} →
                     </a>
                   )}
                 </div>
@@ -266,8 +264,7 @@ export default function MatchesClient({
               lineHeight: 1.6,
             }}
           >
-            Position data sourced from the Bundesagentur für Arbeit public API. Always verify requirements directly with
-            the employer before applying.
+            {m.source}
           </p>
         )}
       </div>
