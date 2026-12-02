@@ -85,12 +85,15 @@ def test_stale_cache_is_retranslated(monkeypatch):
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize("broken", [
-    {**SPANISH, "roadmap": []},  # dropped a step
-    {**SPANISH, "recommendations": [{**SPANISH["recommendations"][0], "url": "https://evil.example"}]},
-    {**SPANISH, "roadmap": [{**SPANISH["roadmap"][0], "month": 2}]},
-    {k: v for k, v in SPANISH.items() if k != "summary"},
-])
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {**SPANISH, "roadmap": []},  # dropped a step
+        {**SPANISH, "recommendations": [{**SPANISH["recommendations"][0], "url": "https://evil.example"}]},
+        {**SPANISH, "roadmap": [{**SPANISH["roadmap"][0], "month": 2}]},
+        {k: v for k, v in SPANISH.items() if k != "summary"},
+    ],
+)
 def test_changed_structure_falls_back_to_english(monkeypatch, broken):
     monkeypatch.setattr(rt.client.messages, "create", lambda **kw: fake_response(broken))
     db = FakeDB()
@@ -103,6 +106,7 @@ def test_changed_structure_falls_back_to_english(monkeypatch, broken):
 def test_provider_error_falls_back_to_english(monkeypatch):
     def boom(**kw):
         raise RuntimeError("provider down")
+
     monkeypatch.setattr(rt.client.messages, "create", boom)
     out = svc.get_or_create_translation(FakeDB(), dict(RECORD), "fr")
     assert out["translated"] is False and out["summary"] == RECORD["summary"]

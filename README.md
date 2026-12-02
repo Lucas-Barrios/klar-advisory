@@ -41,7 +41,7 @@ Live and pre-revenue (December 2026). The candidate check, review dashboard, emp
 | Email | Resend from `hello@klaradvisory.de` (SPF, DKIM, DMARC on the domain); replies go to the same inbox |
 | Observability | LangSmith tracing (EU endpoint) with PII redaction, plus `ai_usage_events` cost/token telemetry |
 | Reliability | Rate limiting, request IDs, per-call timeouts, bounded input length |
-| Testing | 309 passing, 6 skipped (backend, offline); 74% coverage; ruff lint clean; frontend production build (incl. type-check) clean — see [Testing](#testing) |
+| Testing | 315 backend tests passing, 6 skipped (offline), 75% coverage; ruff lint and format; ESLint, Prettier and type-check on the frontend; 42 Playwright smoke tests (5 languages, phone and desktop) — see [Testing](#testing) |
 | Evaluation evidence | Methodology and measured/not-measured boundaries documented in [docs/evaluation.md](docs/evaluation.md) |
 
 ---
@@ -87,7 +87,6 @@ Live and pre-revenue (December 2026). The candidate check, review dashboard, emp
 - Next.js 16.2.9 (App Router)
 - React 19
 - Tailwind CSS v4
-- @supabase/supabase-js 2.x
 - lucide-react (icons)
 - jspdf (client-side PDF export)
 
@@ -106,75 +105,50 @@ Live and pre-revenue (December 2026). The candidate check, review dashboard, emp
 
 ```
 klar-advisory/
-├── backend/                        # FastAPI app
-│   ├── main.py
-│   ├── database.py
-│   ├── agents/                     # AI agents (raw Anthropic SDK + LangSmith)
-│   │   ├── germany_diagnostic.py
-│   │   ├── ausbildung_matcher.py
-│   │   └── document_factory.py
-│   ├── routers/                    # API route handlers
-│   │   ├── intake.py               # occupation list + instant eligibility precheck
-│   │   ├── diagnostic.py           # full check -> AI draft -> pending review
-│   │   ├── admin.py                # review dashboard API
-│   │   ├── regulatory.py           # regulatory-change monitoring (admin)
-│   │   ├── pipeline_admin.py       # employers, places, pool, introductions, fees
-│   │   └── employer.py             # employer portal API (invite-token auth)
-│   ├── services/                   # Business logic
-│   ├── models/                     # Pydantic schemas
-│   ├── tests/                      # pytest suite (309 passing, 6 skipped)
-│   ├── pyproject.toml              # ruff + coverage configuration
-│   ├── requirements.txt            # runtime dependencies
-│   └── requirements-dev.txt        # lint + coverage tooling
-├── frontend/                       # Next.js App Router
-│   └── app/
-│       ├── page.tsx                # Landing page
-│       ├── diagnostic/             # Candidate check (Ausbildung-only, eligibility first)
-│       ├── results/[id]/           # Report, listings, CV + cover letter, introductions consent
-│       ├── employers/              # Landing page for training companies
-│       ├── portal/                 # Employer portal (invite link)
-│       └── admin/                  # Review dashboard + /admin/pipeline console
-├── supabase/
-│   └── migrations/                 # SQL migration files
-├── scripts/
-│   └── scan_secrets.sh             # CI secret scan (reports category, never values)
-└── docs/                           # Business model, compliance, evaluation, brand
-    ├── 11_b2b2c_business_model.md  # current model (01–10 are the original consumer-era docs)
-    ├── 12_b2b2c_compliance_amendment.md
-    ├── evaluation.md               # Evaluation methodology + evidence boundaries
-    └── brand/                      # Wordmark, colours, type
+├── backend/                     # FastAPI app (Render)
+│   ├── main.py                  # app, middleware, routers, logging
+│   ├── settings.py              # URLs, email, database, timeouts
+│   ├── agents/                  # the five model calls (raw Anthropic SDK + LangSmith)
+│   ├── routers/                 # HTTP only: intake, diagnostic, admin (review / stats /
+│   │                            #   evaluation), pipeline_admin, employer, regulatory
+│   ├── services/                # business logic: mailer, email templates, notifications,
+│   │                            #   matching job, public report, translations, rules
+│   ├── models/schemas.py        # Pydantic models
+│   └── tests/                   # pytest, fully offline
+├── frontend/                    # Next.js App Router (Vercel)
+│   ├── app/                     # one folder per page; route-private _lib/ and _components/
+│   ├── components/              # shared UI, nav, landing sections
+│   ├── lib/                     # api.ts, i18n/ (one file per language), storage hooks
+│   └── e2e/                     # Playwright smoke tests
+├── supabase/migrations/         # SQL, applied in timestamp order
+├── scripts/scan_secrets.sh      # CI secret scan (reports category, never values)
+└── docs/                        # architecture, business model, compliance, evaluation, brand
 ```
+
+How the pieces fit: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
 ## Running locally
 
-**Backend**
-
 ```bash
+# API: http://localhost:8000
 cd backend
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt          # runtime
-pip install -r requirements-dev.txt      # lint, coverage (optional for running the app)
-cp .env.example .env   # then fill in your real values
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+cp .env.example .env          # fill in the required values
 uvicorn main:app --reload
-# Runs on http://localhost:8000
-```
 
-Required environment variables (see [backend/.env.example](backend/.env.example)):
-`ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ADMIN_API_TOKEN`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `LANGSMITH_API_KEY`
-
-**Frontend**
-
-```bash
+# Website: http://localhost:3000
 cd frontend
-npm install
-# Create .env.local with NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_API_URL
-# Optional: NEXT_PUBLIC_CONTACT_EMAIL (shown on /employers and the consent card)
+npm ci
+cp .env.example .env.local
 npm run dev
-# Runs on http://localhost:3000
 ```
+
+Every environment variable, with its default, is listed in
+[backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example).
+Conventions and the prompt-change process: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -192,7 +166,7 @@ Being explicit about evidence, since a repository can easily imply more than it 
 
 | Claim | Status |
 | --- | --- |
-| Backend test suite passes offline | **Measured** — 309 passed, 6 skipped, this repo, 2 December 2026 (Python 3.13) |
+| Backend test suite passes offline | **Measured** — 315 passed, 6 skipped, this repo, 2 December 2026 (Python 3.13) |
 | Frontend type-checks and builds | **Measured** — clean `next build` + `tsc --noEmit` |
 | Human-review gate is enforced in code | **Measured** — covered by the test suite |
 | PII redaction before third-party tracing | **Measured** — covered by `tests/test_trace_redaction.py` |
@@ -216,43 +190,39 @@ The deployed surface is public and functional. It has not been operated at scale
 
 Every check below runs offline. None requires provider credentials, and none calls a provider.
 
-**Backend** (no API keys required — provider calls are mocked):
-
 ```bash
+# Backend
 cd backend
-pip install -r requirements.txt -r requirements-dev.txt
-python -m pytest tests/ -v          # 309 passed, 6 skipped
-python scripts/check_prompt_drift.py # 5/5 prompts unchanged
-ruff check .                         # clean
-python -m coverage run -m pytest tests/ && python -m coverage report   # 74%
-```
+ruff check . && ruff format --check .
+LANGSMITH_TRACING=false python -m pytest tests/ -q     # 315 passed, 6 skipped
+python scripts/check_prompt_drift.py                   # 5/5 prompts unchanged
+python -m coverage run -m pytest tests/ && python -m coverage report   # 75%
 
-Results above verified 2 December 2026 on Python 3.13. The 6 skipped tests are live-API adversarial checks gated behind `KLAR_LIVE_API_TEST=1`; they are skipped by default and in CI so the suite never calls a provider. Note that the gate checks for the variable's *presence*, so CI leaves it unset rather than setting it to `0`.
-
-Coverage is **74%** line-and-branch on Python 3.13 (2 December 2026, command above; September 2026 was 69% on 3.13.9 and 68% on the 3.12 CI runner — expect a similar small gap on CI). CI enforces a floor of 60%, set below both measurements to leave headroom rather than to assert a target. Coverage measures which lines the suite executes, not how well it asserts.
-
-Lint uses ruff with rules `E`, `F`, `W` at line length 140 ([backend/pyproject.toml](backend/pyproject.toml)). `ruff format --check` is **not** a gate and does not currently pass — it would reformat 52 of 69 backend files, which is unrelated churn rather than a correctness fix. Import sorting (`I`) is off for the same reason.
-
-**Frontend:**
-
-```bash
+# Frontend
 cd frontend
-npm ci
-npm run build      # also runs the TypeScript compiler; 12 routes generated
-npx tsc --noEmit   # run after a build: typed routes are generated into .next/types
+npm run lint && npm run format:check
+npm run build && npm run typecheck
+npm run test:e2e        # 42 smoke tests against the production build
 ```
 
-Both pass on Node 22. There is no frontend test suite and no `lint` script, so neither is part of CI.
+Verified 2 December 2026 (Python 3.13, Node 22). The 6 skipped tests call the
+live API and run only when `KLAR_LIVE_API_TEST` is set; the gate checks presence,
+not value, so CI leaves it unset. CI enforces a coverage floor of 60%, set below
+the measurement to leave headroom. Coverage shows which lines run, not how well
+they are asserted.
 
-**CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push and PR to `main`, with `contents: read` permissions and concurrency cancellation:
+The smoke tests open the home page, the check and the employer page in all five
+languages on a phone and a desktop viewport (right headline, no sideways
+overflow, no page errors), check language switching, and render the legal,
+admin and portal pages. They do not exercise flows that need the API.
+
+**CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push and PR to `main`:
 
 | Job | Gates |
 | --- | --- |
-| Backend | ruff lint · pytest with coverage (floor 60%) · prompt-drift |
-| Secret scan | pattern scan over tracked files; reports file, line, and category only — never the matched value |
-| Frontend | `npm ci` · `npm run build` · `npx tsc --noEmit` |
-
-All of the above were verified locally on the committed tree. A green GitHub Actions run is a separate observation from a local pass, and this README does not assert one on the reader's behalf — check the Actions tab for the current commit's status.
+| Backend | ruff lint and format · pytest with coverage (floor 60%) · prompt drift |
+| Secret scan | pattern scan over tracked files; reports file, line and category only, never the value |
+| Frontend | ESLint · Prettier · build · type-check · Playwright smoke tests |
 
 For what each check proves and what it does **not** prove, see [docs/evaluation.md](docs/evaluation.md).
 

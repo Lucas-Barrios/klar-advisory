@@ -162,9 +162,7 @@ def usage_event_with_context(
     event = {k: v for k, v in usage_event.items() if k not in PII_TELEMETRY_KEYS}
     event["diagnostic_id"] = diagnostic_id
     event["student_id"] = student_id
-    event["total_tokens"] = int(event.get("input_tokens") or 0) + int(
-        event.get("output_tokens") or 0
-    )
+    event["total_tokens"] = int(event.get("input_tokens") or 0) + int(event.get("output_tokens") or 0)
     if "estimated_cost" not in event:
         event["estimated_cost"] = calculate_estimated_cost(
             model=event.get("model", AI_MODEL),
@@ -242,11 +240,9 @@ def aggregate_monthly_usage(
         now = now.replace(tzinfo=timezone.utc)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     days_in_month = calendar.monthrange(now.year, now.month)[1]
-    next_month = (
-        now.replace(year=now.year + 1, month=1, day=1)
-        if now.month == 12
-        else now.replace(month=now.month + 1, day=1)
-    ).replace(hour=0, minute=0, second=0, microsecond=0)
+    next_month = (now.replace(year=now.year + 1, month=1, day=1) if now.month == 12 else now.replace(month=now.month + 1, day=1)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
 
     current_events = []
     for event in events:
@@ -264,26 +260,14 @@ def aggregate_monthly_usage(
         sum(float(event.get("estimated_cost") or 0.0) for event in current_events),
         8,
     )
-    latency_values = [
-        int(event.get("latency_ms") or 0)
-        for event in current_events
-        if event.get("latency_ms") is not None
-    ]
+    latency_values = [int(event.get("latency_ms") or 0) for event in current_events if event.get("latency_ms") is not None]
     average_latency = round(sum(latency_values) / len(latency_values), 2) if latency_values else 0
 
-    diagnostic_ids = {
-        event.get("diagnostic_id")
-        for event in current_events
-        if event.get("diagnostic_id") and event.get("success") is True
-    }
+    diagnostic_ids = {event.get("diagnostic_id") for event in current_events if event.get("diagnostic_id") and event.get("success") is True}
     diagnostic_count = len(diagnostic_ids) or successful_calls or calls
-    average_cost_per_diagnostic = (
-        round(estimated_cost / diagnostic_count, 8) if diagnostic_count else 0
-    )
+    average_cost_per_diagnostic = round(estimated_cost / diagnostic_count, 8) if diagnostic_count else 0
 
-    elapsed_days = (
-        (now - month_start).total_seconds() / 86_400
-    )
+    elapsed_days = (now - month_start).total_seconds() / 86_400
     elapsed_days = max(elapsed_days, 1 / 24)
     forecasted_month_end_cost = round((estimated_cost / elapsed_days) * days_in_month, 8)
 

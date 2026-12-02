@@ -7,7 +7,11 @@ export default function Faq({ copy }: { copy: LandingCopy['faq'] }) {
   const base = useId()
 
   return (
-    <section id="questions" aria-labelledby="faq-title" className="mx-auto max-w-[1296px] scroll-mt-20 px-4 pb-16 md:px-12 md:pb-24">
+    <section
+      id="questions"
+      aria-labelledby="faq-title"
+      className="mx-auto max-w-[1296px] scroll-mt-20 px-4 pb-16 md:px-12 md:pb-24"
+    >
       <h2 id="faq-title" className="k-display m-0 mb-6 text-[44px] md:text-[60px]" style={{ lineHeight: 0.95 }}>
         {copy.title}
       </h2>
@@ -32,7 +36,11 @@ export default function Faq({ copy }: { copy: LandingCopy['faq'] }) {
                     height="20"
                     viewBox="0 0 20 20"
                     aria-hidden="true"
-                    style={{ flexShrink: 0, transform: expanded ? 'rotate(45deg)' : 'none', transition: 'transform 160ms' }}
+                    style={{
+                      flexShrink: 0,
+                      transform: expanded ? 'rotate(45deg)' : 'none',
+                      transition: 'transform 160ms',
+                    }}
                   >
                     <path d="M4 10h12M10 4v12" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
                   </svg>

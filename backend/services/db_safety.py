@@ -20,7 +20,5 @@ def supabase_guard(operation: str):
     try:
         yield
     except Exception as exc:
-        logger.error(
-            "Supabase operation failed: %s", operation, exc_info=True
-        )
+        logger.error("Supabase operation failed: %s", operation, exc_info=True)
         raise SupabaseOperationError(operation, exc) from exc

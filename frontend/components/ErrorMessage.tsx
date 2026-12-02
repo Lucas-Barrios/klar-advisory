@@ -21,10 +21,10 @@ export default function ErrorMessage({ message, onDismiss, onRetry }: ErrorMessa
         borderRadius: '12px',
         padding: '12px 14px',
         fontSize: '13px',
-        color: '#F59E57',
+        color: 'var(--amber)',
       }}
     >
-      <AlertTriangle size={15} color="#F59E57" style={{ flexShrink: 0, marginTop: '1px' }} />
+      <AlertTriangle size={15} color="var(--amber)" style={{ flexShrink: 0, marginTop: '1px' }} />
       <span style={{ flex: 1, lineHeight: 1.5 }}>{message}</span>
       {(onRetry || onDismiss) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
@@ -35,7 +35,7 @@ export default function ErrorMessage({ message, onDismiss, onRetry }: ErrorMessa
                 background: 'rgba(245,158,87,0.15)',
                 border: '1px solid rgba(245,158,87,0.35)',
                 borderRadius: '6px',
-                color: '#F59E57',
+                color: 'var(--amber)',
                 cursor: 'pointer',
                 fontSize: '12px',
                 fontWeight: 600,
@@ -53,7 +53,7 @@ export default function ErrorMessage({ message, onDismiss, onRetry }: ErrorMessa
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#A9B6C1',
+                color: 'var(--text2)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',

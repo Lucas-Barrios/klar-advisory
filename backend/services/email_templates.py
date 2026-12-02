@@ -11,7 +11,7 @@ so callers can pass raw strings.
 
 from __future__ import annotations
 
-import os
+from settings import get_settings
 from dataclasses import dataclass
 from html import escape
 from typing import Any
@@ -128,11 +128,11 @@ LANGUAGES = tuple(COPY)
 
 
 def _asset_base() -> str:
-    return os.getenv("EMAIL_ASSET_BASE_URL", "https://www.klaradvisory.de").rstrip("/")
+    return get_settings().email_asset_base_url
 
 
 def _site_url() -> str:
-    return os.getenv("FRONTEND_URL", "https://www.klaradvisory.de").rstrip("/")
+    return get_settings().frontend_url
 
 
 @dataclass(frozen=True)
@@ -233,9 +233,13 @@ def approval_email(*, name: str | None, diagnostic_id: str, lang: str = "en") ->
     plain_url = f"{_site_url()}/results/{diagnostic_id}{suffix}"
     plain_items = "\n".join("- " + line.replace("&uuml;", "ü") for line in c["items"])
     text = (
-        headline + "\n\n"
-        + c["intro"] + "\n\n" + plain_items + "\n\n"
-        + f'{c["cta"]}: {plain_url}\n\n'
+        headline
+        + "\n\n"
+        + c["intro"]
+        + "\n\n"
+        + plain_items
+        + "\n\n"
+        + f"{c['cta']}: {plain_url}\n\n"
         + (c["translated_note"] + "\n\n" if c["translated_note"] else "")
         + f"Klar - klaradvisory.de - {CONTACT_EMAIL}\n"
     )

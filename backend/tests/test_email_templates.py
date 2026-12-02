@@ -28,13 +28,14 @@ def test_approval_email_without_name():
 
 
 def test_regulatory_email_escapes_summary():
-    msg = regulatory_update_email(summary='New rule <b>now</b>\nsecond line')
+    msg = regulatory_update_email(summary="New rule <b>now</b>\nsecond line")
     assert "<b>now</b>" not in msg.html
     assert "&lt;b&gt;now&lt;/b&gt;<br>second line" in msg.html
 
 
 def test_every_language_has_the_same_keys():
     from services.email_templates import COPY
+
     keys = set(COPY["en"])
     for lang, copy in COPY.items():
         assert set(copy) == keys, lang

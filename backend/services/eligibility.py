@@ -79,9 +79,7 @@ def evaluate_pool_eligibility(student: dict, diagnostic: dict | None) -> Eligibi
     if not student.get("trade_interests"):
         flags.append("no_trade_interest_given")
 
-    if student.get("german_course_enrolled") is False and german_level_index(
-        student.get("german_level")
-    ) < german_level_index("B1"):
+    if student.get("german_course_enrolled") is False and german_level_index(student.get("german_level")) < german_level_index("B1"):
         flags.append("below_b1_and_not_in_course")
 
     return EligibilityResult(eligible=not failed, failed=failed, flags=flags)

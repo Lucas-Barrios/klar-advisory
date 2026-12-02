@@ -6,6 +6,7 @@ Coverage:
 - change + material=False → row inserted flagged not material
 - Claude call failure → process_all_sources doesn't crash, logs and continues
 """
+
 import hashlib
 import re
 import unittest
@@ -17,14 +18,15 @@ from unittest.mock import MagicMock, patch
 # Shared helpers
 # ---------------------------------------------------------------------------
 
+
 def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
 def _strip_like_module(html: str) -> str:
     """Replicate the module's _strip_html so test hashes match exactly."""
-    text = re.sub(r'<[^>]+>', ' ', html)
-    return ' '.join(text.split())
+    text = re.sub(r"<[^>]+>", " ", html)
+    return " ".join(text.split())
 
 
 _HTML_UNCHANGED = "<html><body>Visa requirements: submit passport and form A.</body></html>"
@@ -62,6 +64,7 @@ def _http_mock(html: str) -> MagicMock:
 # ---------------------------------------------------------------------------
 # Fake Supabase infrastructure
 # ---------------------------------------------------------------------------
+
 
 class _TableStub:
     """Chainable stub that records update/insert calls and can serve fixed data."""
@@ -106,6 +109,7 @@ class _SupabaseStub:
 # ---------------------------------------------------------------------------
 # 1. No change → last_checked_at updates, no row inserted
 # ---------------------------------------------------------------------------
+
 
 class TestCheckSourceNoChange(unittest.TestCase):
     """When content hash is unchanged, only last_checked_at is written."""
@@ -152,6 +156,7 @@ class TestCheckSourceNoChange(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # 2. Change + material=True → row inserted with correct pathway_tag
 # ---------------------------------------------------------------------------
+
 
 class TestProcessAllSourcesMaterialTrue(unittest.TestCase):
     """When content changes and Claude says is_material=True, row is inserted."""
@@ -206,6 +211,7 @@ class TestProcessAllSourcesMaterialTrue(unittest.TestCase):
 # 3. Change + material=False → row inserted but flagged not material
 # ---------------------------------------------------------------------------
 
+
 class TestProcessAllSourcesMaterialFalse(unittest.TestCase):
     """When content changes but Claude says is_material=False, row is still inserted."""
 
@@ -247,6 +253,7 @@ class TestProcessAllSourcesMaterialFalse(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # 4. Claude call failure → doesn't crash process_all_sources, logs and continues
 # ---------------------------------------------------------------------------
+
 
 class TestProcessAllSourcesClaudeFailure(unittest.TestCase):
     """A Claude error must not crash process_all_sources — it should log and move on."""

@@ -7,6 +7,7 @@ Acceptance criteria:
   a clean 503 instead of a raw 500 with leaked internal detail.
 - supabase_guard unit behaviour: logs the failure, re-raises as SupabaseOperationError.
 """
+
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -19,6 +20,7 @@ from services.db_safety import SupabaseOperationError, supabase_guard
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 class _AlwaysRaisesTable:
     """Supabase table stub that raises on .execute()."""
@@ -110,6 +112,7 @@ class _HappyTable:
 # Unit tests for supabase_guard itself
 # ---------------------------------------------------------------------------
 
+
 class SupabaseGuardUnitTests(unittest.TestCase):
     def test_guard_passes_through_on_success(self):
         with supabase_guard("test operation"):
@@ -130,9 +133,7 @@ class SupabaseGuardUnitTests(unittest.TestCase):
             with self.assertRaises(SupabaseOperationError):
                 with supabase_guard("fetching pending diagnostics for review queue"):
                     raise RuntimeError("timeout")
-        self.assertTrue(
-            any("fetching pending diagnostics" in msg for msg in log_ctx.output)
-        )
+        self.assertTrue(any("fetching pending diagnostics" in msg for msg in log_ctx.output))
 
     def test_SupabaseOperationError_str_includes_operation_and_original(self):
         exc = SupabaseOperationError("loading matches", RuntimeError("boom"))
@@ -152,6 +153,7 @@ class SupabaseGuardUnitTests(unittest.TestCase):
 # Integration tests: end-to-end through FastAPI TestClient
 # ---------------------------------------------------------------------------
 
+
 def _admin_client():
     """Return a TestClient with admin auth bypassed."""
     from main import app
@@ -168,6 +170,7 @@ class SupabaseErrorBoundaryEndToEndTests(unittest.TestCase):
 
     def tearDown(self):
         from main import app
+
         app.dependency_overrides.clear()
 
     # ------------------------------------------------------------------
@@ -208,18 +211,16 @@ class SupabaseErrorBoundaryEndToEndTests(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_get_stats_returns_503_when_supabase_fails(self):
-        from routers import admin as admin_router
+        from routers import admin_stats
 
         app, client = _admin_client()
         fake_db = _SelectiveFakeSupabase(raise_on={"diagnostics"})
 
-        with patch.object(admin_router, "get_supabase", return_value=fake_db):
+        with patch.object(admin_stats, "get_supabase", return_value=fake_db):
             resp = client.get("/api/admin/stats")
 
         self.assertEqual(resp.status_code, 503)
-        self.assertEqual(
-            resp.json()["detail"], "A database operation failed. Please try again."
-        )
+        self.assertEqual(resp.json()["detail"], "A database operation failed. Please try again.")
 
     # ------------------------------------------------------------------
     # GET /api/admin/diagnostics/{id}/matches  (previously unprotected)
@@ -246,6 +247,7 @@ class SupabaseErrorBoundaryEndToEndTests(unittest.TestCase):
         from routers import diagnostic as diag_router
 
         from main import app
+
         client = TestClient(app, raise_server_exceptions=False)
 
         fake_db = _SelectiveFakeSupabase(raise_on={"ausbildung_matches"})
@@ -254,9 +256,7 @@ class SupabaseErrorBoundaryEndToEndTests(unittest.TestCase):
             resp = client.get("/api/diagnostic/diag-1/matches")
 
         self.assertEqual(resp.status_code, 503)
-        self.assertEqual(
-            resp.json()["detail"], "A database operation failed. Please try again."
-        )
+        self.assertEqual(resp.json()["detail"], "A database operation failed. Please try again.")
 
     # ------------------------------------------------------------------
     # Handler registration sanity: the handler must be on the app instance
@@ -276,6 +276,7 @@ class SupabaseErrorBoundaryEndToEndTests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # ITEM 4: error-detail leak fixes in diagnostic.py
 # ---------------------------------------------------------------------------
+
 
 class ErrorDetailLeakTests(unittest.TestCase):
     """Confirm that internal error text is no longer sent to the client."""

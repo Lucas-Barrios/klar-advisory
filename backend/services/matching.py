@@ -56,9 +56,7 @@ def score_match(
     blockers: list[str] = []
 
     # German: the hardest constraint for an Ausbildung visa and for employers.
-    gap = german_level_index(position.get("min_german_level") or "B1") - german_level_index(
-        student.get("german_level")
-    )
+    gap = german_level_index(position.get("min_german_level") or "B1") - german_level_index(student.get("german_level"))
     if gap <= 0:
         score += WEIGHT_GERMAN
         reasons.append("german_meets_requirement")

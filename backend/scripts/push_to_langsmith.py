@@ -15,6 +15,7 @@ Requires:
     LANGSMITH_API_KEY           — LangSmith credentials
     LANGSMITH_TRACING           — set to "true" (or just LANGSMITH_API_KEY is enough for SDK use)
 """
+
 import argparse
 import json
 import os
@@ -107,10 +108,7 @@ def push_to_langsmith(
                 },
             )
             pushed += 1
-            print(
-                f"  [{i:02d}] OK  pathway={outputs['expected_pathway']}"
-                f"  german={outputs['expected_german_level']}"
-            )
+            print(f"  [{i:02d}] OK  pathway={outputs['expected_pathway']}  german={outputs['expected_german_level']}")
         except Exception as exc:
             failed += 1
             print(f"  [{i:02d}] FAIL {type(exc).__name__}: {exc}", file=sys.stderr)
@@ -121,9 +119,7 @@ def push_to_langsmith(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Push Supabase evaluation_examples to a LangSmith dataset."
-    )
+    parser = argparse.ArgumentParser(description="Push Supabase evaluation_examples to a LangSmith dataset.")
     parser.add_argument(
         "--dataset-name",
         default=DEFAULT_DATASET_NAME,

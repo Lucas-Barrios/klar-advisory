@@ -27,8 +27,7 @@ CARD_STUDENT_FIELDS = (
     "employer_sharing_consent"
 )
 CARD_DIAGNOSTIC_FIELDS = (
-    "id, overall_score, language_score, education_score, pathway_fit_score, "
-    "timeline_score, documentation_score, reviewed_at"
+    "id, overall_score, language_score, education_score, pathway_fit_score, timeline_score, documentation_score, reviewed_at"
 )
 
 
@@ -41,8 +40,12 @@ def get_me(employer: dict = Depends(require_employer)):
 def list_my_positions(employer: dict = Depends(require_employer)):
     with supabase_guard("listing employer positions"):
         rows = (
-            get_supabase().table("training_positions").select("*")
-            .eq("employer_id", employer["id"]).order("created_at", desc=True).execute()
+            get_supabase()
+            .table("training_positions")
+            .select("*")
+            .eq("employer_id", employer["id"])
+            .order("created_at", desc=True)
+            .execute()
         )
     return rows.data or []
 
@@ -59,10 +62,7 @@ def create_my_position(body: PositionCreate, employer: dict = Depends(require_em
 def update_my_position(position_id: str, body: PositionUpdate, employer: dict = Depends(require_employer)):
     supabase = get_supabase()
     with supabase_guard("loading employer position"):
-        rows = (
-            supabase.table("training_positions").select("id, employer_id")
-            .eq("id", position_id).execute()
-        ).data or []
+        rows = (supabase.table("training_positions").select("id, employer_id").eq("id", position_id).execute()).data or []
     if not rows or rows[0].get("employer_id") != employer["id"]:
         raise HTTPException(status_code=404, detail="Position not found")
     payload = body.model_dump(mode="json", exclude_none=True)
@@ -79,8 +79,7 @@ def list_shared_candidates(employer: dict = Depends(require_employer)):
     supabase = get_supabase()
     with supabase_guard("listing shared introductions"):
         intros = (
-            supabase.table("introductions").select("*")
-            .eq("employer_id", employer["id"]).order("updated_at", desc=True).execute()
+            supabase.table("introductions").select("*").eq("employer_id", employer["id"]).order("updated_at", desc=True).execute()
         ).data or []
     intros = [i for i in intros if i.get("status") in EMPLOYER_VISIBLE]
     if not intros:
@@ -90,19 +89,13 @@ def list_shared_candidates(employer: dict = Depends(require_employer)):
     diagnostic_ids = [i["diagnostic_id"] for i in intros if i.get("diagnostic_id")]
     with supabase_guard("loading shared candidate profiles"):
         students = {
-            s["id"]: s
-            for s in (
-                supabase.table("students").select(CARD_STUDENT_FIELDS).in_("id", student_ids).execute()
-            ).data or []
+            s["id"]: s for s in (supabase.table("students").select(CARD_STUDENT_FIELDS).in_("id", student_ids).execute()).data or []
         }
         diagnostics = {}
         if diagnostic_ids:
             diagnostics = {
                 d["id"]: d
-                for d in (
-                    supabase.table("diagnostics").select(CARD_DIAGNOSTIC_FIELDS)
-                    .in_("id", diagnostic_ids).execute()
-                ).data or []
+                for d in (supabase.table("diagnostics").select(CARD_DIAGNOSTIC_FIELDS).in_("id", diagnostic_ids).execute()).data or []
             }
 
     cards = []

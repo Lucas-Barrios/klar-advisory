@@ -29,12 +29,14 @@ export default function LanguageToggle() {
         }}
       >
         {LANGS.map((l) => (
-          <option key={l.code} value={l.code} lang={l.code} style={{ color: '#0D2440', background: '#FFFFFF' }}>
+          <option key={l.code} value={l.code} lang={l.code} style={{ color: 'var(--ink)', background: '#FFFFFF' }}>
             {l.code.toUpperCase()} · {l.label}
           </option>
         ))}
       </select>
-      <span aria-hidden="true" style={{ position: 'absolute', right: 10, pointerEvents: 'none', fontSize: 11 }}>▼</span>
+      <span aria-hidden="true" style={{ position: 'absolute', right: 10, pointerEvents: 'none', fontSize: 11 }}>
+        ▼
+      </span>
     </label>
   )
 }

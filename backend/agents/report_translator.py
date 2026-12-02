@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
+from settings import get_settings
 import time
 from typing import Any
 
@@ -61,13 +61,9 @@ def _same_shape(src: Any, out: Any, key: str | None = None) -> bool:
     if key in FROZEN_KEYS:
         return src == out
     if isinstance(src, dict):
-        return isinstance(out, dict) and set(src) == set(out) and all(
-            _same_shape(src[k], out[k], k) for k in src
-        )
+        return isinstance(out, dict) and set(src) == set(out) and all(_same_shape(src[k], out[k], k) for k in src)
     if isinstance(src, list):
-        return isinstance(out, list) and len(src) == len(out) and all(
-            _same_shape(a, b, key) for a, b in zip(src, out)
-        )
+        return isinstance(out, list) and len(src) == len(out) and all(_same_shape(a, b, key) for a, b in zip(src, out))
     if isinstance(src, str):
         return isinstance(out, str) and (bool(out.strip()) or not src.strip())
     return src == out  # numbers, booleans, null
@@ -98,12 +94,13 @@ def translate_report(
         model=AI_MODEL,
         max_tokens=6000,
         system=TRANSLATE_PROMPT,
-        messages=[{
-            "role": "user",
-            "content": f"Target language: {TRANSLATABLE_LANGUAGES[lang]}\n\n"
-                       + json.dumps(source, ensure_ascii=False),
-        }],
-        timeout=float(os.getenv("TRANSLATION_TIMEOUT_SECONDS", "60")),
+        messages=[
+            {
+                "role": "user",
+                "content": f"Target language: {TRANSLATABLE_LANGUAGES[lang]}\n\n" + json.dumps(source, ensure_ascii=False),
+            }
+        ],
+        timeout=get_settings().translation_timeout_seconds,
     )
     tokens_in, tokens_out = extract_usage_tokens(response)
     usage = build_usage_event(

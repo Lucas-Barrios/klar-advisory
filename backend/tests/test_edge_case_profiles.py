@@ -76,8 +76,7 @@ EDGE_CASE_PROFILES = [
     {
         "id": "EC-03-borderline-diagnostic-threshold",
         "description": (
-            "Score expected near 40-50 (borderline 'getting there' zone) — "
-            "tests review gate doesn't auto-approve high-ish scores"
+            "Score expected near 40-50 (borderline 'getting there' zone) — tests review gate doesn't auto-approve high-ish scores"
         ),
         "profile": {
             "name": "Miguel Test",
@@ -195,11 +194,7 @@ def _make_ai_output(profile: dict) -> dict:
     lang = lang_scores.get(german, 10)
 
     fin = profile.get("financial_situation", "")
-    fin_score = (
-        85 if "savings to cover" in fin
-        else 55 if "some savings" in fin
-        else 25
-    )
+    fin_score = 85 if "savings to cover" in fin else 55 if "some savings" in fin else 25
 
     edu_map = {"high_school": 30, "vocational": 45, "bachelor": 65, "master": 80, "phd": 90}
     edu = edu_map.get(profile.get("education_level", "high_school"), 30)
@@ -254,11 +249,13 @@ class EdgeCaseProfileTests(unittest.TestCase):
             # Simulate the core create flow: students insert → diagnostics insert
             student_data = student.model_dump()
             fake_db.table("students").insert(student_data).execute()
-            fake_db.table("diagnostics").insert({
-                "student_id": "fake-students-id",
-                "status": "pending",
-                "overall_score": ai_output["overall_score"],
-            }).execute()
+            fake_db.table("diagnostics").insert(
+                {
+                    "student_id": "fake-students-id",
+                    "status": "pending",
+                    "overall_score": ai_output["overall_score"],
+                }
+            ).execute()
 
         # Gate check: every diagnostic must land as 'pending'
         diagnostic_inserts = fake_db.inserts.get("diagnostics", [])

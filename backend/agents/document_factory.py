@@ -1,5 +1,5 @@
 import json
-import os
+from settings import get_settings
 import time
 from typing import TYPE_CHECKING
 
@@ -26,6 +26,7 @@ class DocumentAIError(RuntimeError):
     def __init__(self, message: str, *, error_type: str | None = None):
         super().__init__(message)
         self.error_type = error_type
+
 
 _TARGET_LANGUAGE_LABELS = {"en": "English", "es": "Spanish", "fr": "French", "pt": "Portuguese"}
 
@@ -97,19 +98,19 @@ def generate_documents(
     lang_label = _TARGET_LANGUAGE_LABELS.get(target_language, "English")
     user_message = f"""Generate bilingual German + {lang_label} CV and cover letter for:
 
-Name: {student_data['name']}
-Pathway: {student_data['pathway']}
-Education: {student_data['education_level']} in {student_data.get('field_of_study', 'General Studies')}
-Work experience: {student_data['work_experience_years']} years
-German level: {student_data['german_level']}
-English level: {student_data.get('english_level', 'Not specified')}
-Country: {student_data['country']}
+Name: {student_data["name"]}
+Pathway: {student_data["pathway"]}
+Education: {student_data["education_level"]} in {student_data.get("field_of_study", "General Studies")}
+Work experience: {student_data["work_experience_years"]} years
+German level: {student_data["german_level"]}
+English level: {student_data.get("english_level", "Not specified")}
+Country: {student_data["country"]}
 Target translation language: {lang_label}
 
 Return the four-field JSON structure specified (cv_de, anschreiben_de, cv_target, anschreiben_target)."""
 
     doc_start = time.perf_counter()
-    timeout = float(os.getenv("DOCUMENT_TIMEOUT_SECONDS", "60"))
+    timeout = get_settings().document_timeout_seconds
     response = client.messages.create(
         model=AI_MODEL,
         max_tokens=5000,
@@ -291,7 +292,7 @@ def regenerate_documents(
     )
 
     start = time.perf_counter()
-    timeout = float(os.getenv("DOCUMENT_TIMEOUT_SECONDS", "60"))
+    timeout = get_settings().document_timeout_seconds
     response = client.messages.create(
         model=AI_MODEL,
         max_tokens=5000,

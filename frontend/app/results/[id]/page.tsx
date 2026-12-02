@@ -1,11 +1,9 @@
 import ResultsContent, { type Diagnostic } from './ResultsContent'
+import { API_URL } from '@/lib/api'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 const FETCH_TIMEOUT_MS = 8000
 
-export default async function ResultsPage(props: {
-  params: Promise<{ id: string }>
-}) {
+export default async function ResultsPage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params
 
   let diagnostic: Diagnostic | null = null
@@ -43,11 +41,5 @@ export default async function ResultsPage(props: {
     clearTimeout(timer)
   }
 
-  return (
-    <ResultsContent
-      diagnostic={diagnostic}
-      id={id}
-      notFound={notFound || !diagnostic}
-    />
-  )
+  return <ResultsContent diagnostic={diagnostic} id={id} notFound={notFound || !diagnostic} />
 }

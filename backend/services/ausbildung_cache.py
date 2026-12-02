@@ -49,9 +49,13 @@ def fetch_job_description(refnr: str, supabase) -> str | None:
     """
     # Cache-hit path: if fetched_at is set (even if description is NULL, we already tried)
     try:
-        result = supabase.table("ausbildung_positions").select(
-            "full_description, full_description_fetched_at"
-        ).eq("refnr", refnr).single().execute()
+        result = (
+            supabase.table("ausbildung_positions")
+            .select("full_description, full_description_fetched_at")
+            .eq("refnr", refnr)
+            .single()
+            .execute()
+        )
         row = result.data or {}
         if row.get("full_description_fetched_at") is not None:
             return row.get("full_description")
@@ -121,9 +125,7 @@ def refresh_all_positions() -> dict:
             }
 
             try:
-                supabase.table("ausbildung_positions").upsert(
-                    row, on_conflict="refnr"
-                ).execute()
+                supabase.table("ausbildung_positions").upsert(row, on_conflict="refnr").execute()
             except Exception as e:
                 print(f"Failed to upsert position {refnr}: {e}")
 

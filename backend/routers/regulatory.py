@@ -1,9 +1,8 @@
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Literal
 
-import httpx
+from services.mailer import send_email
 from services.email_templates import regulatory_update_email
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -37,9 +36,7 @@ def trigger_regulatory_check():
 def list_pending_changes():
     supabase = get_supabase()
     with supabase_guard("fetching pending regulatory changes"):
-        result = supabase.table("regulatory_changes").select("*").eq(
-            "review_status", "pending"
-        ).order("detected_at", desc=True).execute()
+        result = supabase.table("regulatory_changes").select("*").eq("review_status", "pending").order("detected_at", desc=True).execute()
     return result.data
 
 
@@ -53,9 +50,7 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
     now = datetime.now(timezone.utc).isoformat()
 
     with supabase_guard("fetching regulatory change for review"):
-        result = supabase.table("regulatory_changes").select("*").eq(
-            "id", change_id
-        ).single().execute()
+        result = supabase.table("regulatory_changes").select("*").eq("id", change_id).single().execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="Regulatory change not found")
 
@@ -63,20 +58,24 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
 
     if body.action == "reject":
         with supabase_guard("rejecting regulatory change"):
-            supabase.table("regulatory_changes").update({
-                "review_status": "rejected",
-                "reviewed_by": "admin",
-                "reviewed_at": now,
-            }).eq("id", change_id).execute()
+            supabase.table("regulatory_changes").update(
+                {
+                    "review_status": "rejected",
+                    "reviewed_by": "admin",
+                    "reviewed_at": now,
+                }
+            ).eq("id", change_id).execute()
         return {"status": "ok", "action": "rejected"}
 
     # approve
     with supabase_guard("approving regulatory change"):
-        supabase.table("regulatory_changes").update({
-            "review_status": "approved",
-            "reviewed_by": "admin",
-            "reviewed_at": now,
-        }).eq("id", change_id).execute()
+        supabase.table("regulatory_changes").update(
+            {
+                "review_status": "approved",
+                "reviewed_by": "admin",
+                "reviewed_at": now,
+            }
+        ).eq("id", change_id).execute()
 
     pathway_tag = change.get("pathway_tag")
     summary = change.get("summary", "")
@@ -84,13 +83,11 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
     # Query diagnostics whose student pathway matches the change's pathway_tag.
     # students!inner forces an inner join so rows without a linked student are excluded.
     with supabase_guard("fetching diagnostics matching pathway for regulatory alert"):
-        diag_result = supabase.table("diagnostics").select(
-            "id, students!inner(email, name, pathway)"
-        ).eq("students.pathway", pathway_tag).execute()
+        diag_result = (
+            supabase.table("diagnostics").select("id, students!inner(email, name, pathway)").eq("students.pathway", pathway_tag).execute()
+        )
     diagnostics = diag_result.data or []
 
-    resend_key = os.getenv("RESEND_API_KEY")
-    from_addr = os.getenv("RESEND_FROM_EMAIL", "hello@klaradvisory.de")
     message = regulatory_update_email(summary=summary)
     req_id = get_request_id()
     alerts_sent = 0
@@ -107,50 +104,25 @@ def review_regulatory_change(change_id: str, body: RegulatoryReviewAction):
             )
             continue
 
-        if not resend_key:
-            logger.warning("RESEND_API_KEY not set — skipping regulatory alert")
+        sent = send_email(
+            to=email,
+            subject=message.subject,
+            html=message.html,
+            text=message.text,
+            purpose=f"regulatory alert for diagnostic {diagnostic_id}",
+        )
+        if not sent:
             continue
 
         try:
-            resp = httpx.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {resend_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from": f"Klar <{from_addr}>",
-                    "reply_to": os.getenv("RESEND_REPLY_TO", "hello@klaradvisory.de"),
-                    "to": [email],
-                    "subject": message.subject,
-                    "html": message.html,
-                    "text": message.text,
-                },
-                timeout=10.0,
-            )
-            if resp.status_code >= 400:
-                logger.warning(
-                    "Regulatory alert email failed: status=%s body=%s diagnostic=%s",
-                    resp.status_code,
-                    resp.text[:200],
-                    diagnostic_id,
-                )
-                continue
-        except Exception as exc:
-            logger.warning(
-                "Regulatory alert email error for diagnostic %s: %s",
-                diagnostic_id,
-                exc,
-            )
-            continue
-
-        try:
-            supabase.table("alerts_sent").insert({
-                "change_id": change_id,
-                "diagnostic_id": diagnostic_id,
-                "sent_at": now,
-                "request_id": req_id,
-            }).execute()
+            supabase.table("alerts_sent").insert(
+                {
+                    "change_id": change_id,
+                    "diagnostic_id": diagnostic_id,
+                    "sent_at": now,
+                    "request_id": req_id,
+                }
+            ).execute()
             alerts_sent += 1
         except Exception as exc:
             logger.warning(

@@ -13,6 +13,7 @@ Covers:
   - Cache-miss path: HTTP fetch succeeds, description cached and returned
   - Missing description field in response → None returned
 """
+
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -25,22 +26,18 @@ from services.ausbildung_cache import fetch_job_description
 def _make_supabase(*, row: dict):
     """Return a Supabase mock whose single-row select always returns `row`."""
     sb = MagicMock()
-    (
-        sb.table.return_value
-        .select.return_value
-        .eq.return_value
-        .single.return_value
-        .execute.return_value
-    ) = SimpleNamespace(data=row)
+    (sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value) = SimpleNamespace(data=row)
     return sb
 
 
 class CacheHitTests(unittest.TestCase):
     def test_returns_cached_description_without_http_call(self):
-        sb = _make_supabase(row={
-            "full_description": "Cached description text",
-            "full_description_fetched_at": "2026-06-20T10:00:00Z",
-        })
+        sb = _make_supabase(
+            row={
+                "full_description": "Cached description text",
+                "full_description_fetched_at": "2026-06-20T10:00:00Z",
+            }
+        )
         with patch("httpx.get") as mock_get:
             result = fetch_job_description("10000-123456-S", sb)
 
@@ -49,10 +46,12 @@ class CacheHitTests(unittest.TestCase):
 
     def test_returns_none_from_cache_when_description_is_null_but_already_fetched(self):
         """fetched_at set but description NULL — honour the cache (position has no text)."""
-        sb = _make_supabase(row={
-            "full_description": None,
-            "full_description_fetched_at": "2026-06-20T10:00:00Z",
-        })
+        sb = _make_supabase(
+            row={
+                "full_description": None,
+                "full_description_fetched_at": "2026-06-20T10:00:00Z",
+            }
+        )
         with patch("httpx.get") as mock_get:
             result = fetch_job_description("10000-nulldesc-S", sb)
 
@@ -73,9 +72,7 @@ class GracefulFailureTests(unittest.TestCase):
         """HTTPStatusError (e.g. 404) must be caught; None returned, no raise."""
         sb = _make_supabase(row={"full_description": None, "full_description_fetched_at": None})
         mock_response = MagicMock()
-        mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "404 Not Found", request=MagicMock(), response=MagicMock()
-        )
+        mock_response.raise_for_status.side_effect = httpx.HTTPStatusError("404 Not Found", request=MagicMock(), response=MagicMock())
         with patch("httpx.get", return_value=mock_response):
             result = fetch_job_description("expired-refnr", sb)
 
@@ -84,13 +81,9 @@ class GracefulFailureTests(unittest.TestCase):
     def test_returns_none_when_cache_lookup_raises_and_http_also_fails(self):
         """Both cache and HTTP fail → None, nothing raised."""
         sb = MagicMock()
-        (
-            sb.table.return_value
-            .select.return_value
-            .eq.return_value
-            .single.return_value
-            .execute.side_effect
-        ) = Exception("column does not exist")
+        (sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.side_effect) = Exception(
+            "column does not exist"
+        )
 
         with patch("httpx.get", side_effect=Exception("network error")):
             result = fetch_job_description("any-refnr", sb)

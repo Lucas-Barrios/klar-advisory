@@ -1,22 +1,24 @@
+'use client'
 // The progress token authorises a candidate's own tracker and pool-consent
-// changes. It is kept on the candidate's device so consent can be withdrawn
-// later without an account.
+// changes. It is kept on the candidate's device (session and local storage)
+// so consent can be withdrawn later without an account.
+
+import { readStored, useStoredValue, writeStored } from './browserStore'
 
 const key = (diagnosticId: string) => `klar_progress_token_${diagnosticId}`
 
 export function storeProgressToken(diagnosticId: string, token: string): void {
-  try {
-    sessionStorage.setItem(key(diagnosticId), token)
-    localStorage.setItem(key(diagnosticId), token)
-  } catch {
-    /* storage unavailable (private mode) */
-  }
+  writeStored('session', key(diagnosticId), token)
+  writeStored('local', key(diagnosticId), token)
 }
 
 export function readProgressToken(diagnosticId: string): string | null {
-  try {
-    return sessionStorage.getItem(key(diagnosticId)) ?? localStorage.getItem(key(diagnosticId))
-  } catch {
-    return null
-  }
+  return readStored('session', key(diagnosticId)) ?? readStored('local', key(diagnosticId))
+}
+
+/** The candidate's token for this report, or null on the server and on other devices. */
+export function useProgressToken(diagnosticId: string): string | null {
+  const [fromSession] = useStoredValue('session', key(diagnosticId))
+  const [fromLocal] = useStoredValue('local', key(diagnosticId))
+  return fromSession ?? fromLocal
 }

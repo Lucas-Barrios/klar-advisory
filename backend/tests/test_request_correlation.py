@@ -7,6 +7,7 @@ Covers:
 - RequestIdFilter injects request_id into log records without modifying call sites
 - Background tasks receive the request_id from the originating request
 """
+
 import asyncio
 import logging
 import unittest
@@ -22,6 +23,7 @@ from services.request_id import RequestIdFilter, get_request_id, set_request_id
 # ---------------------------------------------------------------------------
 # Shared fake Supabase
 # ---------------------------------------------------------------------------
+
 
 class _FakeTable:
     def __init__(self, supabase, table_name):
@@ -77,6 +79,7 @@ class _FakeSupabase:
 # Helper: minimal AI output that build_usage_event populates
 # ---------------------------------------------------------------------------
 
+
 def _ai_output() -> dict:
     return {
         "overall_score": 65,
@@ -123,9 +126,11 @@ def _student_payload() -> dict:
 # Middleware tests (via TestClient — exercises the full ASGI stack)
 # ---------------------------------------------------------------------------
 
+
 class RequestIdMiddlewareTests(unittest.TestCase):
     def setUp(self):
         from main import app
+
         self.client = TestClient(app, raise_server_exceptions=False)
 
     def test_health_response_has_x_request_id_header(self):
@@ -162,9 +167,7 @@ class RequestIdMiddlewareTests(unittest.TestCase):
             # side_effect (not return_value) so _ai_output() — and its
             # build_usage_event() call — runs lazily inside the request handler,
             # after the middleware has set the request_id contextvar.
-            with patch.object(
-                diagnostic_router, "run_diagnostic", side_effect=lambda *a, **kw: _ai_output()
-            ):
+            with patch.object(diagnostic_router, "run_diagnostic", side_effect=lambda *a, **kw: _ai_output()):
                 resp = self.client.post(
                     "/api/diagnostic/",
                     json=_student_payload(),
@@ -188,14 +191,20 @@ class RequestIdMiddlewareTests(unittest.TestCase):
 # RequestIdFilter — log injection without touching call sites
 # ---------------------------------------------------------------------------
 
+
 class RequestIdFilterTests(unittest.TestCase):
     def test_filter_injects_request_id_into_log_record(self):
         set_request_id("filter-test-id")
         try:
             f = RequestIdFilter()
             record = logging.LogRecord(
-                name="test", level=logging.INFO,
-                pathname="", lineno=0, msg="hello", args=(), exc_info=None,
+                name="test",
+                level=logging.INFO,
+                pathname="",
+                lineno=0,
+                msg="hello",
+                args=(),
+                exc_info=None,
             )
             f.filter(record)
             self.assertEqual(record.request_id, "filter-test-id")
@@ -206,8 +215,13 @@ class RequestIdFilterTests(unittest.TestCase):
         set_request_id("-")
         f = RequestIdFilter()
         record = logging.LogRecord(
-            name="test", level=logging.INFO,
-            pathname="", lineno=0, msg="background", args=(), exc_info=None,
+            name="test",
+            level=logging.INFO,
+            pathname="",
+            lineno=0,
+            msg="background",
+            args=(),
+            exc_info=None,
         )
         f.filter(record)
         self.assertEqual(record.request_id, "-")
@@ -219,10 +233,13 @@ class RequestIdFilterTests(unittest.TestCase):
             f = RequestIdFilter()
             # Simulate what a logger.warning("some message") call produces
             record = logging.LogRecord(
-                name="routers.payments", level=logging.WARNING,
-                pathname="payments.py", lineno=99,
+                name="routers.payments",
+                level=logging.WARNING,
+                pathname="payments.py",
+                lineno=99,
                 msg="checkout.session.completed received but payment_status=%s — ignoring",
-                args=("unpaid",), exc_info=None,
+                args=("unpaid",),
+                exc_info=None,
             )
             f.filter(record)
             self.assertEqual(record.request_id, "payments-test-rid")
@@ -234,6 +251,7 @@ class RequestIdFilterTests(unittest.TestCase):
 # Background task propagation
 # ---------------------------------------------------------------------------
 
+
 class BackgroundTaskPropagationTests(unittest.TestCase):
     def test_notify_review_pending_sets_request_id_before_logging(self):
         from routers.diagnostic import notify_review_pending
@@ -244,12 +262,11 @@ class BackgroundTaskPropagationTests(unittest.TestCase):
             # Simulate: request_id NOT in contextvar (background context)
             set_request_id("-")
             # The explicit request_id arg simulates what create_diagnostic passes
-            await notify_review_pending(
-                "diag-bg-1", "Test", "t@example.com", "university", "bg-task-rid-42"
-            )
+            await notify_review_pending("diag-bg-1", "Test", "t@example.com", "university", "bg-task-rid-42")
             captured["rid"] = get_request_id()
 
         import os
+
         with patch.dict(os.environ, {"N8N_WEBHOOK_URL": ""}):
             asyncio.run(run())
 
@@ -267,12 +284,10 @@ class BackgroundTaskPropagationTests(unittest.TestCase):
         fake_db = _FakeSupabase()
         # match_positions is imported locally inside run_ausbildung_matching,
         # so we patch it at its source module.
-        with patch("routers.diagnostic.get_supabase", return_value=fake_db):
+        with patch("services.matching_job.get_supabase", return_value=fake_db):
             with patch("agents.ausbildung_matcher.match_positions", fake_match):
                 set_request_id("-")
-                run_ausbildung_matching(
-                    "diag-bg-2", "student-bg-2", {}, "bg-matching-rid-77"
-                )
+                run_ausbildung_matching("diag-bg-2", "student-bg-2", {}, "bg-matching-rid-77")
 
         self.assertEqual(captured.get("rid_during"), "bg-matching-rid-77")
 

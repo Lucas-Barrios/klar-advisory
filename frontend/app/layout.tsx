@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Atkinson_Hyperlegible_Next, Big_Shoulders } from 'next/font/google'
 import './globals.css'
 import { LanguageProvider } from '@/lib/LanguageContext'
-import Nav from './components/Nav'
+import Nav from '@/components/Nav'
 
 // Display: signage face for headlines and the arrivals board (opsz 72 = display cut).
 const display = Big_Shoulders({
@@ -43,7 +43,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${display.variable} ${text.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col" style={{ background: '#1B2229', color: '#F4F6F8' }}>
+      <body className="min-h-full flex flex-col" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
         <LanguageProvider>
           <Nav />
           <main className="flex-1">{children}</main>

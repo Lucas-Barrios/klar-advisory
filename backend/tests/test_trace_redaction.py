@@ -7,6 +7,7 @@ Covers:
   - Original dict is never mutated (operates on a deep copy)
   - Content passed to Anthropic's messages.create() is fully unredacted (critical constraint)
 """
+
 import json
 import unittest
 from unittest.mock import MagicMock
@@ -167,33 +168,35 @@ class AnthropicCallUnredactedTests(unittest.TestCase):
     """
 
     def _valid_diagnostic_response(self) -> str:
-        return json.dumps({
-            "overall_score": 65,
-            "language_score": 55,
-            "education_score": 70,
-            "pathway_fit_score": 60,
-            "timeline_score": 65,
-            "financial_score": 50,
-            "documentation_score": 60,
-            "summary": "Good candidate with room to grow.",
-            "next_step_message": "Book a consultation, Maria.",
-            "roadmap": [
-                {
-                    "month": 1,
-                    "title": "Start German",
-                    "description": "Enroll in a language course.",
-                    "action_items": ["Find a Goethe Institut class"],
-                }
-            ],
-            "recommendations": [
-                {
-                    "name": "Goethe Institut",
-                    "type": "organization",
-                    "description": "German language courses.",
-                    "url": None,
-                }
-            ],
-        })
+        return json.dumps(
+            {
+                "overall_score": 65,
+                "language_score": 55,
+                "education_score": 70,
+                "pathway_fit_score": 60,
+                "timeline_score": 65,
+                "financial_score": 50,
+                "documentation_score": 60,
+                "summary": "Good candidate with room to grow.",
+                "next_step_message": "Book a consultation, Maria.",
+                "roadmap": [
+                    {
+                        "month": 1,
+                        "title": "Start German",
+                        "description": "Enroll in a language course.",
+                        "action_items": ["Find a Goethe Institut class"],
+                    }
+                ],
+                "recommendations": [
+                    {
+                        "name": "Goethe Institut",
+                        "type": "organization",
+                        "description": "German language courses.",
+                        "url": None,
+                    }
+                ],
+            }
+        )
 
     def test_run_diagnostic_sends_unredacted_content_to_anthropic(self):
         from agents.germany_diagnostic import run_diagnostic

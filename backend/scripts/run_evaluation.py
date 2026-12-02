@@ -37,6 +37,7 @@ DESIGN NOTE — expected_overall_score injection
   comparison at runtime. For DB-sourced examples without this annotation, the
   overall_score dimension is excluded from scoring (returns None, not penalized).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -50,6 +51,7 @@ from typing import Any
 # ---------------------------------------------------------------------------
 # Fake Anthropic client for --dry-run
 # ---------------------------------------------------------------------------
+
 
 def _make_fake_response(example: dict[str, Any]) -> SimpleNamespace:
     """Return a schema-valid diagnostic response derived from the example's expected labels.
@@ -89,13 +91,8 @@ def _make_fake_response(example: dict[str, Any]) -> SimpleNamespace:
         "timeline_score": timeline_mid,
         "financial_score": int(remainder),
         "documentation_score": int(remainder),
-        "summary": (
-            f"Dry-run evaluation candidate. Pathway: {pathway}. "
-            f"German level: {german_level}. Timeline: {timeline}."
-        ),
-        "next_step_message": (
-            "Hi there, book a free consultation to discuss your readiness plan."
-        ),
+        "summary": (f"Dry-run evaluation candidate. Pathway: {pathway}. German level: {german_level}. Timeline: {timeline}."),
+        "next_step_message": ("Hi there, book a free consultation to discuss your readiness plan."),
         "roadmap": [
             {
                 "month": 1,
@@ -142,6 +139,7 @@ class FakeAnthropicClient:
 # ---------------------------------------------------------------------------
 # Seed data lookup (expected_overall_score injection)
 # ---------------------------------------------------------------------------
+
 
 def _build_seed_lookup() -> dict[str, int | None]:
     """Return {source_key: expected_overall_score} from the local seed data.
@@ -190,6 +188,7 @@ def _inject_expected_overall_score(
 # Core runner
 # ---------------------------------------------------------------------------
 
+
 def run_evaluation(
     supabase: Any,
     dataset_id: str,
@@ -208,9 +207,9 @@ def run_evaluation(
     effective_run_type = run_type or ("dry_run" if dry_run else "live")
 
     # Fetch examples for this dataset
-    examples_result = supabase.table("evaluation_examples").select("*").eq(
-        "dataset_id", dataset_id
-    ).order("created_at", desc=False).execute()
+    examples_result = (
+        supabase.table("evaluation_examples").select("*").eq("dataset_id", dataset_id).order("created_at", desc=False).execute()
+    )
     examples = examples_result.data or []
 
     if not examples:
@@ -220,10 +219,13 @@ def run_evaluation(
     seed_lookup = _build_seed_lookup()
 
     # Create evaluation run
-    run_row = create_evaluation_run(supabase, {
-        "dataset_id": dataset_id,
-        "run_type": effective_run_type,
-    })
+    run_row = create_evaluation_run(
+        supabase,
+        {
+            "dataset_id": dataset_id,
+            "run_type": effective_run_type,
+        },
+    )
     run_id = run_row["id"]
     print(f"[run] Created evaluation_run id={run_id} type={effective_run_type}")
     print(f"[run] {len(examples)} examples to evaluate")
@@ -273,6 +275,7 @@ def run_evaluation(
             # record_evaluation_result re-fetches from DB (which lacks that column), so
             # we pass explicit score/passed to override the DB-based comparison.
             from services.evaluation import compare_prediction as _compare
+
             prediction_for_compare = {
                 "predicted_pathway": student_data.get("pathway"),
                 "predicted_german_level": student_data.get("german_level"),
@@ -295,13 +298,15 @@ def run_evaluation(
                 "input_tokens": usage.get("input_tokens", 0),
                 "output_tokens": usage.get("output_tokens", 0),
                 "estimated_cost": usage.get("estimated_cost", 0.0),
-                "notes": json.dumps({
-                    "predicted_overall_score": ai_output.get("overall_score"),
-                    "expected_overall_score": example.get("expected_overall_score"),
-                    "field_scores": local_comparison["field_scores"],
-                    "summary": (ai_output.get("summary") or "")[:200],
-                    "next_step_message": (ai_output.get("next_step_message") or "")[:200],
-                }),
+                "notes": json.dumps(
+                    {
+                        "predicted_overall_score": ai_output.get("overall_score"),
+                        "expected_overall_score": example.get("expected_overall_score"),
+                        "field_scores": local_comparison["field_scores"],
+                        "summary": (ai_output.get("summary") or "")[:200],
+                        "next_step_message": (ai_output.get("next_step_message") or "")[:200],
+                    }
+                ),
             }
 
             result_row = record_evaluation_result(supabase, run_id, prediction)
@@ -314,9 +319,7 @@ def run_evaluation(
                 overall_pred = ai_output.get("overall_score")
                 overall_exp = example.get("expected_overall_score")
                 score_note = (
-                    f"overall {overall_pred} (exp {overall_exp})"
-                    if overall_exp is not None
-                    else f"overall {overall_pred} (no expected)"
+                    f"overall {overall_pred} (exp {overall_exp})" if overall_exp is not None else f"overall {overall_pred} (no expected)"
                 )
                 print(
                     f"  [{i:02d}] {status} score={result_row.get('score', 0):.3f} "
@@ -330,12 +333,16 @@ def run_evaluation(
             print(f"  [{i:02d}] ERROR example_id={example['id']}: {exc}", file=sys.stderr)
             # Record the error result
             try:
-                record_evaluation_result(supabase, run_id, {
-                    "example_id": example["id"],
-                    "latency_ms": latency_ms,
-                    "error_type": type(exc).__name__,
-                    "notes": str(exc)[:500],
-                })
+                record_evaluation_result(
+                    supabase,
+                    run_id,
+                    {
+                        "example_id": example["id"],
+                        "latency_ms": latency_ms,
+                        "error_type": type(exc).__name__,
+                        "notes": str(exc)[:500],
+                    },
+                )
             except Exception:
                 pass
 
@@ -366,14 +373,9 @@ def run_evaluation(
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def _get_dataset_id(supabase: Any, dataset_name: str, dataset_version: str) -> str | None:
-    result = (
-        supabase.table("evaluation_datasets")
-        .select("id")
-        .eq("name", dataset_name)
-        .eq("version", dataset_version)
-        .execute()
-    )
+    result = supabase.table("evaluation_datasets").select("id").eq("name", dataset_name).eq("version", dataset_version).execute()
     rows = result.data or []
     return rows[0]["id"] if rows else None
 
@@ -411,7 +413,8 @@ def main() -> None:
         help="Dataset version (used with --dataset-name). Default: 1",
     )
     parser.add_argument(
-        "--verbose", "-v",
+        "--verbose",
+        "-v",
         action="store_true",
         help="Print per-example pass/fail detail.",
     )
@@ -425,6 +428,7 @@ def main() -> None:
     sys.path.insert(0, os.path.dirname(here))
 
     from dotenv import load_dotenv
+
     load_dotenv()
 
     if is_live:
@@ -439,6 +443,7 @@ def main() -> None:
             sys.exit(0)
 
     from database import get_supabase
+
     supabase = get_supabase()
 
     dataset_id = args.dataset_id

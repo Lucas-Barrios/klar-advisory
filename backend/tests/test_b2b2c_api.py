@@ -36,41 +36,68 @@ def env():
 
 def seed_candidate(db: FakeDB, *, consent=True, german="B1", trades=("hospitality",)):
     token = generate_progress_token()
-    student = db.table("students").insert({
-        "name": "Valentina Gómez Ruiz",
-        "email": "valentina@example.com",
-        "country": "Colombia",
-        "age": 22,
-        "pathway": "ausbildung",
-        "german_level": german,
-        "education_level": "high_school",
-        "work_experience_years": 1,
-        "timeline": "6_months",
-        "financial_situation": "private detail",
-        "employer_sharing_consent": consent,
-        "trade_interests": list(trades),
-        "has_school_leaving_certificate": True,
-        "german_course_enrolled": True,
-    }).execute().data[0]
-    diagnostic = db.table("diagnostics").insert({
-        "student_id": student["id"],
-        "status": "approved",
-        "overall_score": 75,
-        "financial_score": 30,
-        "progress_token_hash": hash_progress_token(token),
-    }).execute().data[0]
+    student = (
+        db.table("students")
+        .insert(
+            {
+                "name": "Valentina Gómez Ruiz",
+                "email": "valentina@example.com",
+                "country": "Colombia",
+                "age": 22,
+                "pathway": "ausbildung",
+                "german_level": german,
+                "education_level": "high_school",
+                "work_experience_years": 1,
+                "timeline": "6_months",
+                "financial_situation": "private detail",
+                "employer_sharing_consent": consent,
+                "trade_interests": list(trades),
+                "has_school_leaving_certificate": True,
+                "german_course_enrolled": True,
+            }
+        )
+        .execute()
+        .data[0]
+    )
+    diagnostic = (
+        db.table("diagnostics")
+        .insert(
+            {
+                "student_id": student["id"],
+                "status": "approved",
+                "overall_score": 75,
+                "financial_score": 30,
+                "progress_token_hash": hash_progress_token(token),
+            }
+        )
+        .execute()
+        .data[0]
+    )
     return student, diagnostic, token
 
 
 def onboard_employer(client):
-    employer = client.post("/api/admin/employers", headers=ADMIN, json={
-        "legal_name": "Hotel Spree GmbH", "city": "Berlin", "sector": "hospitality", "status": "loi",
-    }).json()
+    employer = client.post(
+        "/api/admin/employers",
+        headers=ADMIN,
+        json={
+            "legal_name": "Hotel Spree GmbH",
+            "city": "Berlin",
+            "sector": "hospitality",
+            "status": "loi",
+        },
+    ).json()
     issued = client.post(f"/api/admin/employers/{employer['id']}/tokens", headers=ADMIN, json={"label": "HR"}).json()
-    position = client.post(f"/api/admin/employers/{employer['id']}/positions", headers=ADMIN, json={
-        "beruf": "Hotelfachmann/-frau", "trade_cluster": "hospitality", "start_date": "2027-09-01",
-        "min_german_level": "B1",
-    }).json()
+    position = client.post(
+        f"/api/admin/employers/{employer['id']}/positions",
+        headers=ADMIN,
+        json={
+            "beruf": "Hotelfachmann/-frau",
+            "trade_cluster": "hospitality",
+            "start_date": "2027-09-01",
+            "min_german_level": "B1",
+        },
+    ).json()
     return employer, {"Authorization": f"Bearer {issued['token']}"}, position, issued
 
 
@@ -101,15 +128,20 @@ def test_full_pipeline_to_probation_accrues_fees(env):
     assert suggestions[0]["student"]["id"] == student["id"]
     assert suggestions[0]["match"]["score"] > 0
 
-    intro = client.post("/api/admin/introductions", headers=ADMIN, json={
-        "position_id": position["id"], "student_id": student["id"], "consultant_note": "Strong B1",
-    }).json()
+    intro = client.post(
+        "/api/admin/introductions",
+        headers=ADMIN,
+        json={
+            "position_id": position["id"],
+            "student_id": student["id"],
+            "consultant_note": "Strong B1",
+        },
+    ).json()
     assert intro["status"] == "proposed"
 
     # Not visible to the employer until a consultant shares it.
     assert client.get("/api/employer/candidates", headers=emp).json() == []
-    assert client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=ADMIN,
-                       json={"to": "shared"}).status_code == 200
+    assert client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=ADMIN, json={"to": "shared"}).status_code == 200
 
     cards = client.get("/api/employer/candidates", headers=emp).json()
     assert len(cards) == 1
@@ -121,16 +153,16 @@ def test_full_pipeline_to_probation_accrues_fees(env):
     for decision in ("interested", "interviewing"):
         r = client.post(f"/api/employer/candidates/{intro['id']}/decision", headers=emp, json={"decision": decision})
         assert r.status_code == 200 and r.json()["fee_eur_cents"] is None
-    r = client.post(f"/api/employer/candidates/{intro['id']}/decision", headers=emp,
-                    json={"decision": "contract_signed"})
+    r = client.post(f"/api/employer/candidates/{intro['id']}/decision", headers=emp, json={"decision": "contract_signed"})
     assert r.json()["fee_eur_cents"] == 100_000
 
     # Employer cannot self-report later milestones.
-    assert client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=emp,
-                       json={"to": "visa_granted"}).status_code in (401, 403)
+    assert client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=emp, json={"to": "visa_granted"}).status_code in (
+        401,
+        403,
+    )
     for step in ("visa_granted", "started", "probation_passed"):
-        assert client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=ADMIN,
-                           json={"to": step}).status_code == 200
+        assert client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=ADMIN, json={"to": step}).status_code == 200
 
     ledger = client.get("/api/admin/fees", headers=ADMIN).json()
     assert sorted(e["milestone"] for e in ledger["events"]) == ["contract_signed", "probation_passed", "started"]
@@ -147,11 +179,9 @@ def test_invalid_transitions_return_409(env):
     client, db = env
     _, emp, position, _ = onboard_employer(client)
     student, _, _ = seed_candidate(db)
-    intro = client.post("/api/admin/introductions", headers=ADMIN,
-                        json={"position_id": position["id"], "student_id": student["id"]}).json()
+    intro = client.post("/api/admin/introductions", headers=ADMIN, json={"position_id": position["id"], "student_id": student["id"]}).json()
     client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=ADMIN, json={"to": "shared"})
-    r = client.post(f"/api/employer/candidates/{intro['id']}/decision", headers=emp,
-                    json={"decision": "contract_signed"})
+    r = client.post(f"/api/employer/candidates/{intro['id']}/decision", headers=emp, json={"decision": "contract_signed"})
     assert r.status_code == 409
 
 
@@ -161,8 +191,7 @@ def test_ineligible_or_blocked_candidates_cannot_be_introduced(env):
     no_consent, _, _ = seed_candidate(db, consent=False)
     low_german, _, _ = seed_candidate(db, german="A1")
     for s in (no_consent, low_german):
-        r = client.post("/api/admin/introductions", headers=ADMIN,
-                        json={"position_id": position["id"], "student_id": s["id"]})
+        r = client.post("/api/admin/introductions", headers=ADMIN, json={"position_id": position["id"], "student_id": s["id"]})
         assert r.status_code == 409
     assert client.get("/api/admin/pool", headers=ADMIN).json() == []
 
@@ -172,16 +201,15 @@ def test_employers_are_isolated(env):
     _, emp_a, position_a, _ = onboard_employer(client)
     _, emp_b, _, _ = onboard_employer(client)
     student, _, _ = seed_candidate(db)
-    intro = client.post("/api/admin/introductions", headers=ADMIN,
-                        json={"position_id": position_a["id"], "student_id": student["id"]}).json()
+    intro = client.post(
+        "/api/admin/introductions", headers=ADMIN, json={"position_id": position_a["id"], "student_id": student["id"]}
+    ).json()
     client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=ADMIN, json={"to": "shared"})
 
     assert client.get("/api/employer/candidates", headers=emp_b).json() == []
-    r = client.post(f"/api/employer/candidates/{intro['id']}/decision", headers=emp_b,
-                    json={"decision": "interested"})
+    r = client.post(f"/api/employer/candidates/{intro['id']}/decision", headers=emp_b, json={"decision": "interested"})
     assert r.status_code == 404
-    assert client.patch(f"/api/employer/positions/{position_a['id']}", headers=emp_b,
-                        json={"seats": 3}).status_code == 404
+    assert client.patch(f"/api/employer/positions/{position_a['id']}", headers=emp_b, json={"seats": 3}).status_code == 404
 
 
 def test_revoked_or_unknown_token_is_rejected(env):
@@ -198,15 +226,23 @@ def test_consent_withdrawal_closes_open_introductions_and_hides_profile(env):
     client, db = env
     _, emp, position, _ = onboard_employer(client)
     student, diagnostic, token = seed_candidate(db)
-    intro = client.post("/api/admin/introductions", headers=ADMIN,
-                        json={"position_id": position["id"], "student_id": student["id"]}).json()
+    intro = client.post("/api/admin/introductions", headers=ADMIN, json={"position_id": position["id"], "student_id": student["id"]}).json()
     client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=ADMIN, json={"to": "shared"})
 
     # Wrong token cannot change consent.
-    assert client.patch(f"/api/diagnostic/{diagnostic['id']}/pool-consent", json={"employer_sharing_consent": False},
-                        headers={"Authorization": "Bearer wrong"}).status_code == 403
-    r = client.patch(f"/api/diagnostic/{diagnostic['id']}/pool-consent", json={"employer_sharing_consent": False},
-                     headers={"Authorization": f"Bearer {token}"})
+    assert (
+        client.patch(
+            f"/api/diagnostic/{diagnostic['id']}/pool-consent",
+            json={"employer_sharing_consent": False},
+            headers={"Authorization": "Bearer wrong"},
+        ).status_code
+        == 403
+    )
+    r = client.patch(
+        f"/api/diagnostic/{diagnostic['id']}/pool-consent",
+        json={"employer_sharing_consent": False},
+        headers={"Authorization": f"Bearer {token}"},
+    )
     assert r.status_code == 200
 
     assert db.rows("introductions")[0]["status"] == "closed"
@@ -230,8 +266,7 @@ def test_stale_transition_is_rejected_and_creates_no_second_fee(env):
     client, db = env
     _, emp, position, _ = onboard_employer(client)
     student, _, _ = seed_candidate(db)
-    intro = client.post("/api/admin/introductions", headers=ADMIN,
-                        json={"position_id": position["id"], "student_id": student["id"]}).json()
+    intro = client.post("/api/admin/introductions", headers=ADMIN, json={"position_id": position["id"], "student_id": student["id"]}).json()
     for step in ("shared", "interested", "interviewing"):
         client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=ADMIN, json={"to": step})
     stale = dict(db.rows("introductions")[0])  # snapshot at 'interviewing'

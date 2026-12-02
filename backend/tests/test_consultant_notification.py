@@ -2,7 +2,8 @@
 
 import asyncio
 
-import routers.diagnostic as diag
+import services.mailer as mailer
+import services.notifications as notifications
 from services.email_templates import consultant_review_email
 
 
@@ -31,17 +32,29 @@ class FakeClient:
         return FakeResp()
 
 
+def fake_post(url, **kw):
+    FakeClient.calls.append((url, kw))
+    return FakeResp()
+
+
 def run(monkeypatch, env):
     FakeClient.calls = []
     for k in ("RESEND_API_KEY", "N8N_WEBHOOK_URL", "CONSULTANT_EMAIL", "ADMIN_URL"):
         monkeypatch.delenv(k, raising=False)
     for k, v in env.items():
         monkeypatch.setenv(k, v)
-    monkeypatch.setattr(diag.httpx, "AsyncClient", FakeClient)
-    asyncio.run(diag.notify_review_pending(
-        "d1", "Ana Lopez", "ana@example.com", "ausbildung", "rid",
-        {"country": "Brazil", "german_level": "B1", "overall_score": 63, "preferred_language": "pt"},
-    ))
+    monkeypatch.setattr(notifications.httpx, "AsyncClient", FakeClient)
+    monkeypatch.setattr(mailer.httpx, "post", fake_post)
+    asyncio.run(
+        notifications.notify_review_pending(
+            "d1",
+            "Ana Lopez",
+            "ana@example.com",
+            "ausbildung",
+            "rid",
+            {"country": "Brazil", "german_level": "B1", "overall_score": 63, "preferred_language": "pt"},
+        )
+    )
     return FakeClient.calls
 
 
@@ -70,8 +83,6 @@ def test_consultant_address_is_configurable(monkeypatch):
 
 
 def test_review_email_escapes_and_handles_missing_fields():
-    msg = consultant_review_email(
-        diagnostic_id="d1", first_name="<b>x</b>", details={}, review_url="https://k/admin"
-    )
+    msg = consultant_review_email(diagnostic_id="d1", first_name="<b>x</b>", details={}, review_url="https://k/admin")
     assert "<b>x</b>" not in msg.html and "&lt;b&gt;" in msg.html
     assert "Draft score" in msg.text

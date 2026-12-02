@@ -23,6 +23,7 @@ Usage:
     # Limit to the most recent N diagnostics
     python scripts/measure_url_hallucination_rate.py --limit 50
 """
+
 from __future__ import annotations
 
 import argparse
@@ -62,29 +63,29 @@ SAFE_DOMAINS: set[str] = {
     "iq-netzwerk.de",
     "www.iq-netzwerk.de",
     # Additional well-known institutions observed in production data
-    "bibb.de",                          # Bundesinstitut für Berufsbildung
+    "bibb.de",  # Bundesinstitut für Berufsbildung
     "www.bibb.de",
-    "anerkennung-in-deutschland.de",    # German gov. recognition portal (hosted by BIBB)
+    "anerkennung-in-deutschland.de",  # German gov. recognition portal (hosted by BIBB)
     "www.anerkennung-in-deutschland.de",
-    "dw.com",                           # Deutsche Welle
+    "dw.com",  # Deutsche Welle
     "www.dw.com",
     "learngerman.dw.com",
-    "deutschakademie.de",               # DeutschAkademie language school
+    "deutschakademie.de",  # DeutschAkademie language school
     "www.deutschakademie.de",
-    "ausbildung.de",                    # Ausbildung.de job board
+    "ausbildung.de",  # Ausbildung.de job board
     "www.ausbildung.de",
-    "zdh.de",                           # Zentralverband des Deutschen Handwerks
+    "zdh.de",  # Zentralverband des Deutschen Handwerks
     "www.zdh.de",
-    "giz.de",                           # Deutsche Gesellschaft für Internationale Zusammenarbeit
+    "giz.de",  # Deutsche Gesellschaft für Internationale Zusammenarbeit
     "www.giz.de",
-    "tu.berlin",                        # TU Berlin
+    "tu.berlin",  # TU Berlin
     "www.tu.berlin",
-    "ahk.de",                           # AHK umbrella (Auslandshandelskammern)
+    "ahk.de",  # AHK umbrella (Auslandshandelskammern)
     "www.ahk.de",
-    "ahkbrasil.com",                    # AHK Brazil
+    "ahkbrasil.com",  # AHK Brazil
     "www.ahkbrasil.com",
     "brasilien.ahk.de",
-    "ahkargentina.com.ar",              # AHK Argentina
+    "ahkargentina.com.ar",  # AHK Argentina
     "www.ahkargentina.com.ar",
     "argentina.ahk.de",
     "zab.de",
@@ -115,9 +116,7 @@ def classify_url(url: str | None) -> str:
             return "INVENTED"
         domain = parsed.netloc.lower().lstrip("www.")
         fqdn = parsed.netloc.lower()
-        if fqdn in SAFE_DOMAINS or f"www.{domain}" in SAFE_DOMAINS or domain in {
-            d.lstrip("www.") for d in SAFE_DOMAINS
-        }:
+        if fqdn in SAFE_DOMAINS or f"www.{domain}" in SAFE_DOMAINS or domain in {d.lstrip("www.") for d in SAFE_DOMAINS}:
             return "OK"
         return "INVENTED"
     except Exception:
@@ -148,9 +147,11 @@ def main() -> None:
     sys.path.insert(0, os.path.dirname(here))
 
     from dotenv import load_dotenv
+
     load_dotenv()
 
     from database import get_supabase
+
     supabase = get_supabase()
 
     statuses = ["approved"]
@@ -158,13 +159,7 @@ def main() -> None:
         statuses.append("pending")
 
     # Discover which column holds recommendations — try ai_output first, fall back to raw_output
-    sample = (
-        supabase.table("diagnostics")
-        .select("id")
-        .in_("status", statuses)
-        .limit(1)
-        .execute()
-    )
+    sample = supabase.table("diagnostics").select("id").in_("status", statuses).limit(1).execute()
     if not (sample.data or []):
         print(f"[measure] No diagnostics found with status in {statuses}.")
         sys.exit(0)
@@ -200,8 +195,9 @@ def main() -> None:
             if cleaned.startswith("```"):
                 # Strip ``` json\n ... ``` wrapper (legacy format before schema gate fix)
                 import re as _re
-                cleaned = _re.sub(r'^```json?\s*', '', cleaned).strip()
-                cleaned = _re.sub(r'\s*```$', '', cleaned).strip()
+
+                cleaned = _re.sub(r"^```json?\s*", "", cleaned).strip()
+                cleaned = _re.sub(r"\s*```$", "", cleaned).strip()
             try:
                 raw = json.loads(cleaned)
             except Exception:
@@ -218,11 +214,13 @@ def main() -> None:
             else:
                 invented_count += 1
                 if len(invented_examples) < 20:
-                    invented_examples.append({
-                        "diagnostic_id": diag["id"],
-                        "url": url,
-                        "rec_name": rec.get("name"),
-                    })
+                    invented_examples.append(
+                        {
+                            "diagnostic_id": diag["id"],
+                            "url": url,
+                            "rec_name": rec.get("name"),
+                        }
+                    )
 
     hallucination_rate = round(invented_count / total_urls, 4) if total_urls else None
     null_rate = round(null_count / total_urls, 4) if total_urls else None
@@ -233,14 +231,12 @@ def main() -> None:
     print(f"Diagnostics inspected : {len(diagnostics)}")
     print(f"Total URLs seen       : {total_urls}")
     print(
-        f"  NULL (withheld)     : {null_count}  ({null_rate*100:.1f}% of total)"
-        if null_rate is not None
-        else "  NULL (withheld)     : 0"
+        f"  NULL (withheld)     : {null_count}  ({null_rate * 100:.1f}% of total)" if null_rate is not None else "  NULL (withheld)     : 0"
     )
     print(f"  OK (safe domain)    : {ok_count}")
     print(f"  INVENTED            : {invented_count}")
     print(
-        f"\nHallucination rate    : {hallucination_rate*100:.1f}%"
+        f"\nHallucination rate    : {hallucination_rate * 100:.1f}%"
         if hallucination_rate is not None
         else "\nHallucination rate    : n/a (no URLs seen)"
     )

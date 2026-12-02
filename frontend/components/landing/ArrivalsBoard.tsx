@@ -39,9 +39,7 @@ export default function ArrivalsBoard({ copy }: { copy: LandingCopy['board'] }) 
       setBoot(false)
       setLit(idx)
       setRows((prev) =>
-        prev.map((r, i) =>
-          i === idx ? { stage: (r.stage + 1) % copy.stages.length, flip: !r.flip } : r,
-        ),
+        prev.map((r, i) => (i === idx ? { stage: (r.stage + 1) % copy.stages.length, flip: !r.flip } : r)),
       )
     }, TICK_MS)
     return () => window.clearInterval(id)
@@ -54,8 +52,7 @@ export default function ArrivalsBoard({ copy }: { copy: LandingCopy['board'] }) 
       <div className="mx-auto max-w-[1200px]">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-4">
           <h2 id="board-title" className="k-display m-0" style={{ fontSize: 40, lineHeight: 1 }}>
-            {copy.title}{' '}
-            {/* Bilingual like a German airport sign: the other language in grey. */}
+            {copy.title} {/* Bilingual like a German airport sign: the other language in grey. */}
             <span lang={copy.title === 'Ankunft' ? 'en' : 'de'} className="k-muted" style={{ fontWeight: 700 }}>
               {copy.title === 'Ankunft' ? 'Arrivals' : 'Ankunft'}
             </span>
@@ -98,12 +95,16 @@ export default function ArrivalsBoard({ copy }: { copy: LandingCopy['board'] }) 
                 className={`${grid} flex flex-wrap items-center gap-x-2 py-3`}
                 style={{ borderTop: '1px solid var(--k-board-line)' }}
               >
-                <span role="cell" className="font-bold">{route.from}</span>
                 <span role="cell" className="font-bold">
-                  <span className="md:hidden" aria-hidden="true">→ </span>
+                  {route.from}
+                </span>
+                <span role="cell" className="font-bold">
+                  <span className="md:hidden" aria-hidden="true">
+                    →{' '}
+                  </span>
                   {route.to}
                 </span>
-                <span role="cell" lang="de" className="hidden md:block" style={{ color: '#C9D2DA' }}>
+                <span role="cell" lang="de" className="hidden md:block" style={{ color: 'var(--text-soft)' }}>
                   {route.training}
                 </span>
                 <span
@@ -127,7 +128,9 @@ export default function ArrivalsBoard({ copy }: { copy: LandingCopy['board'] }) 
             )
           })}
         </div>
-        <p className="k-muted mb-0 mt-4" style={{ fontSize: 16 }}>{copy.footnote}</p>
+        <p className="k-muted mb-0 mt-4" style={{ fontSize: 16 }}>
+          {copy.footnote}
+        </p>
       </div>
     </section>
   )

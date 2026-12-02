@@ -54,12 +54,15 @@ def get_or_create_translation(supabase: Any, record: dict[str, Any], lang: str) 
         persist_usage_event(supabase, usage)
     except Exception:
         pass
-    cache = {**cache, lang: {
-        "source_hash": digest,
-        "fields": fields,
-        "prompt_version": TRANSLATION_PROMPT_VERSION_DEFAULT,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    }}
+    cache = {
+        **cache,
+        lang: {
+            "source_hash": digest,
+            "fields": fields,
+            "prompt_version": TRANSLATION_PROMPT_VERSION_DEFAULT,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        },
+    }
     try:
         supabase.table("diagnostics").update({"report_translations": cache}).eq("id", record.get("id")).execute()
     except Exception as exc:
