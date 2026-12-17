@@ -10,7 +10,7 @@ const COPY = {
   en: {
     kicker: 'For training companies',
     title: 'Fill your training places with people who want to stay.',
-    lead: 'Klar finds, checks and prepares candidates from around the world for apprenticeships in hospitality, skilled trades, logistics and care. You meet only people a consultant has reviewed, and you pay only when a trainee signs, starts and stays.',
+    lead: 'Klar finds, checks and prepares candidates from around the world for apprenticeships in hospitality, skilled trades and logistics. You meet only people a consultant has reviewed, and you pay only when a trainee signs, starts and stays.',
     call: 'Book a 30-minute video call',
     send: 'Send us your places',
     portal: 'Open your company portal',
@@ -53,7 +53,7 @@ const COPY = {
   de: {
     kicker: 'Für Ausbildungsbetriebe',
     title: 'Besetzen Sie Ihre Ausbildungs\u00ADplätze mit Menschen, die bleiben wollen.',
-    lead: 'Klar findet, prüft und bereitet Bewerberinnen und Bewerber aus aller Welt auf eine Ausbildung in Hotel und Gastronomie, Handwerk, Logistik und Pflege vor. Sie lernen nur Menschen kennen, die wir geprüft haben, und zahlen nur, wenn ein Azubi unterschreibt, anfängt und bleibt.',
+    lead: 'Klar findet, prüft und bereitet Bewerberinnen und Bewerber aus aller Welt auf eine Ausbildung in Hotel und Gastronomie, Handwerk und Logistik vor. Sie lernen nur Menschen kennen, die wir geprüft haben, und zahlen nur, wenn ein Azubi unterschreibt, anfängt und bleibt.',
     call: '30-minütiges Videogespräch buchen',
     send: 'Plätze schicken',
     portal: 'Zum Portal für Betriebe',

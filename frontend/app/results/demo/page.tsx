@@ -86,24 +86,24 @@ const demoRoadmap: RoadmapStep[] = [
   },
   {
     month: 2,
-    title: 'Research Ausbildung positions',
+    title: 'Choose your training: chef or hotel specialist',
     description:
-      'Start identifying specific Ausbildung programs in your field. Nursing and IT have the highest vacancy rates and strongest match to your background.',
+      'Your answers fit hotels and gastronomy best. Chef (Koch/Köchin) and hotel specialist (Hotelfachmann/-frau) both ask for B1 German and have many open places, most of them outside the big cities.',
     action_items: [
-      'Browse make-it-in-germany.com for your sector',
-      'Create a profile on the Bundesagentur für Arbeit job portal',
-      'Identify 10 target companies or hospitals in Berlin and Munich',
+      'Compare the two trainings on make-it-in-germany.com',
+      'Tell your Klar consultant which one you prefer',
+      'Stay open to smaller towns: that is where most places are',
     ],
   },
   {
     month: 3,
-    title: 'Document preparation',
+    title: 'Prepare your documents',
     description:
-      'Begin the credential recognition process for your Colombian degree. This can take 3-6 months so starting early is critical.',
+      'Get your school-leaving certificate (bachiller) ready in German. Some steps take weeks, so start early.',
     action_items: [
-      'Request official transcripts from your university',
-      'Contact the ZAB (Central Office for Foreign Education) for credential assessment',
-      'Get documents officially translated by a sworn translator',
+      'Request an official copy of your school-leaving certificate',
+      'Get it translated by a sworn translator',
+      'Check that your passport is valid for at least another two years',
     ],
   },
   {
@@ -119,13 +119,13 @@ const demoRoadmap: RoadmapStep[] = [
   },
   {
     month: 5,
-    title: 'Apply to Ausbildung positions',
+    title: 'Meet training companies',
     description:
-      'With B1 certificate in hand, start sending applications. Tailor each cover letter to the specific company.',
+      'With your B1 certificate, Klar introduces you to hotels and restaurants that train apprentices, only when you say yes.',
     action_items: [
-      'Send minimum 10 applications to nursing/IT Ausbildung positions',
-      "Write a cover letter in German (use Klar's document service)",
-      'Prepare for interviews — practice common German HR questions',
+      'Finish your German CV (Lebenslauf) and cover letter (Anschreiben) with Klar',
+      'Say yes or no to each company Klar suggests',
+      'Practise video interviews in German',
     ],
   },
   {
@@ -134,8 +134,8 @@ const demoRoadmap: RoadmapStep[] = [
     description: 'Once you have an Ausbildung offer, begin the visa application process immediately.',
     action_items: [
       'Schedule appointment at German embassy in Bogotá',
-      'Gather all required documents: offer letter, B1 certificate, credential recognition, blocked account proof',
-      'Open a German blocked account (Sperrkonto) — Fintiba or Expatrio are recommended',
+      'Gather the documents: signed training contract, B1 certificate, school certificate and passport',
+      'Prepare proof that you can support yourself: your training pay, and savings or a blocked account if the pay is not enough',
     ],
   },
   {
@@ -153,7 +153,7 @@ const demoRoadmap: RoadmapStep[] = [
     title: 'Prepare for arrival in Germany',
     description: 'While waiting for your visa, prepare practically for life in Germany.',
     action_items: [
-      'Research accommodation in your target city',
+      'Find accommodation near your training company',
       'Open a German bank account (N26 or Deutsche Bank) online',
       'Join online communities of international trainees in Germany',
     ],
@@ -176,11 +176,11 @@ const demoRecommendations: Recommendation[] = [
     url: 'https://www.make-it-in-germany.com',
   },
   {
-    name: 'DAAD Scholarship Programs',
+    name: 'Bundesagentur für Arbeit: Ausbildung in Germany',
     type: 'organization',
     description:
-      'German Academic Exchange Service — offers funded programs for Colombian and Brazilian students. Carlos may qualify for the Helmut Schmidt Programme.',
-    url: 'https://www.daad.de',
+      "Germany's Federal Employment Agency explains how vocational training works, what training pay to expect and how the visa for vocational training works.",
+    url: 'https://www.arbeitsagentur.de',
   },
 ]
 
@@ -285,9 +285,9 @@ export default function DemoResultsPage() {
             className="mx-auto mt-6 leading-relaxed animate-fade-up delay-3"
             style={{ color: 'var(--text2)', fontSize: '1.0625rem', maxWidth: '560px' }}
           >
-            Carlos has a strong educational background and a good fit for the Ausbildung pathway, particularly in
-            healthcare and engineering sectors. His main focus for the next 3 months should be improving his German from
-            A2 to B1, which will unlock the majority of Ausbildung positions in his target field.
+            Carlos is a good fit for an Ausbildung in hotels and gastronomy. He has finished secondary school and has a
+            valid passport. His main focus for the next 3 months should be improving his German from A2 to B1, the level
+            training companies in his field ask for.
           </p>
         </div>
 
