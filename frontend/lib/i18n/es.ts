@@ -149,7 +149,7 @@ export const es: Messages = {
       'Tras la revisión, un consultor de Klar puede presentar tu perfil seudonimizado a empresas formadoras alemanas que buscan tu área y nivel de alemán. Te contactaremos antes de cualquier entrevista.',
     outTitle: '¿Quieres que te presentemos a empresas formadoras alemanas?',
     outBody:
-      'Gratis y opcional. Las empresas ven tu nombre de pila, país, nivel de alemán, formación y puntajes — nunca tu correo ni tu apellido.',
+      'Gratis y opcional. Las empresas ven tu nombre de pila, país, edad, formación y área de estudio, experiencia laboral, nivel de alemán e inglés, si estás tomando un curso de alemán, el área en la que quieres formarte, cuándo quieres empezar, tus puntajes revisados, qué tanto encajas con la plaza y por qué, y una breve presentación de nuestro consultor. Nunca ven tu apellido, correo, teléfono ni finanzas.',
     join: 'Unirme al grupo',
     leave: 'Salir del grupo',
     noToken: 'Abre esta página desde el dispositivo con el que hiciste el diagnóstico para cambiar esto, o escribe a',

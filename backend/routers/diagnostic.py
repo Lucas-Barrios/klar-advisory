@@ -30,6 +30,7 @@ from services.progress_auth import (
 )
 from services.db_safety import supabase_guard
 from services.rate_limiter import limiter
+from services.redaction import first_name
 from services.request_id import get_request_id
 from services.candidate_intake import apply_intake_v2, occupation_display_name
 from services.matching_job import run_ausbildung_matching
@@ -383,6 +384,7 @@ def update_pool_consent(
             {
                 "employer_sharing_consent": update.employer_sharing_consent,
                 "employer_sharing_consent_at": now,
+                "employer_sharing_consent_version": update.consent_version if update.employer_sharing_consent else None,
             }
         ).eq("id", diagnostic["student_id"]).execute()
 
@@ -403,12 +405,24 @@ def update_pool_consent(
                 "diagnostic_id": diagnostic_id,
                 "action": "employer_sharing_consent_" + ("given" if update.employer_sharing_consent else "withdrawn"),
                 "actor": "candidate",
-                "details": {},
+                "details": {"consent_version": update.consent_version},
             }
         ).execute()
     except Exception:
         logger.warning("Audit insert for consent change failed (non-blocking)", exc_info=True)
     return {"status": "ok", "employer_sharing_consent": update.employer_sharing_consent}
+
+
+def _document_student(diagnostic: dict, authorization: str | None) -> dict:
+    """Candidate profile for document generation. The surname is included only on
+    the candidate's own device (progress token); anyone else holding the link
+    gets documents with the first name."""
+    student = dict(diagnostic.get("students") or {})
+    token = extract_bearer_token(authorization)
+    if token is None or not verify_progress_token(token, diagnostic.get("progress_token_hash")):
+        student["name"] = first_name(student.get("name") or student.get("full_name")) or ""
+        student["full_name"] = student["name"]
+    return student
 
 
 def _run_document_op(
@@ -504,7 +518,12 @@ def _run_document_op(
 
 @router.post("/{diagnostic_id}/generate-documents")
 @limiter.limit("10/hour")
-def generate_documents_endpoint(request: Request, diagnostic_id: str, body: DocumentFactoryRequest = DocumentFactoryRequest()):
+def generate_documents_endpoint(
+    request: Request,
+    diagnostic_id: str,
+    body: DocumentFactoryRequest = DocumentFactoryRequest(),
+    authorization: str | None = Header(default=None),
+):
     supabase = get_supabase()
     try:
         diagnostic = supabase.table("diagnostics").select("*, students(*)").eq("id", diagnostic_id).single().execute()
@@ -514,7 +533,7 @@ def generate_documents_endpoint(request: Request, diagnostic_id: str, body: Docu
     if (diagnostic.data or {}).get("status") != "approved":
         raise HTTPException(status_code=404, detail="Documents are available once your diagnostic is approved")
 
-    student_data = (diagnostic.data or {}).get("students") or {}
+    student_data = _document_student(diagnostic.data or {}, authorization)
     doc_student_id = (diagnostic.data or {}).get("student_id")
 
     def _call():
@@ -541,7 +560,12 @@ def generate_documents_endpoint(request: Request, diagnostic_id: str, body: Docu
 
 @router.post("/{diagnostic_id}/regenerate-documents")
 @limiter.limit("10/hour")
-def regenerate_documents_endpoint(request: Request, diagnostic_id: str, body: DocumentFactoryRequest = DocumentFactoryRequest()):
+def regenerate_documents_endpoint(
+    request: Request,
+    diagnostic_id: str,
+    body: DocumentFactoryRequest = DocumentFactoryRequest(),
+    authorization: str | None = Header(default=None),
+):
     supabase = get_supabase()
     try:
         diagnostic = supabase.table("diagnostics").select("*, students(*)").eq("id", diagnostic_id).single().execute()
@@ -551,7 +575,7 @@ def regenerate_documents_endpoint(request: Request, diagnostic_id: str, body: Do
     if (diagnostic.data or {}).get("status") != "approved":
         raise HTTPException(status_code=404, detail="Documents are available once your diagnostic is approved")
 
-    student_data = (diagnostic.data or {}).get("students") or {}
+    student_data = _document_student(diagnostic.data or {}, authorization)
     doc_student_id = (diagnostic.data or {}).get("student_id")
 
     target_keywords: list[dict] = []

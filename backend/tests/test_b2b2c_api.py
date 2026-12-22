@@ -34,7 +34,7 @@ def env():
         yield TestClient(app), db
 
 
-def seed_candidate(db: FakeDB, *, consent=True, german="B1", trades=("hospitality",)):
+def seed_candidate(db: FakeDB, *, consent=True, german="B1", trades=("hospitality",), consent_version=2):
     token = generate_progress_token()
     student = (
         db.table("students")
@@ -51,6 +51,7 @@ def seed_candidate(db: FakeDB, *, consent=True, german="B1", trades=("hospitalit
                 "timeline": "6_months",
                 "financial_situation": "private detail",
                 "employer_sharing_consent": consent,
+                "employer_sharing_consent_version": consent_version if consent else None,
                 "trade_interests": list(trades),
                 "has_school_leaving_certificate": True,
                 "german_course_enrolled": True,
@@ -276,3 +277,67 @@ def test_stale_transition_is_rejected_and_creates_no_second_fee(env):
         apply_transition(db, stale, "contract_signed", actor="admin")
     assert exc.value.status_code == 409
     assert len(db.rows("fee_events")) == 1
+
+
+def _share(client, position, student):
+    intro = client.post(
+        "/api/admin/introductions",
+        headers=ADMIN,
+        json={"position_id": position["id"], "student_id": student["id"], "consultant_note": "Strong B1"},
+    ).json()
+    client.post(f"/api/admin/introductions/{intro['id']}/transition", headers=ADMIN, json={"to": "shared"})
+
+
+def test_first_consent_text_limits_the_card_until_the_candidate_agrees_again(env):
+    client, db = env
+    _, emp, position, _ = onboard_employer(client)
+    student, diagnostic, token = seed_candidate(db, consent_version=None)
+    _share(client, position, student)
+
+    card = client.get("/api/employer/candidates", headers=emp).json()[0]
+    shown = {k for k, v in card["candidate"].items() if v not in (None, [])}
+    assert shown == {"first_name", "country", "german_level", "education_level"}
+    assert card["match_score"] is None and card["match_reasons"] == [] and card["consultant_note"] is None
+    assert card["readiness"]["overall_score"] == 75
+
+    r = client.patch(
+        f"/api/diagnostic/{diagnostic['id']}/pool-consent",
+        json={"employer_sharing_consent": True, "consent_version": 2},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert r.status_code == 200
+    card = client.get("/api/employer/candidates", headers=emp).json()[0]
+    assert card["candidate"]["age"] == 22
+    assert card["consultant_note"] == "Strong B1"
+
+
+def test_withdrawing_consent_clears_its_version(env):
+    client, db = env
+    _, diagnostic, token = seed_candidate(db)
+    client.patch(
+        f"/api/diagnostic/{diagnostic['id']}/pool-consent",
+        json={"employer_sharing_consent": False, "consent_version": 2},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert db.rows("students")[0]["employer_sharing_consent_version"] is None
+
+
+def test_documents_use_the_surname_only_with_the_candidates_token():
+    from routers.diagnostic import _document_student
+
+    token = generate_progress_token()
+    record = {"progress_token_hash": hash_progress_token(token), "students": {"name": "Valentina Gómez Ruiz"}}
+    assert _document_student(record, f"Bearer {token}")["name"] == "Valentina Gómez Ruiz"
+    for header in (None, "Bearer wrong"):
+        assert "Gómez" not in str(_document_student(record, header))
+    assert record["students"]["name"] == "Valentina Gómez Ruiz"
+
+
+def test_consent_versions_match_between_frontend_and_backend():
+    import re
+    from pathlib import Path
+
+    from services.introductions import FULL_CARD_CONSENT_VERSION
+
+    card = (Path(__file__).parents[2] / "frontend/components/PoolConsentCard.tsx").read_text(encoding="utf-8")
+    assert int(re.search(r"CONSENT_TEXT_VERSION = (\d+)", card).group(1)) >= FULL_CARD_CONSENT_VERSION

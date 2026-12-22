@@ -44,7 +44,7 @@ export default function PrivacyPage() {
           >
             Privacy Policy
           </h1>
-          <p style={{ fontSize: '0.875rem', color: 'var(--text3)' }}>Last updated: December 2, 2026</p>
+          <p style={{ fontSize: '0.875rem', color: 'var(--text3)' }}>Last updated: December 22, 2026</p>
           <p
             style={{
               fontSize: '0.875rem',
@@ -161,10 +161,13 @@ function LegalContent() {
         <p style={{ marginTop: '20px' }}>
           <strong style={{ color: 'var(--text)' }}>Training companies (only with your consent).</strong> If you opted
           in, a Klar consultant may share a pseudonymised profile with a German training company that matches your field
-          and German level: your first name, country, age, German and English level, education, field of study, work
-          experience, the field you want to train in, your timeline and your reviewed readiness scores. We never share
-          your surname, email, phone number or financial situation. A consultant arranges any contact. Training
-          companies pay Klar a fee when they hire; you never pay Klar anything.
+          and German level: your first name, country, age, German and English level, whether you are taking a German
+          course, education, field of study, work experience, the field you want to train in, your timeline, your
+          reviewed readiness scores, how well you match the place and why, and a short introduction written by the
+          consultant. If you agreed before we listed all of these on the consent card, companies see only the details
+          the card named at that time. We never share your surname, email, phone number or financial situation. A
+          consultant arranges any contact. Training companies pay Klar a fee when they hire; you never pay Klar
+          anything.
         </p>
         <p style={{ marginTop: '20px' }}>
           Where data leaves the EU (Anthropic, LangSmith), this is covered by Standard Contractual Clauses, the standard

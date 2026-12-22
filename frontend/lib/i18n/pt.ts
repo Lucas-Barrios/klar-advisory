@@ -149,7 +149,7 @@ export const pt: Messages = {
       'Depois da revisão, uma pessoa da Klar pode apresentar seu perfil pseudonimizado a empresas formadoras alemãs que combinam com sua área e seu nível de alemão. Vamos falar com você antes de qualquer entrevista.',
     outTitle: 'Quer ser apresentado a empresas formadoras alemãs?',
     outBody:
-      'Grátis e opcional. As empresas veem seu primeiro nome, país, nível de alemão, formação e pontuações, nunca seu e-mail ou sobrenome.',
+      'Grátis e opcional. As empresas veem seu primeiro nome, país, idade, formação e área de estudo, experiência de trabalho, nível de alemão e inglês, se você está fazendo um curso de alemão, a área em que quer se formar, quando quer começar, suas pontuações revisadas, o quanto você combina com a vaga e por quê, e uma breve apresentação feita pela nossa equipe. Elas nunca veem seu sobrenome, e-mail, telefone ou finanças.',
     join: 'Entrar no grupo',
     leave: 'Sair do grupo',
     noToken: 'Para mudar isso, abra esta página no aparelho que você usou no teste, ou escreva para',

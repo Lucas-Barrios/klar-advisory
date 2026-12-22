@@ -315,3 +315,5 @@ class FeeEventUpdate(BaseModel):
 
 class PoolConsentUpdate(BaseModel):
     employer_sharing_consent: bool
+    # Version of the consent text on screen; omitted by the first version of the card.
+    consent_version: Optional[int] = Field(default=None, ge=1, le=100)

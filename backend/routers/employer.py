@@ -24,7 +24,7 @@ EMPLOYER_PUBLIC_FIELDS = ("id", "legal_name", "contact_name", "city", "sector", 
 CARD_STUDENT_FIELDS = (
     "id, name, country, age, german_level, german_course_enrolled, english_level, "
     "education_level, field_of_study, work_experience_years, trade_interests, timeline, "
-    "employer_sharing_consent"
+    "employer_sharing_consent, employer_sharing_consent_version"
 )
 CARD_DIAGNOSTIC_FIELDS = (
     "id, overall_score, language_score, education_score, pathway_fit_score, timeline_score, documentation_score, reviewed_at"

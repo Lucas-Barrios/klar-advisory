@@ -14,9 +14,14 @@ from services.pipeline import (
     check_transition,
     fee_amount_cents,
 )
-from services.redaction import redact_sensitive_text
+from services.redaction import first_name, redact_sensitive_text
 
 logger = logging.getLogger(__name__)
+
+# Version of the consent text (`pool.outBody` in frontend/lib/i18n) that names
+# every field on the employer card. Candidates who agreed to the first text have
+# no version; employers see only what that text named.
+FULL_CARD_CONSENT_VERSION = 2
 
 
 def _now() -> str:
@@ -96,7 +101,7 @@ def apply_transition(
                 "details": {
                     "from": current,
                     "to": target,
-                    "note": redact_sensitive_text(note) if note else None,
+                    "note": redact_sensitive_text(note, redact_name_like=True) if note else None,
                     "fee_cents": amount,
                 },
             }
@@ -112,31 +117,32 @@ def employer_candidate_card(student: dict, diagnostic: dict | None, introduction
 
     No surname, email, phone or free-text financial details. Contact runs
     through the Klar consultant, who arranges interviews.
+
+    Fields that the candidate's consent text did not name are left empty.
     """
-    name = (student.get("name") or student.get("full_name") or "").strip()
-    first_name = name.split()[0] if name else "Candidate"
     diagnostic = diagnostic or {}
+    full = (student.get("employer_sharing_consent_version") or 0) >= FULL_CARD_CONSENT_VERSION
     return {
         "introduction_id": introduction.get("id"),
         "position_id": introduction.get("position_id"),
         "status": introduction.get("status"),
-        "match_score": introduction.get("match_score"),
-        "match_reasons": introduction.get("match_reasons") or [],
-        "consultant_note": introduction.get("consultant_note"),
+        "match_score": introduction.get("match_score") if full else None,
+        "match_reasons": (introduction.get("match_reasons") or []) if full else [],
+        "consultant_note": introduction.get("consultant_note") if full else None,
         "employer_note": introduction.get("employer_note"),
         "shared_at": introduction.get("shared_at"),
         "candidate": {
-            "first_name": first_name,
+            "first_name": first_name(student.get("name") or student.get("full_name")) or "Candidate",
             "country": student.get("country"),
-            "age": student.get("age"),
+            "age": student.get("age") if full else None,
             "german_level": student.get("german_level"),
-            "german_course_enrolled": student.get("german_course_enrolled"),
-            "english_level": student.get("english_level"),
+            "german_course_enrolled": student.get("german_course_enrolled") if full else None,
+            "english_level": student.get("english_level") if full else None,
             "education_level": student.get("education_level"),
-            "field_of_study": student.get("field_of_study"),
-            "work_experience_years": student.get("work_experience_years"),
-            "trade_interests": student.get("trade_interests") or [],
-            "timeline": student.get("timeline"),
+            "field_of_study": student.get("field_of_study") if full else None,
+            "work_experience_years": student.get("work_experience_years") if full else None,
+            "trade_interests": (student.get("trade_interests") or []) if full else [],
+            "timeline": student.get("timeline") if full else None,
         },
         "readiness": {
             "overall_score": diagnostic.get("overall_score"),

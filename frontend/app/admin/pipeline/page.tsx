@@ -48,7 +48,7 @@ type Introduction = {
 }
 type FeeEvent = {
   id: string
-  introduction_id: string
+  introduction_id: string | null
   employer_id: string
   milestone: string
   amount_eur_cents: number

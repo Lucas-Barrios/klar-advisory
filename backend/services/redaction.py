@@ -40,6 +40,12 @@ def redact_sensitive_text(
     return redacted
 
 
+def first_name(value: str | None) -> str | None:
+    """First word of a name, or None if there is no name."""
+    parts = (value or "").split()
+    return parts[0] if parts else None
+
+
 def mask_name_for_log(value: str | None) -> str:
     """Return a masked name safe for log lines (e.g. 'Sofia Ramirez' → 'S*** R***')."""
     if not value or not value.strip():

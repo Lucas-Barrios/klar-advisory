@@ -16,6 +16,12 @@ export function readProgressToken(diagnosticId: string): string | null {
   return readStored('session', key(diagnosticId)) ?? readStored('local', key(diagnosticId))
 }
 
+/** Headers for document requests. Without the token the API leaves the surname out. */
+export function documentHeaders(diagnosticId: string): Record<string, string> {
+  const token = readProgressToken(diagnosticId)
+  return { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+}
+
 /** The candidate's token for this report, or null on the server and on other devices. */
 export function useProgressToken(diagnosticId: string): string | null {
   const [fromSession] = useStoredValue('session', key(diagnosticId))

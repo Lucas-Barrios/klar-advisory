@@ -8,6 +8,10 @@ import { API_URL } from '@/lib/api'
 
 import { CONTACT_EMAIL } from '@/lib/site'
 
+// Raise this whenever `pool.outBody` changes what it says companies see, and
+// keep FULL_CARD_CONSENT_VERSION in backend/services/introductions.py in step.
+const CONSENT_TEXT_VERSION = 2
+
 /**
  * Lets an Ausbildung candidate join or leave the employer pool.
  * Withdrawal must be as easy as giving consent (GDPR Art 7(3)).
@@ -34,7 +38,7 @@ export default function PoolConsentCard({
       const res = await fetch(`${API_URL}/api/diagnostic/${diagnosticId}/pool-consent`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ employer_sharing_consent: next }),
+        body: JSON.stringify({ employer_sharing_consent: next, consent_version: CONSENT_TEXT_VERSION }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       setConsent(next)

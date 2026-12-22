@@ -28,12 +28,12 @@ Open point: the date high-risk obligations apply is under political discussion i
 
 | Item | Decision |
 | --- | --- |
-| Legal basis | Separate, optional consent, Art 6(1)(a) (`students.employer_sharing_consent`, with timestamp). It is not bundled with the diagnostic consent. |
+| Legal basis | Separate, optional consent, Art 6(1)(a) (`students.employer_sharing_consent`, with timestamp and the version of the consent text). It is not bundled with the diagnostic consent. |
 | Withdrawal (Art 7(3)) | One click on the results page (`PATCH /api/diagnostic/{id}/pool-consent`, authorised by the candidate's progress token). Withdrawal closes all introductions not yet at contract and hides the profile from employers immediately. Consent is re-checked when a consultant shares an introduction. |
-| Data minimisation | Employers see first name, country, age, German level, education, experience, trade interest, timeline and readiness scores. They never see surname, email, phone, financial situation or the financial score. Contact runs through the consultant. |
+| Data minimisation | Employers see first name, country, age, German and English level, German course enrolment, education, field of study, experience, trade interest, timeline, reviewed readiness scores, match score and reasons, and the consultant's note. Candidates who accepted the first consent text are shown with only the fields it named. They never see surname, email, phone, financial situation or the financial score. Contact runs through the consultant. |
 | Recipients | Only employers with an active, unexpired, unrevoked invite token, and only for introductions shared with them. Employers cannot see each other's data (tested). |
 | Storage | Unchanged: Supabase EU region; new tables have RLS with service-role-only access. |
-| Retention | To define: delete or anonymise closed introductions and pool profiles after a fixed period (proposal: 24 months after last activity). |
+| Retention | 24 months after last activity, as for all candidate data. Deleting the candidate deletes their introductions; the employer's fee record stays without a link to the person. |
 
 Also fixed in the same migration: the `ausbildung_matches` table was readable with the public anon key; that policy is dropped.
 
