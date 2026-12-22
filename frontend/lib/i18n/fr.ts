@@ -150,7 +150,7 @@ export const fr: Messages = {
       'Après la vérification, une personne de Klar peut présenter ton profil pseudonymisé à des entreprises formatrices allemandes qui correspondent à ton domaine et à ton niveau d’allemand. On te contactera avant tout entretien.',
     outTitle: 'Tu veux être présenté à des entreprises formatrices allemandes ?',
     outBody:
-      'Gratuit et facultatif. Les entreprises voient ton prénom, ton pays, ton niveau d’allemand, ta formation et tes scores, jamais ton e-mail ni ton nom de famille.',
+      'Gratuit et facultatif. Les entreprises voient ton prénom, ton pays, ton âge, ta formation et ton domaine d’études, ton expérience professionnelle, ton niveau d’allemand et d’anglais, si tu suis un cours d’allemand, le domaine dans lequel tu veux te former, quand tu veux commencer, tes scores vérifiés, à quel point tu corresponds à la place et pourquoi, et une courte présentation rédigée par notre équipe. Elles ne voient jamais ton nom de famille, ton e-mail, ton téléphone ni tes finances.',
     join: 'Rejoindre le vivier',
     leave: 'Quitter le vivier',
     noToken: 'Pour changer cela, ouvre cette page depuis l’appareil utilisé pour le test, ou écris à',

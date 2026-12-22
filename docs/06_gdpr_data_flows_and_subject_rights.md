@@ -202,11 +202,11 @@ GDPR grants the following rights to all data subjects (students). Each right is 
 ### Right to Erasure (Article 17)
 **What it means:** The student can request deletion of all personal data ("right to be forgotten").
 
-**Exceptions:** Audit log entries cannot be fully deleted (legal obligation under EU AI Act Article 12) but will be anonymised — the diagnostic ID is retained, all personal identifiers removed.
+**Exceptions:** Audit log entries cannot be fully deleted (legal obligation under EU AI Act Article 12) but lose their link to the student: the database sets the diagnostic ID to null when the record is deleted.
 
 **How to exercise:** Email hello@klar.app with subject "Erasure Request."
 
-**Implementation:** Supabase cascade delete on the students table removes the student record and all linked diagnostic data. Audit log anonymised via SQL UPDATE removing personal fields.
+**Implementation:** See "Deletion steps and retention" at the end of this section.
 
 **Response:** Confirmed in writing within 30 days.
 
@@ -251,6 +251,37 @@ GDPR grants the following rights to all data subjects (students). Each right is 
 **Student entitlement:** The student can request an explanation of the scoring rationale. The consultant provides this via the reviewer notes field or by email.
 
 **How to exercise:** Email hello@klar.app.
+
+---
+
+### Deletion Steps and Retention
+
+**Who:** the consultant or developer with Supabase access. There is no delete button in the admin area.
+
+**Before deleting:** confirm the request came from the person, and look up what will be removed:
+
+```sql
+select id, created_at from public.students where lower(email) = lower('<address>');
+select id, created_at from public.early_access_requests where lower(email) = lower('<address>');
+```
+
+**Delete** (this cannot be undone):
+
+```sql
+delete from public.evaluation_examples
+where source in (
+  select 'reviewed_diagnostic:' || d.id
+  from public.diagnostics d
+  join public.students s on s.id = d.student_id
+  where lower(s.email) = lower('<address>')
+);
+delete from public.students where lower(email) = lower('<address>');
+delete from public.early_access_requests where lower(email) = lower('<address>');
+```
+
+Deleting the student also deletes their reports, matches, introductions and regulatory-alert records. Audit log, AI usage and employer fee rows stay, without their link to the person. This needs migration `20261222190000`; without it, a candidate with a fee record cannot be deleted. Emails already sent through Resend and traces in LangSmith are not covered and must be checked separately.
+
+**Retention:** 24 months from last activity. For an early-access or waitlist sign-up, that is 24 months from the day it was sent. Nothing is deleted automatically. The first candidate table dates from June 2026, so the first review is due in June 2028.
 
 ---
 

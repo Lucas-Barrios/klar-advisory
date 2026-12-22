@@ -38,21 +38,21 @@ type CandidateCard = {
   introduction_id: string
   position_id: string
   status: string
-  match_score?: number
+  match_score?: number | null
   match_reasons: string[]
-  consultant_note?: string
+  consultant_note?: string | null
   employer_note?: string
   candidate: {
     first_name: string
     country?: string
-    age?: number
+    age?: number | null
     german_level?: string
-    german_course_enrolled?: boolean
+    german_course_enrolled?: boolean | null
     education_level?: string
-    field_of_study?: string
-    work_experience_years?: number
+    field_of_study?: string | null
+    work_experience_years?: number | null
     trade_interests: string[]
-    timeline?: string
+    timeline?: string | null
   }
   readiness: { overall_score?: number; language?: number; education?: number; pathway_fit?: number }
 }
@@ -295,8 +295,11 @@ export default function EmployerPortal() {
                   `${c.candidate.german_level ?? '–'}${c.candidate.german_course_enrolled ? ' (in course)' : ''}`,
                 ],
                 ['Education', c.candidate.education_level ?? '–'],
-                ['Experience', `${c.candidate.work_experience_years ?? 0} yrs`],
-                ['Field', c.candidate.trade_interests.join(', ') || 'open'],
+                [
+                  'Experience',
+                  c.candidate.work_experience_years == null ? '–' : `${c.candidate.work_experience_years} yrs`,
+                ],
+                ['Field', c.candidate.trade_interests.join(', ') || '–'],
               ].map(([k, v]) => (
                 <div key={k}>
                   <div

@@ -6,12 +6,15 @@ status message; approved reports expose the scores, plan and first name.
 
 from __future__ import annotations
 
+from services.redaction import first_name
+
 
 def public_diagnostic_result(record: dict) -> dict:
     diagnostic_id = record.get("id")
     status = record.get("status")
     student = record.get("students") or {}
-    display_name = student.get("name") or student.get("full_name")
+    # The link needs no login, so the surname never leaves the API here.
+    display_name = first_name(student.get("name") or student.get("full_name"))
     if status == "rejected":
         return {
             "diagnostic_id": diagnostic_id,

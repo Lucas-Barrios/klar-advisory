@@ -236,8 +236,11 @@ class SecurityBlockerTests(unittest.TestCase):
             }
         )
 
-        self.assertEqual(with_name["students"]["name"], "Canonical Name")
-        self.assertEqual(with_full_name["students"]["name"], "Legacy Name")
+        self.assertEqual(with_name["students"]["name"], "Canonical")
+        self.assertEqual(with_full_name["students"]["name"], "Legacy")
+        # The link needs no login: the surname must not appear anywhere.
+        self.assertNotIn("Canonical Name", str(with_name))
+        self.assertNotIn("Legacy Name", str(with_full_name))
 
 
 class NextStepMessageSafetyTests(unittest.TestCase):

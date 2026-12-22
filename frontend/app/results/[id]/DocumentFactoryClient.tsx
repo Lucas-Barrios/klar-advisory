@@ -8,6 +8,7 @@ import StagedProgress from '@/components/StagedProgress'
 import { getErrorMessage } from '@/lib/errors'
 import { downloadApplicationPdf, PlaceholderError, type CVData, type PdfLang } from '@/lib/applicationPdf'
 import { API_URL } from '@/lib/api'
+import { documentHeaders } from '@/lib/progressToken'
 import {
   KNOWN_PLACEHOLDERS,
   remainingPlaceholderList,
@@ -72,7 +73,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
     try {
       const res = await fetch(`${API_URL}/api/diagnostic/${diagnosticId}/generate-documents`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: documentHeaders(diagnosticId),
         body: JSON.stringify({ target_language: lang }),
         signal: controller.signal,
       })
@@ -112,7 +113,7 @@ export default function DocumentFactoryClient({ diagnosticId }: { diagnosticId: 
     try {
       const res = await fetch(`${API_URL}/api/diagnostic/${diagnosticId}/regenerate-documents`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: documentHeaders(diagnosticId),
         body: JSON.stringify({
           target_language: lang,
           facts: Object.keys(builtFacts).length > 0 ? builtFacts : undefined,

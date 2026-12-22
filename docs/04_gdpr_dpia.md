@@ -188,7 +188,7 @@ The scope is proportionate because:
 |---|---|---|
 | Right of access (Article 15) | ✅ Yes | Student can request full diagnostic record by emailing consultant. Response within 30 days. |
 | Right to rectification (Article 16) | ✅ Yes | Student can request correction of incorrect personal data. Resubmission of form available. |
-| Right to erasure (Article 17) | ✅ Yes | Student can request deletion of all records. Implemented via Supabase cascade delete on students table. Audit log anonymised (diagnostic_id retained, personal data removed). |
+| Right to erasure (Article 17) | ✅ Yes | Student can request deletion of all records. Implemented via Supabase cascade delete on students table. Audit log rows are kept; their link to the candidate is set to null. |
 | Right to restriction (Article 18) | ✅ Yes | Processing can be restricted on request pending review. |
 | Right to data portability (Article 20) | ✅ Yes | Full diagnostic JSON exportable on request. |
 | Right to object (Article 21) | ✅ Yes | Student can object to processing. Service cannot be delivered without the data, so objection results in account deletion. |
@@ -206,6 +206,8 @@ The scope is proportionate because:
 | Student profile data | 24 months from last activity | Service delivery and follow-up |
 | Diagnostic results | 24 months from creation | Audit trail, EU AI Act Article 12 |
 | Audit log entries | 24 months from creation | EU AI Act compliance requirement |
+| Early-access and waitlist sign-ups | 24 months from sign-up | Contacting people who asked to hear from Klar |
+| Employer fee records | Kept without a link to the candidate; period to be confirmed with the tax adviser | Invoicing |
 | Email correspondence | 12 months | Standard business retention |
 
 After retention period: personal data deleted, aggregate/anonymised data retained for product improvement.

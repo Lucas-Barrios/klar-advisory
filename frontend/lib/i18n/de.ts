@@ -150,7 +150,7 @@ export const de: Messages = {
       'Nach deiner Prüfung kann dich jemand von Klar mit einem pseudonymisierten Profil deutschen Ausbildungsbetrieben vorstellen, die zu deinem Bereich und deinem Deutschniveau passen. Wir melden uns vor jedem Vorstellungsgespräch bei dir.',
     outTitle: 'Möchtest du deutschen Ausbildungsbetrieben vorgestellt werden?',
     outBody:
-      'Kostenlos und freiwillig. Betriebe sehen deinen Vornamen, dein Land, dein Deutschniveau, deine Ausbildung und deine Punktzahlen, aber nie deine E-Mail oder deinen Nachnamen.',
+      'Kostenlos und freiwillig. Betriebe sehen deinen Vornamen, dein Land, dein Alter, deine Schulbildung und Fachrichtung, deine Berufserfahrung, dein Deutsch- und Englischniveau, ob du einen Deutschkurs machst, den Bereich, in dem du eine Ausbildung suchst, wann du anfangen möchtest, deine geprüften Punktzahlen, wie gut du zur Stelle passt und warum, und eine kurze Vorstellung durch unser Team. Nachnamen, E-Mail, Telefonnummer und Finanzen sehen sie nie.',
     join: 'Dem Pool beitreten',
     leave: 'Den Pool verlassen',
     noToken: 'Öffne diese Seite auf dem Gerät, mit dem du den Check gemacht hast, um das zu ändern, oder schreib an',

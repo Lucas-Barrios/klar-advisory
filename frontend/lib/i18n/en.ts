@@ -146,7 +146,7 @@ export const en = {
       'After your review, a Klar consultant may introduce your pseudonymised profile to German training companies that match your field and German level. We will contact you before any interview.',
     outTitle: 'Want to be introduced to German training companies?',
     outBody:
-      'Free and optional. Companies see your first name, country, German level, education and scores — never your email or surname.',
+      'Free and optional. Companies see your first name, country, age, education and field of study, work experience, German and English level, whether you are taking a German course, the field you want to train in, when you want to start, your reviewed scores, how well you match the place and why, and a short introduction from our consultant. They never see your surname, email, phone number or finances.',
     join: 'Join the employer pool',
     leave: 'Leave the employer pool',
     noToken: 'Open this page from the device you used for the diagnostic to change this, or write to',

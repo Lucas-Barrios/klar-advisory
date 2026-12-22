@@ -36,7 +36,7 @@ and `diagnostics`), whether or not a screen shows it. "AI prompt" means it is se
 |---|---|---|---|---|
 | `id` (uuid) | students | Non-personal | Admin dashboard (ID only), API responses (as student_id foreign key) | RLS service_role only |
 | `created_at` | students | Non-personal | Admin dashboard | RLS service_role only |
-| `name` | students · intake form | **PII** (direct identifier) | Admin dashboard (full); **public results endpoint and page (full name, once approved)**; AI prompt; employer card, approval email and consultant email (first name only); n8n webhook (only if configured) | RLS; redacted in LangSmith traces; redacted in review entries in `audit_log`; **not redacted in `diagnostics.reviewer_notes`, see F-1**; see F-7 for the public endpoint |
+| `name` | students · intake form | **PII** (direct identifier) | Admin dashboard (full); AI prompt; public results endpoint and page, employer card, approval email and consultant email (**first name only**); generated CV and cover letter (full name only on the candidate's own device); n8n webhook (full, only if configured) | RLS; redacted in LangSmith traces; redacted in review entries in `audit_log`; **not redacted in `diagnostics.reviewer_notes`, see F-1** |
 | `full_name` | students | **PII** (compatibility alias for `name`) | Same as `name` | Same as `name` |
 | `email` | students · intake form | **PII** (direct identifier, contact) | Admin dashboard (full); recipient of candidate emails (Resend); n8n webhook (only if configured); not fetched by the public result endpoint; not in AI prompts | RLS; redacted in review entries in `audit_log`; masked in logs |
 | `country` | students · intake form | **Sensitive PII** (nationality indicator per GDPR recital 30) | Admin dashboard, consultant review email, **employer card** (if consented), AI prompt | RLS; transmitted to Anthropic under SCC |
@@ -65,6 +65,7 @@ and `diagnostics`), whether or not a screen shows it. "AI prompt" means it is se
 | `preferred_language` | students | Non-personal (site language) | Admin dashboard, consultant review email; selects email and report language | RLS; check constraint en/es/de/fr/pt |
 | `employer_sharing_consent` | students | Non-personal (compliance flag; GDPR Art. 6(1)(a)) | Admin dashboard, pipeline admin, public result endpoint, pending and results page toggle | RLS; withdrawing it hides the employer card immediately and closes introductions that have not reached a contract |
 | `employer_sharing_consent_at` | students | Non-personal (compliance timestamp) | Admin dashboard | RLS |
+| `employer_sharing_consent_version` | students | Non-personal (which consent text was accepted) | Admin dashboard; decides which fields the employer card shows | RLS |
 | `ai_status` | students | Non-personal (`diagnostic_failed` or null) | Admin dashboard | RLS |
 
 ---
@@ -118,7 +119,7 @@ and `diagnostics`), whether or not a screen shows it. "AI prompt" means it is se
 | `diagnostic_id` | audit_log | **PII** (indirect — links chain to student) | No admin screen; Supabase only | RLS; `ON DELETE SET NULL`: the row survives candidate erasure but loses this link. `docs/06` says the ID is retained, which the schema does not do |
 | `action` | audit_log | Non-personal | No admin screen; Supabase only | RLS |
 | `actor` | audit_log | Non-personal | No admin screen; Supabase only | RLS |
-| `details` (JSONB) | audit_log | **PII risk**: review notes, rejection reason and correction notes pass through `redact_sensitive_text` with the candidate's name and email. **Introduction notes get the email and phone patterns only, so a name typed there is stored** | Read by the TCO fallback and the alert cooldown; otherwise Supabase only | RLS; redaction applied at insert time |
+| `details` (JSONB) | audit_log | **PII risk**: review notes, rejection reason and correction notes pass through `redact_sensitive_text` with the candidate's name and email. Introduction notes get the same patterns plus name-like text, but not the candidate's own name as an identifier | Read by the TCO fallback and the alert cooldown; otherwise Supabase only | RLS; redaction applied at insert time |
 | `request_id`, `employer_id`, `introduction_id` | audit_log | Non-personal on their own; `introduction_id` links to a candidate | Supabase only | RLS; both foreign keys `ON DELETE SET NULL` |
 
 ---
@@ -131,7 +132,7 @@ and `diagnostics`), whether or not a screen shows it. "AI prompt" means it is se
 | `created_at` | ausbildung_matches | Non-personal | Admin | RLS |
 | `diagnostic_id` | ausbildung_matches | **PII** (indirect) | Admin, public matches endpoint | RLS |
 | `matched_positions` | ausbildung_matches | **PII** (public job data from the BA API plus AI text on how each listing fits this candidate) | Admin, public matches endpoint (free, once the report is approved) | RLS |
-| `reasoning_summary` | ausbildung_matches | **PII** (AI text referencing student's profile characteristics) | Admin, **public matches endpoint and page** (once the report is approved) | RLS; no login, anyone with the link can read it (F-7) |
+| `reasoning_summary` | ausbildung_matches | **PII** (AI text referencing student's profile characteristics) | Admin, **public matches endpoint and page** (once the report is approved) | RLS; no login, anyone with the link can read it |
 | `status` | ausbildung_matches | Non-personal | Admin, public matches endpoint | RLS |
 | `reviewed_at` | ausbildung_matches | Non-personal | Admin, public matches endpoint | RLS |
 | `match_prompt_version` | ausbildung_matches | Non-personal | Admin, public matches endpoint | RLS |
@@ -245,14 +246,14 @@ removed from Render because it pointed at a host that no longer resolved, and
 
 | Field | Table | Classification | Displayed in | Protection status |
 |---|---|---|---|---|
-| `student_id`, `diagnostic_id` | introductions | **PII** (links a candidate to an employer) | Pipeline admin | RLS; cascades on candidate deletion, **unless a fee event exists (F-6)** |
+| `student_id`, `diagnostic_id` | introductions | **PII** (links a candidate to an employer) | Pipeline admin | RLS; cascades on candidate deletion |
 | `status` and milestone timestamps (`shared_at`, `employer_decision_at`, `contract_signed_at`, `visa_granted_at`, `started_at`, `probation_passed_at`) | introductions | **PII** (employment outcome of an identifiable candidate) | Pipeline admin; employer portal (own introductions: `status` and `shared_at` only) | RLS |
 | `match_score`, `match_reasons` | introductions | **PII** (derived assessment) | Pipeline admin, employer card | RLS; rule-based reason codes, not model output |
 | `consultant_note`, `employer_note` | introductions | Free text; may contain PII | Pipeline admin, employer card | RLS; stored raw, same caution as F-1. **The employer reads the consultant's note** |
 | `closed_reason` | introductions | Free text; may contain PII | Pipeline admin | RLS |
-| `milestone`, `amount_eur_cents`, `status`, `invoiced_at`, `paid_at` | fee_events | Non-personal (B2B invoicing; links to an introduction) | Pipeline admin | RLS; `on delete restrict`: an introduction with a fee event cannot be deleted (F-6) |
+| `milestone`, `amount_eur_cents`, `status`, `invoiced_at`, `paid_at` | fee_events | Non-personal (B2B invoicing; links to an introduction) | Pipeline admin | RLS; the fee record is kept when a candidate is deleted, without its link to the introduction |
 
-**What an employer sees on a candidate card** (`services/introductions.employer_candidate_card`, only while `employer_sharing_consent` is true): first name, country, age, German level, German course enrolment, English level, education level, field of study, years of work experience, trade interests, timeline, readiness scores (not the financial one), review date, match score and reasons, and the consultant's and employer's notes. **Never** surname, email, financial situation, passport status or free-text intake answers. See F-3 for the consent wording.
+**What an employer sees on a candidate card** (`services/introductions.employer_candidate_card`, only while `employer_sharing_consent` is true): first name, country, age, German level, German course enrolment, English level, education level, field of study, years of work experience, trade interests, timeline, readiness scores (not the financial one), review date, match score and reasons, and the consultant's and employer's notes. A candidate who accepted the first consent text is shown with only the fields it named: first name, country, German level, education and scores. **Never** surname, email, financial situation, passport status or free-text intake answers. See F-3 for the consent wording.
 
 ---
 
@@ -304,25 +305,23 @@ Occupations offered in the intake form, with labels, minimum German level and de
 
 ---
 
-### F-2: The PII Constraint on `evaluation_examples.input_payload` Is Partial
+### F-2: The PII Constraint on `evaluation_examples.input_payload` Was Partial
 
-**Status:** ⚠️ Low; corrected 22 December 2026 (this finding used to say there was no constraint)
+**Status:** ✅ Fixed in migration `20261222190000` (once applied)
 
-**Detail:** Migration `20260616163556` does add a CHECK constraint, `evaluation_examples_input_payload_no_direct_pii_keys`. It blocks the top-level keys `email`, `student_email`, `raw_output`, `prompt`, `raw_prompt` and `additional_info`. It does not block `name`, `full_name` or `student_name`, and it does not look inside nested objects. Code that bypasses `sanitize_evaluation_payload()` could still store a name.
-
-**Recommended action:** Extend the constraint to `full_name` and `student_name`. `name` cannot simply be added, because the sanitiser writes a placeholder there.
+**Detail:** Migration `20260616163556` blocks the top-level keys `email`, `student_email`, `raw_output`, `prompt`, `raw_prompt` and `additional_info`. The new constraint also blocks `full_name` and `student_name`. `name` stays allowed because the sanitiser writes a placeholder there. Keys inside nested objects are not checked.
 
 ---
 
-### F-3: Consent Card Lists Fewer Fields Than Employers Actually See
+### F-3: Consent Card Listed Fewer Fields Than Employers Saw
 
-**Status:** ⚠️ Open, confirmed 22 December 2026; transparency gap (GDPR Art. 7 and Art. 13)
+**Status:** ✅ Fixed 22 December 2026 (needs migration `20261222190000`); legal review of showing age is open
 
-**Detail:** The consent card (`pool.outBody` in `frontend/lib/i18n/`, all five languages) says companies see "first name, country, German level, education and scores". `employer_candidate_card` also returns **age, German course enrolment, English level, field of study, years of work experience, trade interests, timeline, match score and reasons, and the consultant's note**. The current form does not collect English level or field of study, so those two are empty for new candidates.
+**Detail:** The consent card named first name, country, German level, education and scores, while employers saw more. The card now names every field employers see, in all five languages, and the privacy policy matches. The version of the text a candidate accepts is stored in `students.employer_sharing_consent_version`. Candidates who accepted the first text are shown with only the fields it named, until they leave the pool and join again.
 
-The privacy policy (`/privacy`) is closer but not complete: it leaves out German course enrolment, match score and reasons, and the consultant's note. Consent must be specific at the moment it is given. Showing age to employers may also carry German anti-discrimination (AGG) risk, which needs a legal opinion.
+**Keep in step:** when `employer_candidate_card` gains a field, update `pool.outBody` in every language and the privacy policy, and raise the version in `PoolConsentCard.tsx` and `services/introductions.py`.
 
-**Recommended action:** Either list every shared field on the consent card, or drop `age` (and any field not needed for an employer's first decision) from `employer_candidate_card`. Then update the consent copy in all five languages and the privacy policy, and record the consent-text version with `employer_sharing_consent_at`.
+**Still open:** showing age to employers may carry German anti-discrimination (AGG) risk. This needs a legal opinion.
 
 ---
 
@@ -338,35 +337,27 @@ This conflicts with the drift check recorded the same day, which found no differ
 
 ---
 
-### F-5: `early_access_requests` Has No Admin View or Retention Rule
+### F-5: `early_access_requests` Had No Retention Rule
 
-**Status:** ⚠️ Open, confirmed 22 December 2026
+**Status:** ✅ Rule written down 22 December 2026; no admin view
 
-**Detail:** Early-access and waitlist sign-ups (email, country, pathway; name and free-text blocker if given) are stored but not shown in any admin screen. The DPIA retention table (`docs/04`, section 6) does not mention them. The privacy policy's general "24 months from your last activity" is the only rule that could apply. Access and deletion requests for these rows must be handled by hand in Supabase.
-
-More broadly, no code or migration deletes anything on a schedule, so the 24-month period for candidate data also depends on someone doing it by hand.
-
-**Recommended action:** Set a retention period (e.g. delete 12 months after sign-up, or once the person becomes a candidate), document the manual deletion steps in `docs/06_gdpr_data_flows_and_subject_rights.md`, and decide how the 24-month rule is carried out.
+**Detail:** Early-access and waitlist sign-ups now follow the same rule the privacy policy gives for all data: 24 months from last activity, which for a sign-up is the day it was sent. The rule and the manual steps are in `docs/06`, section 9. Nothing deletes data on a schedule. The first table was created in June 2026, so nothing is due before June 2028.
 
 ---
 
-### F-6: A Candidate With a Fee Event Cannot Be Erased by Cascade
+### F-6: A Candidate With a Fee Event Could Not Be Erased
 
-**Status:** ⚠️ Open, found 22 December 2026
+**Status:** ✅ Fixed in migration `20261222190000` (once applied)
 
-**Detail:** `docs/06` says erasure works by deleting the `students` row and letting it cascade. `introductions` cascades from `students`, but `fee_events.introduction_id` is `on delete restrict`. Once a placement has produced a fee, deleting the candidate fails with a foreign-key error. Reproduced on a local database built from the migrations.
-
-**Recommended action:** Decide what must be kept for invoicing, then either anonymise the candidate row instead of deleting it, or detach fee events from the introduction. Update `docs/06` to match.
+**Detail:** `fee_events.introduction_id` was `on delete restrict`, so deleting a candidate failed once a placement had produced a fee. It is now `on delete set null`: the fee record keeps the employer, milestone, amount and dates, without the link to the person.
 
 ---
 
-### F-7: Anyone With a Results Link Sees the Candidate's Full Name
+### F-7: Results Links Showed the Candidate's Full Name
 
-**Status:** ⚠️ Open, found 22 December 2026
+**Status:** ✅ Fixed 22 December 2026
 
-**Detail:** `GET /api/diagnostic/{id}/result` needs no login and returns the full name of an approved report (`services/public_report.py`), although that file's description says "first name". The matches endpoint likewise returns the AI's reasoning about the candidate. The random ID in the link is the only protection, and the results page has share and copy-link buttons.
-
-**Recommended action:** Return the first name only, unless the full name is needed on the page (for example for the CV).
+**Detail:** The results endpoint needs no login and used to return the full name. It now returns the first name only. Generated CVs and cover letters contain the surname only when the request carries the candidate's progress token, which stays on the device used for the check.
 
 ---
 
