@@ -102,8 +102,8 @@ on purpose.
 ## Data
 
 Supabase Postgres in `eu-west-1`. All schema changes are SQL files in
-`supabase/migrations/`, applied in timestamp order. Row-level security is on and
-only the service role (the API) reads or writes. Main tables:
+`supabase/migrations/`, applied in timestamp order. The API uses the service role;
+the browser never talks to the database. Main tables:
 
 - Candidates: `students`, `diagnostics` (report, scores, review status,
   translations), `ausbildung_matches`, `trades` (occupation list)
@@ -122,7 +122,7 @@ only the service role (the API) reads or writes. Main tables:
 | --- | --- | --- |
 | Website | Vercel project `klar-advisory`, domain `www.klaradvisory.de` | Every push to `main` deploys; PRs get preview URLs |
 | API | Render web service, `klar-backend-ko6m.onrender.com` | Every push to `main` deploys. Free tier: first request after idle is slow |
-| Database | Supabase project `lqcegsaljklthkdfansf` | Migrations are applied by hand (see CONTRIBUTING) |
+| Database | Supabase project `lqcegsaljklthkdfansf` | Migrations are applied with the Supabase CLI against the linked project (see CONTRIBUTING) |
 | Email | Resend, domain `klaradvisory.de` | SPF, DKIM and DMARC are set in DNS |
 
 Environment variables: [`backend/.env.example`](../backend/.env.example) and
@@ -131,10 +131,13 @@ with defaults.
 
 ## Known gaps
 
-- The tracker, matched-positions and CV / cover-letter screens still have
-  English-only text; the rest of the candidate site is in five languages.
 - `app/diagnostic/page.tsx` (the check) is still one ~700-line stateful
   component; the step renderers are the next thing to split out.
-- Migrations are applied manually; there is no Supabase CLI project config yet.
+- The 17 migrations up to `20261202180000_candidate_language.sql` were first applied
+  to production by hand. Their versions were added to the remote migration history
+  on 2 December 2026, so new migrations go through the Supabase CLI (see
+  CONTRIBUTING). Two production tables were recorded without a migration on
+  `main` that same day (finding F-4 in [the data inventory](sensitive_data_inventory.md)),
+  so run `supabase db diff --linked` before the next push.
 - LangSmith clients are created when the agents are imported, so local test runs
   print connection warnings when there is no network. They do not affect results.
