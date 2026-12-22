@@ -90,11 +90,22 @@ To change one:
 
 ## Database migrations
 
-- Add a new file in `supabase/migrations/` named `YYYYMMDDHHMMSS_description.sql`.
+Applied from the terminal with the Supabase CLI, not by hand in the SQL editor.
+Once per machine: `brew install supabase/tap/supabase`, then `supabase login` and
+`supabase link --project-ref lqcegsaljklthkdfansf`.
+
+- **Create** with `make db-new name=add_foo_to_bar` (`supabase migration new`), which
+  writes `supabase/migrations/YYYYMMDDHHMMSS_add_foo_to_bar.sql`.
   Never edit a migration that has been applied.
 - Make it safe to run twice where you can (`if not exists`).
-- Apply it to production in the Supabase SQL editor (project `lqcegsaljklthkdfansf`)
-  **before** merging code that depends on it, then confirm the table or column exists.
+- **Review** with `make db-push-dry` (`supabase db push --dry-run`) and read the
+  output. `--dry-run` writes nothing.
+- **Apply** with `supabase db push` **before** merging code that depends on it.
+  There is deliberately no `make` target for this step.
+- **Confirm** with `make db-status` (`supabase migration list`): every migration
+  should appear in both the Local and Remote columns.
+- Never run `supabase db reset` against the linked project; it drops the database.
+  `supabase/config.toml` is committed, access tokens and database passwords are not.
 
 ## Shipping
 
