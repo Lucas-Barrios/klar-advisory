@@ -272,7 +272,7 @@ As recorded from production on 2 December 2026. The definitions match an unmerge
 
 | Field | Classification | Displayed in | Protection status |
 |---|---|---|---|
-| `name` | **PII** (empty for waitlist sign-ups from the intake form) | Supabase only (no admin view) | Written by `POST /api/early-access`; database protection not verified in this recheck |
+| `name` | **PII** (empty for waitlist sign-ups from the intake form) | Supabase only (no admin view) | Written by `POST /api/early-access`; RLS on, no anon or authenticated access (migration `20261222190100`) |
 | `email` | **PII** (contact) | Supabase only | Same |
 | `country` | **Sensitive PII** (nationality indicator, as `students.country`) | Supabase only | Same |
 | `pathway`, `blocker`, `source` | PII in combination; `blocker` is free text | Supabase only | Same |
