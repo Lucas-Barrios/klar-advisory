@@ -136,8 +136,6 @@ with defaults.
 - The 17 migrations up to `20261202180000_candidate_language.sql` were first applied
   to production by hand. Their versions were added to the remote migration history
   on 2 December 2026, so new migrations go through the Supabase CLI (see
-  CONTRIBUTING). Two production tables were recorded without a migration on
-  `main` that same day (finding F-4 in [the data inventory](sensitive_data_inventory.md)),
-  so run `supabase db diff --linked` before the next push.
+  CONTRIBUTING).
 - LangSmith clients are created when the agents are imported, so local test runs
   print connection warnings when there is no network. They do not affect results.

@@ -12,8 +12,9 @@ This document supersedes the data element table in `gdpr_documentation.md §2.2`
 >
 > **Rechecked 22 December 2026** against the code and migration files on `main`; corrected where
 > they disagreed, and findings F-6 and F-7 and section 16 added. "RLS" below means what the migration files
-> create. Production itself was not read for this recheck. Statements about it (section 13, F-4,
-> the Render settings in section 9) are as recorded on 2 December.
+> create. Production itself was not read for this recheck, apart from two later checks the same day:
+> the tables in section 13 do not exist there (F-4), and migrations `20261222190000` and
+> `20261222190100` have been applied. The Render settings in section 9 are as recorded on 2 December.
 
 ## How to Read This Table
 
@@ -257,14 +258,14 @@ removed from Render because it pointed at a host that no longer resolved, and
 
 ---
 
-## 13. Candidate Tokens and Profile Updates (no migration on `main`, see F-4)
+## 13. Candidate Tokens and Profile Updates (not in use)
 
-As recorded from production on 2 December 2026. The definitions match an unmerged migration on `b2b2c-redesign`.
+These tables do not exist in production (checked 22 December 2026, see F-4) or on `main`. They are defined only in an unmerged migration on `b2b2c-redesign`. The classification is kept for the case that the feature ships.
 
 | Field | Table | Classification | Displayed in | Protection status |
 |---|---|---|---|---|
-| `diagnostic_id`, `token_hash`, `purpose`, `expires_at`, `last_used_at` | candidate_access_tokens | Non-personal (credential metadata, linked to a report) | Not used by the code on `main` | RLS on; cascades on report deletion |
-| `student_id`, `diagnostic_id`, `field`, `requested_value`, `certified`, `status`, `reviewed_at`, `reviewer_note` | profile_update_requests | **PII** (`requested_value` holds a new value for a candidate field) | Not used by the code on `main` | RLS on; cascades on candidate deletion |
+| `diagnostic_id`, `token_hash`, `purpose`, `expires_at`, `last_used_at` | candidate_access_tokens | Non-personal (credential metadata, linked to a report) | Not used by the code on `main` | Would have RLS on; cascades on report deletion |
+| `student_id`, `diagnostic_id`, `field`, `requested_value`, `certified`, `status`, `reviewed_at`, `reviewer_note` | profile_update_requests | **PII** (`requested_value` holds a new value for a candidate field) | Not used by the code on `main` | Would have RLS on; cascades on candidate deletion |
 
 ---
 
@@ -307,7 +308,7 @@ Occupations offered in the intake form, with labels, minimum German level and de
 
 ### F-2: The PII Constraint on `evaluation_examples.input_payload` Was Partial
 
-**Status:** ✅ Fixed in migration `20261222190000` (once applied)
+**Status:** ✅ Fixed in migration `20261222190000` (applied 22 December 2026)
 
 **Detail:** Migration `20260616163556` blocks the top-level keys `email`, `student_email`, `raw_output`, `prompt`, `raw_prompt` and `additional_info`. The new constraint also blocks `full_name` and `student_name`. `name` stays allowed because the sanitiser writes a placeholder there. Keys inside nested objects are not checked.
 
@@ -315,7 +316,7 @@ Occupations offered in the intake form, with labels, minimum German level and de
 
 ### F-3: Consent Card Listed Fewer Fields Than Employers Saw
 
-**Status:** ✅ Fixed 22 December 2026 (needs migration `20261222190000`); legal review of showing age is open
+**Status:** ✅ Fixed 22 December 2026 (migration `20261222190000`, applied); legal review of showing age is open
 
 **Detail:** The consent card named first name, country, German level, education and scores, while employers saw more. The card now names every field employers see, in all five languages, and the privacy policy matches. The version of the text a candidate accepts is stored in `students.employer_sharing_consent_version`. Candidates who accepted the first text are shown with only the fields it named, until they leave the pool and join again.
 
@@ -325,15 +326,13 @@ Occupations offered in the intake form, with labels, minimum German level and de
 
 ---
 
-### F-4: Two Tables Recorded in Production Without a Migration on `main`
+### F-4: Two Tables Recorded in Production Are Not There
 
-**Status:** ⚠️ Open; repository side corrected 22 December 2026, production side not rechecked
+**Status:** ✅ Closed 22 December 2026; the tables do not exist in production
 
-**Detail:** `candidate_access_tokens` and `profile_update_requests` were recorded in production, with RLS on, on 2 December 2026. Nothing on `main` creates or reads them, so a rebuild from `main` would not recreate them. They were first thought to be made by hand, but both are defined in `20261202140000_candidate_access_and_profile_updates.sql` on the unmerged branch `b2b2c-redesign`, together with the code that uses them (results access by email link, German level updates). The columns match, so that migration was most likely applied ahead of the merge. The branch's other unmerged migration, `20261202130000_journey_completed_tasks.sql`, may have been applied too.
+**Detail:** On 2 December 2026 this inventory listed `candidate_access_tokens` and `profile_update_requests` as production tables without a migration on `main`. A query on 22 December found neither in production's `public` schema. They are defined only in `20261202140000_candidate_access_and_profile_updates.sql` on the unmerged branch `b2b2c-redesign`, in that schema and under those names. It is not known why they were recorded: either the entry was taken from the branch, or the tables existed briefly and were removed. The drift check of 2 December, which found no difference between production and the migrations, supports the first.
 
-This conflicts with the drift check recorded the same day, which found no difference between production and the migrations. Both cannot describe the same moment.
-
-**Recommended action:** Run `supabase db diff --linked` again, then decide whether the feature on `b2b2c-redesign` will ship. If yes, bring its migrations to `main` with it. Their timestamps are older than the newest migration on `main`, so the CLI needs `--include-all` to apply them. If not, confirm the tables are empty and drop them in a new migration.
+**If the feature on `b2b2c-redesign` ships:** bring its two migrations (`20261202130000`, `20261202140000`) to `main` with it. Their timestamps are older than the newest migration on `main`, so rename them to a newer timestamp, or push with `--include-all`.
 
 ---
 
@@ -347,7 +346,7 @@ This conflicts with the drift check recorded the same day, which found no differ
 
 ### F-6: A Candidate With a Fee Event Could Not Be Erased
 
-**Status:** ✅ Fixed in migration `20261222190000` (once applied)
+**Status:** ✅ Fixed in migration `20261222190000` (applied 22 December 2026)
 
 **Detail:** `fee_events.introduction_id` was `on delete restrict`, so deleting a candidate failed once a placement had produced a fee. It is now `on delete set null`: the fee record keeps the employer, milestone, amount and dates, without the link to the person.
 
