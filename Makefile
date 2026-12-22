@@ -5,6 +5,10 @@
 #
 # There is deliberately no target that runs `supabase db push` without
 # --dry-run: applying a migration to production is a manual, deliberate step.
+#
+# --linked is explicit because Supabase CLI v3 targets the local database by
+# default. It works in v2 and v3; v3 prints a deprecation notice (use --remote
+# once nobody is on v2).
 
 .PHONY: help db-new db-status db-push-dry
 
@@ -23,8 +27,8 @@ endif
 
 # Show local vs remote migration history for the linked project.
 db-status:
-	supabase migration list
+	supabase migration list --linked
 
 # Preview the migrations that would be applied. Read-only: never pushes.
 db-push-dry:
-	supabase db push --dry-run
+	supabase db push --linked --dry-run

@@ -94,15 +94,19 @@ Applied from the terminal with the Supabase CLI, not by hand in the SQL editor.
 Once per machine: `brew install supabase/tap/supabase`, then `supabase login` and
 `supabase link --project-ref lqcegsaljklthkdfansf`.
 
+Always pass `--linked` when you mean production. From version 3 the CLI targets the
+local database unless told otherwise; `--linked` works in versions 2 and 3 (version 3
+prints a deprecation notice in favour of `--remote`, which version 2 does not have).
+
 - **Create** with `make db-new name=add_foo_to_bar` (`supabase migration new`), which
   writes `supabase/migrations/YYYYMMDDHHMMSS_add_foo_to_bar.sql`.
   Never edit a migration that has been applied.
 - Make it safe to run twice where you can (`if not exists`).
-- **Review** with `make db-push-dry` (`supabase db push --dry-run`) and read the
+- **Review** with `make db-push-dry` (`supabase db push --linked --dry-run`) and read the
   output. `--dry-run` writes nothing.
-- **Apply** with `supabase db push` **before** merging code that depends on it.
+- **Apply** with `supabase db push --linked` **before** merging code that depends on it.
   There is deliberately no `make` target for this step.
-- **Confirm** with `make db-status` (`supabase migration list`): every migration
+- **Confirm** with `make db-status` (`supabase migration list --linked`): every migration
   should appear in both the Local and Remote columns.
 - Never run `supabase db reset` against the linked project; it drops the database.
   `supabase/config.toml` is committed, access tokens and database passwords are not.
