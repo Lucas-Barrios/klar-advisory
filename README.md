@@ -84,7 +84,7 @@ Live and pre-revenue (December 2026). The candidate check, review dashboard, emp
 - uvicorn 0.49.0
 
 **Frontend (TypeScript)**
-- Next.js 16.2.9 (App Router)
+- Next.js 16.5.2 (App Router)
 - React 19
 - Tailwind CSS v4
 - lucide-react (icons)
